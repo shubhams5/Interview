@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Interview Handbook Filter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="background-glow" aria-hidden="true"></div>
+    <button id="sidebarToggleBtn" class="sidebar-toggle-btn" type="button" aria-expanded="true" aria-controls="sidebarPanel">Filters</button>
+    <div class="layout">
+      <aside id="sidebarPanel" class="sidebar">
+        <div class="brand">
+          <h1>Interview<br />Navigator</h1>
+          <p>Use quick-select buttons to jump between interview stacks and topics.</p>
+        </div>
+
+        <div class="filter-group filter-group--search">
+          <p class="group-label">Search</p>
+          <input id="searchInput" class="search-input" type="text" placeholder="Search question or answer" aria-label="Search questions and answers" />
+        </div>
+
+        <div class="filter-group filter-group--favorites">
+          <div class="group-label-row">
+            <p class="group-label">Favorites</p>
+            <span id="favoriteCount" class="favorite-count">0</span>
+          </div>
+          <label class="favorite-switch" for="favoriteOnlyToggle">
+            <span class="favorite-switch-label">Favorites Only</span>
+            <input id="favoriteOnlyToggle" type="checkbox" />
+            <span class="favorite-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="filter-group filter-group--scope">
+          <p class="group-label">Current Scope</p>
+          <p id="currentScope" class="scope-value">Topic - None | Category - All</p>
+        </div>
+
+        <div class="filter-group filter-group--stacks">
+          <p class="group-label">Tech Stacks</p>
+          <div id="stackButtons" class="button-group" aria-label="Tech stacks"></div>
+        </div>
+
+        <div class="filter-group filter-group--categories">
+          <div class="group-label-row">
+            <p class="group-label">Categories</p>
+            <button id="toggleCategoriesBtn" class="group-toggle-btn" type="button" aria-expanded="true" aria-controls="categoryButtons">Collapse</button>
+          </div>
+          <div id="categoryButtons" class="button-group" aria-label="Categories"></div>
+        </div>
+
+        <button id="clearBtn" class="clear-btn" type="button">Reset Filters</button>
+      </aside>
+
+      <main class="content">
+        <header class="content-header">
+          <p class="eyebrow">Question Bank</p>
+          <h2 id="title">Choose a stack to begin</h2>
+        </header>
+
+        <section id="questionContainer" class="question-grid" aria-live="polite"></section>
+      </main>
+    </div>
+
+    <script src="data/questions-v2-data.js"></script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

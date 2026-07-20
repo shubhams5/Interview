@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/interview/questions.schema.json",
+  "title": "Interview Question Bank",
+  "description": "Topic -> Category -> Questions where each question supports legacy and extended shapes.",
+  "type": "object",
+  "additionalProperties": {
+    "$ref": "#/$defs/topic"
+  },
+  "$defs": {
+    "topic": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/category"
+      }
+    },
+    "category": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/questionItem"
+      }
+    },
+    "questionItem": {
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "Legacy question-only format (answer inferred by app fallback)."
+        },
+        {
+          "$ref": "#/$defs/questionObject"
+        }
+      ]
+    },
+    "questionObject": {
+      "type": "object",
+      "required": ["question"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "answer": {
+          "type": "string"
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["basic", "intermediate", "advanced"]
+        },
+        "tags": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "companies": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "additionalProperties": true
+              }
+            ]
+          }
+        },
+        "code": {
+          "type": "string"
+        },
+        "followUpQuestions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["question", "answer"],
+            "properties": {
+              "question": {
+                "type": "string"
+              },
+              "answer": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
