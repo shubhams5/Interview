@@ -1,95 +1,5 @@
 [
   {
-    "id": "first-round-strategy-objective-and-mindset-8k36lx",
-    "topic": "First Round Strategy",
-    "category": "Objective and Mindset",
-    "question": "What is the main objective for the first technical round?",
-    "answer": "The objective is to clear the first round confidently by demonstrating communication, ownership, technical fundamentals, and problem-solving across project, architecture, coding, and behavioral discussions.",
-    "difficulty": "Medium",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "first-round-strategy-objective-and-mindset-ommbyu",
-    "topic": "First Round Strategy",
-    "category": "Objective and Mindset",
-    "question": "What do interviewers evaluate more than memorization?",
-    "answer": "They prioritize communication, problem solving, technical fundamentals, project ownership, and system design thinking far more than memorized definitions.",
-    "difficulty": "Medium",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "first-round-strategy-objective-and-mindset-1hdyf2y",
-    "topic": "First Round Strategy",
-    "category": "Objective and Mindset",
-    "question": "How should you frame most answers as a senior engineer?",
-    "answer": "Use Problem -> Approach -> Implementation -> Result. Lead with business problem and measurable impact, not tool names.",
-    "difficulty": "Medium",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "first-round-strategy-interview-behavior-1ajcf4p",
-    "topic": "First Round Strategy",
-    "category": "Interview Behavior",
-    "question": "How should you handle unknown questions?",
-    "answer": "Do not stop at 'I do not know'. Say you have not implemented it directly and explain your reasoning based on fundamentals and similar production scenarios.",
-    "difficulty": "Medium",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "first-round-strategy-interview-behavior-ggc6qr",
-    "topic": "First Round Strategy",
-    "category": "Interview Behavior",
-    "question": "What answer duration works best in first round interviews?",
-    "answer": "Keep most answers to 30-60 seconds, then pause and let the interviewer drive follow-up depth.",
-    "difficulty": "Medium",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "first-round-strategy-interview-behavior-xsfdru",
-    "topic": "First Round Strategy",
-    "category": "Interview Behavior",
-    "question": "What is the golden rule while explaining technical work?",
-    "answer": "Never explain technology in isolation. Explain Problem -> Solution -> Result with impact.",
-    "difficulty": "Medium",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
     "id": "first-round-intro-two-minute-introduction-gs4rpi",
     "topic": "First Round Intro",
     "category": "Two Minute Introduction",
@@ -1935,6 +1845,2203 @@
     "category": "Career Questions",
     "question": "What is one weakness and how are you improving it?",
     "answer": "Earlier I over-invested in implementation perfection. I now balance engineering quality with delivery timelines by prioritizing business value and iterative improvements.",
+    "difficulty": "Medium",
+    "tags": [],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "current-project-project-deep-dive-2kfqzc",
+    "topic": "Current Project",
+    "category": "Project Deep Dive",
+    "question": "Explain your current project using the 301io six-point flow.",
+    "answer": "Cover: 1) Business problem 2) Architecture 3) Your role 4) Challenges 5) Optimizations 6) Business impact. Keep each point concrete and end with measurable impact when possible.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-zj59wd",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Context API vs Redux?",
+    "answer": "Context is good for low-frequency shared state like theme, auth or locale. Redux (or similar) fits complex, high-frequency global state with predictable updates, middleware and debugging. Don't use Context as a Redux replacement when many consumers update often — it can cause broad re-renders.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "React"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-1jtqet0",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "What is React.memo?",
+    "answer": "React.memo is a higher-order component that skips re-rendering a component when its props are shallowly equal. Pair it with stable props and useCallback when needed.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "React"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "next-js-next-js-basics-7w3ei1",
+    "topic": "Next js",
+    "category": "Next js Basics",
+    "question": "SSR vs CSR vs SSG vs ISR?",
+    "answer": "CSR renders in the browser after JS loads — flexible, slower first paint. SSR renders HTML on each request — better SEO and first paint, more server cost. SSG builds HTML at build time — fastest for static content. ISR regenerates static pages in the background after a revalidation interval — static speed with fresher data.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "React",
+      "Next.js"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-1yv0vxf",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "What are Core Web Vitals?",
+    "answer": "Core Web Vitals measure user-centric performance: LCP (Largest Contentful Paint) for loading, INP (Interaction to Next Paint) for responsiveness, and CLS (Cumulative Layout Shift) for visual stability. Improve them with faster assets, less main-thread work, stable layouts and good caching/CDN strategy.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "React",
+      "Performance"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-node-runtime-1vv6efo",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "question": "What are Streams and Buffers?",
+    "answer": "Streams process data in chunks instead of loading everything into memory — useful for files, HTTP and large payloads. Buffers hold raw binary data in memory. Streams often work with Buffer chunks under the hood.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Node.js"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-node-runtime-1kd2gl7",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "question": "Cluster vs Worker Threads?",
+    "answer": "Cluster forks processes to use multiple CPU cores, each with its own event loop — good for scaling HTTP servers. Worker Threads share memory within one process for CPU-bound work without blocking the main event loop. Prefer Cluster for I/O servers; Worker Threads for parallel CPU tasks.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Node.js"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "nest-typescript-nestjs-architecture-4kj0rv",
+    "topic": "Nest TypeScript",
+    "category": "NestJS Architecture",
+    "question": "Express vs NestJS?",
+    "answer": "Express is minimal and flexible. NestJS adds modular architecture, DI, decorators and TypeScript-first structure — better for large enterprise apps and team consistency.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Node.js",
+      "NestJS"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-1dhny17",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "What is OAuth2?",
+    "answer": "OAuth2 is an authorization framework that lets users grant limited access without sharing passwords. Common flows: Authorization Code (web apps), Client Credentials (service-to-service). Typically: redirect to provider → user consents → app gets an access token (and often a refresh token) to call APIs.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Auth"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-api-design-and-security-1jeokth",
+    "topic": "Node js",
+    "category": "API Design and Security",
+    "question": "Why Rate Limiting?",
+    "answer": "Rate limiting protects APIs from abuse, brute force and traffic spikes. Implement at gateway or middleware with token bucket / sliding window, and return 429 with clear headers.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "API"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-7on7rj",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "How do you handle errors and logging in Node.js?",
+    "answer": "Use a centralized error handler, typed/domain errors, consistent HTTP status codes and never leak internals. Log structured events with request IDs, level and context. Log failures and slow paths; avoid logging secrets or huge payloads.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Node.js"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "nest-typescript-typescript-fundamentals-1jafxnc",
+    "topic": "Nest TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "Partial, Pick and Omit?",
+    "answer": "Partial makes all properties optional — useful for updates. Pick selects a subset of properties. Omit removes specific properties from a type.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "TypeScript"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "nest-typescript-typescript-fundamentals-18u1y2h",
+    "topic": "Nest TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "What is the never type?",
+    "answer": "never represents values that never occur — functions that always throw or exhaustive switch checks that should be unreachable.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "TypeScript"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-scalability-and-reliability-vpqc7d",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "How do you use Redis for caching?",
+    "answer": "Cache hot reads with a clear TTL and key strategy. Invalidate or update on writes. Use Redis for sessions, rate limits and short-lived computed results — never as the only source of truth for critical data unless designed for it.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Redis"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-scalability-and-reliability-1ida8gr",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "Why Microservices?",
+    "answer": "Independent deployability, team ownership and targeted scaling. Use them when domains and team boundaries justify the operational cost. Start modular monolith if the domain is still unclear.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Architecture"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-scalability-and-reliability-1z0s6fj",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "What is Event-driven architecture?",
+    "answer": "Services communicate by publishing and consuming events instead of tight synchronous chains. It improves decoupling and scalability, but needs idempotency, ordering strategy and clear eventual-consistency handling.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Architecture"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-scalability-and-reliability-1dr0c8b",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "How do microservices communicate?",
+    "answer": "Synchronous: REST/gRPC for request-response. Asynchronous: message queues/events for workflows and fan-out. Prefer async for cross-service side effects; keep sync calls shallow and resilient with timeouts and circuit breakers.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Architecture"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-architecture-scenarios-zni8w1",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "REST vs GraphQL?",
+    "answer": "REST exposes fixed resources/endpoints. GraphQL exposes a schema where clients request exactly the fields they need in one query. GraphQL reduces over/under-fetching and is strong for complex UIs; REST is simpler to cache and operate for many CRUD APIs.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "GraphQL"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-architecture-scenarios-fb13o0",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "What are Query, Mutation and Subscription in GraphQL?",
+    "answer": "Query reads data. Mutation writes or changes data. Subscription streams real-time updates over a persistent connection. Apollo Client/Server are common tooling for schema, resolvers, caching and subscriptions.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "GraphQL"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-architecture-scenarios-1sq4oig",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "What is Apollo used for?",
+    "answer": "Apollo provides GraphQL server and client tooling — schema definition, resolvers, caching, DevTools and subscription support — so teams can build typed GraphQL APIs and consume them efficiently in React apps.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "GraphQL"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "docker-docker-basics-1pwljub",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "question": "What goes in a Dockerfile?",
+    "answer": "Base image, dependency install, source copy, build steps, runtime command and often a non-root user. Keep layers lean and use multi-stage builds for smaller production images.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Docker"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "docker-docker-basics-gunxnn",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "question": "What are Volumes and Docker Compose?",
+    "answer": "Volumes persist data beyond container lifecycle. Compose defines multi-container apps (app, DB, Redis, etc.) in one file for local/dev environments.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Docker"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-kubernetes-core-in544z",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "question": "Explain Pod, Deployment and Service in Kubernetes.",
+    "answer": "Pod is the smallest deployable unit (one or more containers). Deployment manages desired replicas and rolling updates. Service gives Pods a stable network endpoint despite Pod IP changes.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Kubernetes"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-kubernetes-core-1kv48jz",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "question": "ConfigMap vs Secret vs Ingress?",
+    "answer": "ConfigMap holds non-sensitive config. Secret holds sensitive values (still base64-encoded by default — protect with RBAC/encryption). Ingress routes external HTTP/HTTPS traffic to Services with host/path rules and TLS.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Kubernetes"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-iwnal3",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "question": "How do you approach code reviews?",
+    "answer": "I review for correctness, readability, edge cases, security and consistency with architecture — not personal style preference. I give specific, actionable comments, approve quickly when good enough, and coach juniors by explaining the why.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Leadership"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-tp5mzk",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "question": "How do you mentor engineers?",
+    "answer": "I pair on hard problems, review design before large PRs, share checklists for APIs/testing and give stretch tasks with support. Goal: make the team independent, not dependent on me.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Leadership"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-150066r",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "question": "How do you run sprint planning?",
+    "answer": "Clarify goals, break work into estimable stories, surface dependencies/risks and protect capacity for bugs and production support. Push for clear acceptance criteria so estimation and delivery stay honest.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Leadership"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-vo5dw1",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "question": "How do you make architecture decisions?",
+    "answer": "Frame the problem, list constraints, compare 2–3 options with trade-offs, pick one, document the decision (context, choice, consequences) and revisit if metrics prove it wrong.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Leadership"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-10lwxma",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "question": "How do you estimate work?",
+    "answer": "Break the task down, call out unknowns, estimate implementation + testing + buffer for integration risk. Prefer ranges or story points with confidence notes over false precision.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Leadership"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-1g74pek",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "question": "How do you handle conflict on the team?",
+    "answer": "Listen to both sides, restate the shared goal, separate people from the technical disagreement and decide with data or a clear owner. If needed, escalate early with options — don't let conflict stall delivery.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Leadership"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-design-framework-29eqed",
+    "topic": "System Design",
+    "category": "Design Framework",
+    "question": "Which systems should you prepare to design for 301io?",
+    "answer": "Prepare end-to-end: Authentication Service, Notification Service, File Upload, Multi-tenant System, Caching strategy, Queue-based async processing, and API Gateway. For each cover requirements, components, data model, failure modes and scaling path.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "System Design"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-javascript-coding-1e82cpx",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "question": "How should you explain a coding solution in an interview?",
+    "answer": "Always walk through Approach → Code → Time Complexity → Space Complexity → Edge Cases. Talk while coding and confirm constraints before writing.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Coding"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-javascript-coding-11un4f4",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "question": "Which coding problems should you prepare for 301io?",
+    "answer": "Core set: Reverse String, Palindrome, Two Sum, Flatten Array, Debounce, Throttle, Promise.all, JWT Middleware, Pagination, and React JSON Table with Context API. Know the pattern, complexity and one clean implementation each.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "Coding"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-utilities-17t3vzr",
+    "topic": "Coding",
+    "category": "Utilities",
+    "question": "How would you build a React JSON Table with Context API?",
+    "answer": "Store table data and filters in Context so nested cells/toolbar share state without prop drilling. Fetch JSON once, normalize rows, support sort/filter/pagination in the provider, and memoize row components. Keep Context value stable (split state/dispatch if needed) to avoid full-table re-renders.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "React",
+      "Coding"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-motivation-and-fit-1thxzef",
+    "topic": "HR Behavioral",
+    "category": "Motivation and Fit",
+    "question": "Why 301io?",
+    "answer": "301io's focus on full-stack product engineering and lead ownership matches where I want to grow. I want to work closer to architecture and delivery outcomes, not only feature tickets, and contribute both as a strong IC and as a technical lead for the team.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "HR"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-1d8t1k1",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "question": "Give a leadership example.",
+    "answer": "Use STAR: Situation → Task → Action → Result. Example themes: unblocking a production issue, mentoring a junior through a design, driving an API/performance improvement, or aligning the team on an architecture choice with clear trade-offs.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "HR",
+      "Leadership"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-motivation-and-fit-1t0s2vw",
+    "topic": "HR Behavioral",
+    "category": "Motivation and Fit",
+    "question": "What questions do you have for the interviewer?",
+    "answer": "Ask about team structure and lead expectations, current tech stack and biggest engineering challenges, how architecture decisions are made, success criteria for the first 90 days, and growth path for the Lead Full Stack role. Avoid questions already answered clearly on the job description.",
+    "difficulty": "Medium",
+    "tags": [
+      "301io",
+      "HR"
+    ],
+    "companies": [
+      "301io"
+    ],
+    "code": "",
+    "references": [],
+    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-td5xm4",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Build a component that fetches an API and displays data in a table.",
+    "answer": "1) useState for users, loading, error\n2) useEffect(() => fetch(...), [])\n3) handle loading + error UI\n4) users.map into <table> rows with key\nFollow-ups: pagination, search, sorting",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "fetch",
+      "useEffect"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-1a6z8e2",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Fetch an API with Context API and render a table.",
+    "answer": "1) createContext + Provider\n2) fetch inside Provider useEffect\n3) put {users, loading, error} in Context value\n4) Table uses useContext and maps rows\nFollow-ups: Why Context? Why not props? AbortController to avoid duplicate calls",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "Context API"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-q65zv9",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Why use Context for API data instead of props?",
+    "answer": "Context avoids prop drilling when many nested components need the same fetched data. Props are fine for shallow trees. For high-frequency updates across many consumers, prefer Redux/Zustand to avoid broad Context re-renders.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "Context API"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-brqls7",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "How do you prevent multiple API calls in useEffect?",
+    "answer": "useEffect(() => {\n  const controller = new AbortController();\n  fetch(\"/api/users\", { signal: controller.signal })\n    .then((r) => r.json())\n    .then(setUsers)\n    .catch((err) => {\n      if (err.name !== \"AbortError\") setError(err.message);\n    });\n  return () => controller.abort();\n}, []);",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "useEffect"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-1b45zkp",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Fetch an API using Redux Toolkit and display a table.",
+    "answer": "1) createAsyncThunk for fetchUsers\n2) createSlice + extraReducers for pending/fulfilled/rejected\n3) useDispatch(fetchUsers()) in useEffect\n4) useSelector for items/status and render table",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux",
+      "RTK"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-113y3nu",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Fetch an API using Zustand and display a table.",
+    "answer": "1) create() store with users + loading\n2) add fetchUsers async action that set()s state\n3) component calls fetchUsers in useEffect\n4) map users from the store hook into a table",
+    "difficulty": "Medium",
+    "tags": [
+      "Zustand"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-11z1y8r",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Implement a search filter over a table.",
+    "answer": "const [query, setQuery] = useState(\"\");\nconst filtered = users.filter((u) =>\n  u.name.toLowerCase().includes(query.toLowerCase())\n);\n\nreturn (\n  <>\n    <input value={query} onChange={(e) => setQuery(e.target.value)} />\n    <ul>{filtered.map((u) => <li key={u.id}>{u.name}</li>)}</ul>\n  </>\n);",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "filter"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-1dp2ix7",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Implement sorting a table by name, price, or rating.",
+    "answer": "const [sortKey, setSortKey] = useState(\"name\");\nconst [asc, setAsc] = useState(true);\n\nconst sorted = [...rows].sort((a, b) => {\n  if (a[sortKey] < b[sortKey]) return asc ? -1 : 1;\n  if (a[sortKey] > b[sortKey]) return asc ? 1 : -1;\n  return 0;\n});",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "sorting"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-udbk9k",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Explain client-side vs server-side pagination.",
+    "answer": "// Client-side\nconst pageItems = items.slice((page - 1) * pageSize, page * pageSize);\n\n// Server-side\nfetch(`/api/users?page=${page}&limit=${pageSize}`)\n// Prefer server-side for large datasets.",
+    "difficulty": "Medium",
+    "tags": [
+      "pagination"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-1qo9hfi",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Implement debounced search that calls an API after 500ms.",
+    "answer": "const [query, setQuery] = useState(\"\");\nconst [results, setResults] = useState([]);\n\nuseEffect(() => {\n  const id = setTimeout(async () => {\n    if (!query) return setResults([]);\n    const data = await fetch(`/api/search?q=${query}`).then((r) => r.json());\n    setResults(data);\n  }, 500);\n  return () => clearTimeout(id);\n}, [query]);",
+    "difficulty": "Medium",
+    "tags": [
+      "debounce",
+      "React"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-3inxou",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Implement infinite scroll for a list.",
+    "answer": "1) state: items, page, hasMore, loading\n2) IntersectionObserver on a sentinel element\n3) when visible, fetch next page and append\n4) guard with loading/hasMore to prevent duplicate calls",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "infinite-scroll"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-zr4z89",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Write a custom useFetch hook.",
+    "answer": "function useFetch(url) {\n  const [data, setData] = useState(null);\n  const [loading, setLoading] = useState(true);\n  const [error, setError] = useState(null);\n\n  useEffect(() => {\n    const controller = new AbortController();\n    setLoading(true);\n    fetch(url, { signal: controller.signal })\n      .then((r) => {\n        if (!r.ok) throw new Error(\"Request failed\");\n        return r.json();\n      })\n      .then(setData)\n      .catch((err) => {\n        if (err.name !== \"AbortError\") setError(err.message);\n      })\n      .finally(() => setLoading(false));\n    return () => controller.abort();\n  }, [url]);\n\n  return { data, loading, error };\n}",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-u9a6eb",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Implement theme switching with Context API.",
+    "answer": "const ThemeContext = createContext();\n\nfunction ThemeProvider({ children }) {\n  const [theme, setTheme] = useState(() => localStorage.getItem(\"theme\") || \"light\");\n  useEffect(() => {\n    document.documentElement.dataset.theme = theme;\n    localStorage.setItem(\"theme\", theme);\n  }, [theme]);\n  const toggleTheme = () => setTheme((t) => (t === \"light\" ? \"dark\" : \"light\"));\n  return (\n    <ThemeContext.Provider value={{ theme, toggleTheme }}>\n      {children}\n    </ThemeContext.Provider>\n  );\n}",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "Context API"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-pvauuq",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Implement a Todo CRUD in React.",
+    "answer": "const [todos, setTodos] = useState([]);\nconst [text, setText] = useState(\"\");\n\nconst add = () => {\n  if (!text.trim()) return;\n  setTodos((prev) => [...prev, { id: crypto.randomUUID(), text, done: false }]);\n  setText(\"\");\n};\nconst toggle = (id) => setTodos((prev) => prev.map((t) => t.id === id ? { ...t, done: !t.done } : t));\nconst remove = (id) => setTodos((prev) => prev.filter((t) => t.id !== id));\nconst edit = (id, next) => setTodos((prev) => prev.map((t) => t.id === id ? { ...t, text: next } : t));",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "CRUD"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-12tk7b3",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Implement a modal with open, close, and outside click.",
+    "answer": "function Modal({ open, onClose, children }) {\n  useEffect(() => {\n    if (!open) return;\n    const onKey = (e) => e.key === \"Escape\" && onClose();\n    window.addEventListener(\"keydown\", onKey);\n    return () => window.removeEventListener(\"keydown\", onKey);\n  }, [open, onClose]);\n\n  if (!open) return null;\n  return (\n    <div className=\"backdrop\" onClick={onClose}>\n      <div className=\"dialog\" onClick={(e) => e.stopPropagation()}>\n        {children}\n      </div>\n    </div>\n  );\n}",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "modal"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-1usr4kg",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Build a dynamic form from a JSON schema.",
+    "answer": "1) schema = [{ name, label, type, required }]\n2) values state object keyed by field name\n3) map schema to inputs bound to values\n4) validate required fields on submit",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "forms"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-react-coding-166pz7z",
+    "topic": "Coding",
+    "category": "React Coding",
+    "question": "Convert a flat JSON list into a nested tree.",
+    "answer": "function toTree(items) {\n  const map = new Map(items.map((i) => [i.id, { ...i, children: [] }]));\n  const roots = [];\n  for (const node of map.values()) {\n    if (node.parentId == null) roots.push(node);\n    else map.get(node.parentId)?.children.push(node);\n  }\n  return roots;\n}",
+    "difficulty": "Medium",
+    "tags": [
+      "JavaScript",
+      "tree"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-redux-coding-qndnz8",
+    "topic": "Coding",
+    "category": "Redux Coding",
+    "question": "Create a Redux Toolkit counter slice.",
+    "answer": "const counterSlice = createSlice({\n  name: \"counter\",\n  initialState: { value: 0 },\n  reducers: {\n    increment: (state) => { state.value += 1; },\n    decrement: (state) => { state.value -= 1; },\n    incrementByAmount: (state, action) => { state.value += action.payload; },\n  },\n});\nexport const { increment, decrement, incrementByAmount } = counterSlice.actions;\nexport default counterSlice.reducer;",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux",
+      "RTK"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-redux-coding-1ynbct4",
+    "topic": "Coding",
+    "category": "Redux Coding",
+    "question": "Implement Todo CRUD with Redux Toolkit.",
+    "answer": "const todosSlice = createSlice({\n  name: \"todos\",\n  initialState: [],\n  reducers: {\n    addTodo: (state, action) => { state.push({ id: nanoid(), text: action.payload, done: false }); },\n    toggleTodo: (state, action) => {\n      const t = state.find((x) => x.id === action.payload);\n      if (t) t.done = !t.done;\n    },\n    removeTodo: (state, action) => state.filter((t) => t.id !== action.payload),\n  },\n});",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux",
+      "CRUD"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-redux-coding-mocb1q",
+    "topic": "Coding",
+    "category": "Redux Coding",
+    "question": "How do you handle async API calls in Redux Toolkit?",
+    "answer": "export const fetchUsers = createAsyncThunk(\"users/fetch\", async () => {\n  const res = await fetch(\"/api/users\");\n  if (!res.ok) throw new Error(\"Failed\");\n  return res.json();\n});\n\nconst usersSlice = createSlice({\n  name: \"users\",\n  initialState: { items: [], status: \"idle\", error: null },\n  reducers: {},\n  extraReducers: (builder) => {\n    builder\n      .addCase(fetchUsers.pending, (s) => { s.status = \"loading\"; })\n      .addCase(fetchUsers.fulfilled, (s, a) => {\n        s.status = \"succeeded\";\n        s.items = a.payload;\n      })\n      .addCase(fetchUsers.rejected, (s, a) => {\n        s.status = \"failed\";\n        s.error = a.error.message;\n      });\n  },\n});",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux",
+      "async"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-redux-coding-1o63isv",
+    "topic": "Coding",
+    "category": "Redux Coding",
+    "question": "How do you persist Redux state?",
+    "answer": "1) install redux-persist\n2) persistReducer(config, rootReducer) with storage + whitelist\n3) configureStore with persisted reducer\n4) wrap app in PersistGate until rehydration finishes",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux",
+      "persist"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-zustand-coding-1ngjvol",
+    "topic": "Coding",
+    "category": "Zustand Coding",
+    "question": "Create a Zustand counter store.",
+    "answer": "const useCounter = create((set) => ({\n  count: 0,\n  inc: () => set((s) => ({ count: s.count + 1 })),\n  dec: () => set((s) => ({ count: s.count - 1 })),\n  reset: () => set({ count: 0 }),\n}));",
+    "difficulty": "Medium",
+    "tags": [
+      "Zustand"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-zustand-coding-1v8w49i",
+    "topic": "Coding",
+    "category": "Zustand Coding",
+    "question": "Implement Todo CRUD with Zustand.",
+    "answer": "const useTodos = create((set) => ({\n  todos: [],\n  add: (text) => set((s) => ({ todos: [...s.todos, { id: crypto.randomUUID(), text, done: false }] })),\n  toggle: (id) => set((s) => ({\n    todos: s.todos.map((t) => t.id === id ? { ...t, done: !t.done } : t),\n  })),\n  remove: (id) => set((s) => ({ todos: s.todos.filter((t) => t.id !== id) })),\n}));",
+    "difficulty": "Medium",
+    "tags": [
+      "Zustand",
+      "CRUD"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-zustand-coding-19fovye",
+    "topic": "Coding",
+    "category": "Zustand Coding",
+    "question": "How do you persist a Zustand store?",
+    "answer": "import { create } from \"zustand\";\nimport { persist } from \"zustand/middleware\";\n\nconst useSettings = create(persist((set) => ({\n  theme: \"light\",\n  setTheme: (theme) => set({ theme }),\n}), { name: \"settings\" }));",
+    "difficulty": "Medium",
+    "tags": [
+      "Zustand",
+      "persist"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-node-coding-14tlff7",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Write JWT authentication middleware.",
+    "answer": "function auth(req, res, next) {\n  const header = req.headers.authorization || \"\";\n  const token = header.startsWith(\"Bearer \") ? header.slice(7) : null;\n  if (!token) return res.status(401).json({ message: \"Unauthorized\" });\n  try {\n    req.user = jwt.verify(token, process.env.JWT_SECRET);\n    next();\n  } catch {\n    return res.status(401).json({ message: \"Invalid token\" });\n  }\n}",
+    "difficulty": "Medium",
+    "tags": [
+      "Node.js",
+      "JWT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-node-coding-1u1mudu",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Implement a pagination API endpoint.",
+    "answer": "app.get(\"/users\", async (req, res) => {\n  const page = Math.max(1, Number(req.query.page) || 1);\n  const limit = Math.min(100, Number(req.query.limit) || 10);\n  const offset = (page - 1) * limit;\n  const [items, [{ count }]] = await Promise.all([\n    db.query(\"SELECT * FROM users ORDER BY id LIMIT $1 OFFSET $2\", [limit, offset]),\n    db.query(\"SELECT COUNT(*)::int AS count FROM users\"),\n  ]);\n  res.json({ items, page, limit, total: count, hasMore: offset + items.length < count });\n});",
+    "difficulty": "Medium",
+    "tags": [
+      "Node.js",
+      "pagination"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-node-coding-trv4va",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Implement a login API that returns a JWT.",
+    "answer": "app.post(\"/login\", async (req, res) => {\n  const { email, password } = req.body;\n  const user = await findUserByEmail(email);\n  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {\n    return res.status(401).json({ message: \"Invalid credentials\" });\n  }\n  const token = jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn: \"1h\" });\n  res.json({ token });\n});",
+    "difficulty": "Medium",
+    "tags": [
+      "Node.js",
+      "JWT",
+      "auth"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-node-coding-4v5u9w",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Implement Express CRUD routes for a resource.",
+    "answer": "const router = express.Router();\n\nrouter.get(\"/\", async (req, res) => {\n  res.json(await Item.find());\n});\n\nrouter.get(\"/:id\", async (req, res) => {\n  const item = await Item.findById(req.params.id);\n  if (!item) return res.status(404).json({ message: \"Not found\" });\n  res.json(item);\n});\n\nrouter.post(\"/\", async (req, res) => {\n  const item = await Item.create(req.body);\n  res.status(201).json(item);\n});\n\nrouter.put(\"/:id\", async (req, res) => {\n  const item = await Item.findByIdAndUpdate(req.params.id, req.body, { new: true });\n  if (!item) return res.status(404).json({ message: \"Not found\" });\n  res.json(item);\n});\n\nrouter.delete(\"/:id\", async (req, res) => {\n  const item = await Item.findByIdAndDelete(req.params.id);\n  if (!item) return res.status(404).json({ message: \"Not found\" });\n  res.status(204).end();\n});\n\nmodule.exports = router;",
+    "difficulty": "Medium",
+    "tags": [
+      "Node.js",
+      "CRUD"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-node-coding-8s2wfo",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Implement file upload with Multer.",
+    "answer": "const upload = multer({\n  storage: multer.diskStorage({\n    destination: \"uploads/\",\n    filename: (_req, file, cb) => cb(null, Date.now() + \"-\" + file.originalname),\n  }),\n  limits: { fileSize: 5 * 1024 * 1024 },\n});\n\napp.post(\"/upload\", upload.single(\"file\"), (req, res) => {\n  res.json({ filename: req.file.filename });\n});",
+    "difficulty": "Medium",
+    "tags": [
+      "Node.js",
+      "Multer"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-node-coding-1718afu",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Write Express error-handling middleware.",
+    "answer": "function errorHandler(err, req, res, next) {\n  const status = err.status || 500;\n  console.error({ err, path: req.path });\n  res.status(status).json({\n    message: status === 500 ? \"Internal Server Error\" : err.message,\n  });\n}\napp.use(errorHandler);",
+    "difficulty": "Medium",
+    "tags": [
+      "Node.js",
+      "middleware"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-node-coding-fq4no2",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Write a logger middleware in Express.",
+    "answer": "function logger(req, res, next) {\n  const start = Date.now();\n  res.on(\"finish\", () => {\n    console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`);\n  });\n  next();\n}",
+    "difficulty": "Medium",
+    "tags": [
+      "Node.js",
+      "middleware"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-node-coding-p7egzr",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Implement a simple rate limiter middleware.",
+    "answer": "const hits = new Map();\nfunction rateLimit({ windowMs = 60000, max = 100 } = {}) {\n  return (req, res, next) => {\n    const key = req.ip;\n    const now = Date.now();\n    const entry = hits.get(key) || { count: 0, start: now };\n    if (now - entry.start > windowMs) {\n      entry.count = 0;\n      entry.start = now;\n    }\n    entry.count += 1;\n    hits.set(key, entry);\n    if (entry.count > max) return res.status(429).json({ message: \"Too many requests\" });\n    next();\n  };\n}",
+    "difficulty": "Medium",
+    "tags": [
+      "Node.js",
+      "rate-limit"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-node-coding-stxjpa",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "How do you validate request bodies in Express?",
+    "answer": "function validateLogin(req, res, next) {\n  const { email, password } = req.body || {};\n  if (!email || !password) return res.status(400).json({ message: \"email and password required\" });\n  next();\n}",
+    "difficulty": "Medium",
+    "tags": [
+      "Node.js",
+      "validation"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-node-coding-1mpsolc",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Implement role-based authentication middleware.",
+    "answer": "function requireRole(...roles) {\n  return (req, res, next) => {\n    if (!req.user || !roles.includes(req.user.role)) {\n      return res.status(403).json({ message: \"Forbidden\" });\n    }\n    next();\n  };\n}\n// app.delete(\"/admin/users/:id\", auth, requireRole(\"admin\"), handler);",
+    "difficulty": "Medium",
+    "tags": [
+      "Node.js",
+      "RBAC"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-sql-coding-1mvmzqx",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "question": "Write a SQL JOIN to get employees with their department names.",
+    "answer": "SELECT e.name, d.name AS department\nFROM employees e\nINNER JOIN departments d ON d.id = e.department_id;",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL",
+      "JOIN"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-sql-coding-20n7vz",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "question": "Write SQL to count rows per group.",
+    "answer": "SELECT department_id, COUNT(*) AS employee_count\nFROM employees\nGROUP BY department_id\nHAVING COUNT(*) > 5;",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL",
+      "GROUP BY"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-sql-coding-15k7275",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "question": "Paginate SQL results with LIMIT and OFFSET.",
+    "answer": "SELECT * FROM users\nORDER BY id\nLIMIT 10 OFFSET 20;",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL",
+      "pagination"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-sql-coding-zvs1qw",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "question": "Find the second highest salary using a window function.",
+    "answer": "SELECT salary\nFROM (\n  SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk\n  FROM employees\n) t\nWHERE rnk = 2;",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL",
+      "window"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-javascript-coding-12f9gsx",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "question": "Implement groupBy for an array of objects.",
+    "answer": "function groupBy(arr, key) {\n  return arr.reduce((acc, item) => {\n    const k = item[key];\n    (acc[k] ||= []).push(item);\n    return acc;\n  }, {});\n}",
+    "difficulty": "Medium",
+    "tags": [
+      "JavaScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-javascript-coding-1hd7kw8",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "question": "Implement deep clone.",
+    "answer": "function deepClone(value) {\n  return structuredClone(value);\n}",
+    "difficulty": "Medium",
+    "tags": [
+      "JavaScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-javascript-coding-9dij6i",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "question": "Implement function currying.",
+    "answer": "function curry(fn) {\n  return function curried(...args) {\n    if (args.length >= fn.length) return fn.apply(this, args);\n    return (...rest) => curried(...args, ...rest);\n  };\n}\n// const add = (a, b, c) => a + b + c;\n// curry(add)(1)(2)(3); // 6",
+    "difficulty": "Medium",
+    "tags": [
+      "JavaScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-javascript-coding-13v17cj",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "question": "Implement memoization.",
+    "answer": "function memoize(fn) {\n  const cache = new Map();\n  return (...args) => {\n    const key = JSON.stringify(args);\n    if (cache.has(key)) return cache.get(key);\n    const result = fn(...args);\n    cache.set(key, result);\n    return result;\n  };\n}",
+    "difficulty": "Medium",
+    "tags": [
+      "JavaScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-javascript-coding-1gp0pvr",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "question": "Implement Promise.all.",
+    "answer": "function promiseAll(promises) {\n  return new Promise((resolve, reject) => {\n    const results = [];\n    let done = 0;\n    if (promises.length === 0) return resolve([]);\n    promises.forEach((p, i) => {\n      Promise.resolve(p).then((value) => {\n        results[i] = value;\n        done += 1;\n        if (done === promises.length) resolve(results);\n      }, reject);\n    });\n  });\n}",
+    "difficulty": "Medium",
+    "tags": [
+      "JavaScript",
+      "Promise"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-debugging-vo9r7k",
+    "topic": "Coding",
+    "category": "Debugging",
+    "question": "What is wrong with useEffect(() => { fetchUsers(); }); without a dependency array?",
+    "answer": "// Broken\nuseEffect(() => {\n  fetchUsers();\n});\n\n// Fixed\nuseEffect(() => {\n  fetchUsers();\n}, []);",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "debugging"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-debugging-1160mka",
+    "topic": "Coding",
+    "category": "Debugging",
+    "question": "What is wrong with users.map(user => { <div>{user.name}</div> });?",
+    "answer": "// Broken\nusers.map(user => {\n  <div>{user.name}</div>\n});\n\n// Fixed\nusers.map((user) => (\n  <div key={user.id}>{user.name}</div>\n));",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "debugging"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "coding-debugging-505hnx",
+    "topic": "Coding",
+    "category": "Debugging",
+    "question": "Why does setCount(count + 1); setCount(count + 1); only increment once?",
+    "answer": "// Broken\nsetCount(count + 1);\nsetCount(count + 1); // still based on old count\n\n// Fixed\nsetCount((prev) => prev + 1);\nsetCount((prev) => prev + 1);",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "debugging"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-32ch9o",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "What are React Hooks?",
+    "answer": "Hooks let function components use state and React features without classes. Common ones: useState, useEffect, useContext, useRef, useMemo, useCallback, useReducer.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-1delvq8",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "What are the Rules of Hooks?",
+    "answer": "1) Only call Hooks at the top level — not inside loops, conditions, or nested functions.\n2) Only call Hooks from React function components or custom Hooks.\nThis keeps Hook order consistent across renders.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-bp7a1f",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Why useState?",
+    "answer": "useState lets a function component hold local UI state. Calling the setter queues a re-render with the new value. Use a functional updater (prev => next) when the new state depends on the previous state.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-dh4yya",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Difference between useState and useReducer?",
+    "answer": "useState fits simple independent values. useReducer fits complex state, multiple related updates, or when next state depends on previous state with clear action types — similar to Redux in a component.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-b4qknh",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "When should you use useReducer?",
+    "answer": "Use useReducer when state is complex, has multiple related fields, or updates follow clear action types. It keeps transition logic in one reducer instead of scattered setState calls. Prefer useState for simple independent values.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-1qf0bmy",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "What is the useEffect dependency array?",
+    "answer": "[] → run once after mount (and cleanup on unmount).\n[a, b] → run after mount and whenever a or b change.\nNo array → run after every render (usually a bug).\nAlways include values used inside the effect.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-bw5f09",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "What is useEffect cleanup used for?",
+    "answer": "The function returned from useEffect runs before the effect re-runs and on unmount. Use it to clear timers, remove event listeners, abort in-flight fetches, or unsubscribe — anything that would otherwise leak or fire after the component is gone.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-jb7zpa",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "useEffect vs useLayoutEffect?",
+    "answer": "useEffect runs after paint — good for data fetching, subscriptions, logging.\nuseLayoutEffect runs after DOM mutations but before paint — use for measuring DOM or synchronously preventing flicker. Prefer useEffect unless you need layout measurement.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-qoetcm",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Why use useRef?",
+    "answer": "useRef holds a mutable value that persists across renders without causing a re-render when it changes. Use it for DOM node access, storing timer IDs, previous values, or flags. Updating ref.current does not trigger React to re-render.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-1e22tsh",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Difference between useRef and useState?",
+    "answer": "useState updates trigger a re-render. useRef.current changes do not. Use useRef for DOM nodes, timers, previous values, or mutable flags. Use useState for UI state.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-s7vr7x",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "How do you store a previous value with useRef?",
+    "answer": "Keep a ref and update ref.current inside useEffect after render. During render, read ref.current to get the value from the previous render. This is a common pattern for comparing previous and current props/state.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-1psuqz1",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "What is useContext?",
+    "answer": "useContext reads the nearest matching Context.Provider value. It avoids prop drilling for shared data like theme, auth, or locale. Any consumer re-renders when that context value changes.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-z07ldi",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "When should you avoid useContext?",
+    "answer": "Avoid for high-frequency updates shared by many consumers — every consumer re-renders on value change. Prefer Redux/Zustand or split contexts (state vs dispatch) for hot state.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-1xf09ke",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Why useMemo?",
+    "answer": "useMemo caches an expensive computed value and recomputes it only when dependencies change. Use it for costly derived data (sorting, filtering, heavy transforms), not for cheap calculations.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-hlqx8t",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Why useCallback?",
+    "answer": "useCallback returns a memoized function whose identity stays stable between renders unless dependencies change. Use it when passing callbacks to memoized children (React.memo) or when a function is listed in an effect dependency array and you need to avoid unnecessary effect runs.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-cpa56j",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Do you need useMemo and useCallback everywhere?",
+    "answer": "No. Add them when profiling shows wasted work, when passing callbacks to memoized children, or when a value is an effect dependency and identity thrashing causes loops. Premature memoization adds noise.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-6y8ybk",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "What is a custom Hook?",
+    "answer": "A function starting with use that calls other Hooks. It reuses stateful logic across components without changing the component tree (unlike HOCs/render props).",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-1wyw6kt",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Write a custom useToggle hook.",
+    "answer": "A useToggle hook wraps boolean state with a toggle helper (and often a setter). Internally it uses useState and returns [value, toggle]. Optional: accept an initial value and expose setTrue/setFalse for convenience.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-1lp9vzf",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Write a custom useLocalStorage hook.",
+    "answer": "A useLocalStorage hook initializes state from localStorage (lazy init), keeps React state in sync, and writes back to localStorage in useEffect when the value or key changes. It returns [value, setValue] like useState.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-barypa",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Write a custom useDebounce hook.",
+    "answer": "A useDebounce hook takes a rapidly changing value and a delay, and returns a debounced value that updates only after the value stops changing for that delay. Internally: useState + useEffect with setTimeout and cleanup clearTimeout.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-buapx3",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Can you call Hooks conditionally?",
+    "answer": "No. Hooks must be called in the same order every render. Putting them inside if/loops breaks that order and causes bugs. Put conditions inside the Hook body or effect instead of around the Hook call.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-15sr7qs",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "What happens if you omit a dependency in useEffect?",
+    "answer": "The effect can read a stale value from an older render. Exhaustive-deps ESLint catches this. Fix by adding the dependency, memoizing the value, or restructuring the effect.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-19c35oo",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "How do you fetch data correctly with useEffect?",
+    "answer": "Fetch inside useEffect with the URL (or query) in the dependency array. Handle loading and error state. Abort or ignore stale responses on cleanup (AbortController or a cancelled flag) so a slow response cannot overwrite newer data.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-bhyb32",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "Why does setState in useEffect without deps cause an infinite loop?",
+    "answer": "Effect runs → setState → re-render → effect runs again. Fix with [] or proper dependencies, and avoid updating state to the same derived value unnecessarily.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-148qxmr",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "What is useId used for?",
+    "answer": "useId generates a unique stable ID for accessibility attributes (label/input htmlFor) that stays consistent across server and client renders. Not for list keys.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-19qlf90",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "What is useImperativeHandle?",
+    "answer": "Customizes the instance value exposed to a parent via ref when using forwardRef. Use sparingly — prefer normal props/callbacks over imperative child APIs.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-16zoaqz",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "How do you share logic between class and function components?",
+    "answer": "Prefer extracting a custom Hook and using function components. For legacy classes, you can't use Hooks directly — wrap with a function child or migrate the component.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-qmalq7",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "useState lazy initial state — when and why?",
+    "answer": "Pass a function to useState when the initial value is expensive to compute (e.g. reading/parsing localStorage). React runs that function only on the first render, not on every re-render.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-4vu1ob",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "How do you update an object or array in useState immutably?",
+    "answer": "Never mutate the existing state object/array. Create a new reference: spread objects, map/filter/concat arrays, and use a functional updater when the next value depends on the previous one. Mutating in place can skip re-renders and cause subtle bugs.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-hooks-and-optimization-1mcl7bl",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "question": "What is the difference between creating a ref with useRef(null) and createRef()?",
+    "answer": "useRef keeps the same ref object across re-renders in function components. createRef() creates a new ref every render — fine in class components, wrong for persisting values in function components.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "hooks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "react-hooks-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "first-round-strategy-objective-and-mindset-8k36lx",
+    "topic": "First Round Strategy",
+    "category": "Objective and Mindset",
+    "question": "What is the main objective for the first technical round?",
+    "answer": "The objective is to clear the first round confidently by demonstrating communication, ownership, technical fundamentals, and problem-solving across project, architecture, coding, and behavioral discussions.",
+    "difficulty": "Medium",
+    "tags": [],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "first-round-strategy-objective-and-mindset-ommbyu",
+    "topic": "First Round Strategy",
+    "category": "Objective and Mindset",
+    "question": "What do interviewers evaluate more than memorization?",
+    "answer": "They prioritize communication, problem solving, technical fundamentals, project ownership, and system design thinking far more than memorized definitions.",
+    "difficulty": "Medium",
+    "tags": [],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "first-round-strategy-objective-and-mindset-1hdyf2y",
+    "topic": "First Round Strategy",
+    "category": "Objective and Mindset",
+    "question": "How should you frame most answers as a senior engineer?",
+    "answer": "Use Problem -> Approach -> Implementation -> Result. Lead with business problem and measurable impact, not tool names.",
+    "difficulty": "Medium",
+    "tags": [],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "first-round-strategy-interview-behavior-1ajcf4p",
+    "topic": "First Round Strategy",
+    "category": "Interview Behavior",
+    "question": "How should you handle unknown questions?",
+    "answer": "Do not stop at 'I do not know'. Say you have not implemented it directly and explain your reasoning based on fundamentals and similar production scenarios.",
+    "difficulty": "Medium",
+    "tags": [],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "first-round-strategy-interview-behavior-ggc6qr",
+    "topic": "First Round Strategy",
+    "category": "Interview Behavior",
+    "question": "What answer duration works best in first round interviews?",
+    "answer": "Keep most answers to 30-60 seconds, then pause and let the interviewer drive follow-up depth.",
+    "difficulty": "Medium",
+    "tags": [],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "first-round-strategy-interview-behavior-xsfdru",
+    "topic": "First Round Strategy",
+    "category": "Interview Behavior",
+    "question": "What is the golden rule while explaining technical work?",
+    "answer": "Never explain technology in isolation. Explain Problem -> Solution -> Result with impact.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],

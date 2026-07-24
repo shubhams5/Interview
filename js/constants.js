@@ -1,4 +1,4 @@
-export const DEFAULT_STACK = "First_Round_Intro";
+export const DEFAULT_STACK = "First Round Intro";
 export const STORAGE_KEY = "interview-handbook:view-state";
 export const QUESTION_META_STORAGE_KEY = "interview-handbook:question-meta";
 export const FAVORITES_STORAGE_KEY = "interview-handbook:favorites";

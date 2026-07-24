@@ -145,19 +145,20 @@ function normalizeOptionalText(value) {
 }
 
 function shouldTreatAnswerAsCode(item, answer) {
-  const topic = normalizeOptionalText(item?.topic) || "";
-  const category = normalizeOptionalText(item?.category) || "";
-  const normalizedTopic = topic.toLowerCase();
-  const normalizedCategory = category.toLowerCase();
+  const topic = (normalizeOptionalText(item?.topic) || "").toLowerCase();
 
-  if (normalizedTopic !== "coding") {
+  if (topic !== "coding") {
     return false;
   }
 
-  const isLikelyCode = /(^|\s)(function|const|let|var|class|SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|return)\b/.test(answer) || (answer.includes("{") && answer.includes("}")) || answer.includes("=>") || answer.includes(";");
-  const categorySuggestsCode = normalizedCategory.includes("coding") || normalizedCategory.includes("sql") || normalizedCategory.includes("utilities") || normalizedCategory.includes("javascript");
-
-  return isLikelyCode || categorySuggestsCode;
+  // Only promote when the answer itself looks like code — category alone is not enough
+  // (step-by-step how-tos live in Coding categories too).
+  return (
+    /(^|\s)(function|const|let|var|class|SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|return|export)\b/.test(answer) ||
+    (answer.includes("{") && answer.includes("}")) ||
+    /^\s*\/\//m.test(answer) ||
+    answer.includes("=>")
+  );
 }
 
 function inferCodeLanguage(item, answer) {
