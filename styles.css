@@ -92,38 +92,27 @@ body {
   z-index: 6;
   background: linear-gradient(180deg, rgba(19, 34, 52, 0.98) 0%, rgba(19, 34, 52, 0.92) 100%);
   padding: 10px 0;
+  margin: 0 -4px;
+  padding-left: 4px;
+  padding-right: 4px;
 }
 
 .filter-group--favorites {
-  position: sticky;
-  top: 76px;
-  z-index: 5;
-  background: linear-gradient(180deg, rgba(19, 34, 52, 0.97) 0%, rgba(19, 34, 52, 0.91) 100%);
-  padding: 8px 0;
+  padding: 4px 0;
 }
 
 .filter-group--scope {
-  position: sticky;
-  top: 154px;
-  z-index: 4;
-  background: linear-gradient(180deg, rgba(19, 34, 52, 0.96) 0%, rgba(19, 34, 52, 0.9) 100%);
-  padding: 8px 0;
+  padding: 4px 0;
 }
 
 .filter-group--stacks {
-  position: sticky;
-  top: 216px;
-  z-index: 3;
-  background: linear-gradient(180deg, rgba(19, 34, 52, 0.96) 0%, rgba(19, 34, 52, 0.9) 100%);
-  padding: 8px 0;
+  padding: 4px 0 8px;
 }
 
 .filter-group--categories {
-  position: sticky;
-  top: 372px;
-  z-index: 2;
-  background: linear-gradient(180deg, rgba(19, 34, 52, 0.94) 0%, rgba(19, 34, 52, 0.88) 100%);
-  padding: 8px 0;
+  margin-top: 4px;
+  padding: 14px 0 8px;
+  border-top: 1px solid #3a536f;
 }
 
 .group-label {
@@ -724,6 +713,7 @@ body {
     position: static;
     background: transparent;
     padding: 0;
+    margin: 0;
   }
 
   .question-grid {

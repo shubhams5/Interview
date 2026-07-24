@@ -1225,8 +1225,8 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-nestjs-architecture-19va0aa",
-    "topic": "Nest TypeScript",
+    "id": "nestjs-nestjs-architecture-z68v30",
+    "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "Why NestJS?",
     "answer": "NestJS provides modular architecture, dependency injection, decorators, and strong TypeScript support, making enterprise services maintainable and scalable.",
@@ -1240,8 +1240,8 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-nestjs-architecture-r6dozf",
-    "topic": "Nest TypeScript",
+    "id": "nestjs-nestjs-architecture-gy5qmt",
+    "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "What is dependency injection in NestJS?",
     "answer": "Dependencies are provided by DI container instead of manual instantiation, enabling loose coupling and easier testing.",
@@ -1255,8 +1255,8 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-nestjs-architecture-i37xg8",
-    "topic": "Nest TypeScript",
+    "id": "nestjs-nestjs-architecture-bcu3xy",
+    "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "What is a module in NestJS?",
     "answer": "A module groups related controllers and providers as a cohesive unit, for example UserModule with UserController and UserService.",
@@ -1270,8 +1270,8 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-nestjs-architecture-111w289",
-    "topic": "Nest TypeScript",
+    "id": "nestjs-nestjs-architecture-c8xmav",
+    "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "Controller vs Service responsibility?",
     "answer": "Controllers should stay thin for request/response handling while services encapsulate reusable business logic.",
@@ -1285,8 +1285,8 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-nest-request-pipeline-1myrz9u",
-    "topic": "Nest TypeScript",
+    "id": "nestjs-nest-request-pipeline-otqakc",
+    "topic": "NestJS",
     "category": "Nest Request Pipeline",
     "question": "Middleware vs Guard?",
     "answer": "Middleware executes before route handler selection for cross-cutting concerns; guards decide whether request is allowed after middleware.",
@@ -1300,8 +1300,8 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-nest-request-pipeline-51lbrx",
-    "topic": "Nest TypeScript",
+    "id": "nestjs-nest-request-pipeline-1yr56k3",
+    "topic": "NestJS",
     "category": "Nest Request Pipeline",
     "question": "What are pipes?",
     "answer": "Pipes validate and transform incoming data before controller execution, for example ValidationPipe and ParseIntPipe.",
@@ -1315,8 +1315,8 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-nest-request-pipeline-1dzu2ne",
-    "topic": "Nest TypeScript",
+    "id": "nestjs-nest-request-pipeline-uv3wxw",
+    "topic": "NestJS",
     "category": "Nest Request Pipeline",
     "question": "What are interceptors?",
     "answer": "Interceptors wrap execution before/after handlers for logging, response transformation, caching, and timing.",
@@ -1330,8 +1330,8 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-nest-request-pipeline-mfuebq",
-    "topic": "Nest TypeScript",
+    "id": "nestjs-nest-request-pipeline-71hvl4",
+    "topic": "NestJS",
     "category": "Nest Request Pipeline",
     "question": "What are exception filters?",
     "answer": "Exception filters catch unhandled errors and return consistent, structured error responses.",
@@ -1345,8 +1345,8 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-typescript-fundamentals-wc24ga",
-    "topic": "Nest TypeScript",
+    "id": "typescript-typescript-fundamentals-dkzie",
+    "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "Interface vs type in TypeScript?",
     "answer": "Interface is best for object contracts/extension, while type supports unions, intersections, and advanced composition patterns.",
@@ -1360,8 +1360,8 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-typescript-fundamentals-1ahk2xl",
-    "topic": "Nest TypeScript",
+    "id": "typescript-typescript-fundamentals-18fppcl",
+    "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "any vs unknown?",
     "answer": "any disables type checks. unknown is type-safe and requires narrowing before use. Prefer unknown where possible.",
@@ -1375,8 +1375,8 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-typescript-fundamentals-1qm1rh8",
-    "topic": "Nest TypeScript",
+    "id": "typescript-typescript-fundamentals-18y8uts",
+    "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "What are generics?",
     "answer": "Generics provide reusable abstractions while preserving compile-time type safety.",
@@ -1390,9 +1390,9 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-typescript-fundamentals-g4cqmg",
-    "topic": "Nest TypeScript",
-    "category": "TypeScript Fundamentals",
+    "id": "nestjs-nestjs-architecture-dpbvxh",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
     "question": "What are decorators in NestJS?",
     "answer": "Decorators attach metadata for routing, dependency injection, guards, validation, and other framework behavior.",
     "difficulty": "Medium",
@@ -1858,18 +1858,14 @@ window.QUESTIONS_V2_DATA = [
     "id": "current-project-project-deep-dive-2kfqzc",
     "topic": "Current Project",
     "category": "Project Deep Dive",
-    "question": "Explain your current project using the 301io six-point flow.",
+    "question": "Explain your current project using a six-point flow.",
     "answer": "Cover: 1) Business problem 2) Architecture 3) Your role 4) Challenges 5) Optimizations 6) Business impact. Keep each point concrete and end with measurable impact when possible.",
     "difficulty": "Medium",
-    "tags": [
-      "301io"
-    ],
-    "companies": [
-      "301io"
-    ],
+    "tags": [],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -1881,15 +1877,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Context is good for low-frequency shared state like theme, auth or locale. Redux (or similar) fits complex, high-frequency global state with predictable updates, middleware and debugging. Don't use Context as a Redux replacement when many consumers update often — it can cause broad re-renders.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "React"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -1901,15 +1894,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "React.memo is a higher-order component that skips re-rendering a component when its props are shallowly equal. Pair it with stable props and useCallback when needed.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "React"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -1921,16 +1911,13 @@ window.QUESTIONS_V2_DATA = [
     "answer": "CSR renders in the browser after JS loads — flexible, slower first paint. SSR renders HTML on each request — better SEO and first paint, more server cost. SSG builds HTML at build time — fastest for static content. ISR regenerates static pages in the background after a revalidation interval — static speed with fresher data.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "React",
       "Next.js"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -1942,16 +1929,13 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Core Web Vitals measure user-centric performance: LCP (Largest Contentful Paint) for loading, INP (Interaction to Next Paint) for responsiveness, and CLS (Cumulative Layout Shift) for visual stability. Improve them with faster assets, less main-thread work, stable layouts and good caching/CDN strategy.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "React",
       "Performance"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -1963,15 +1947,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Streams process data in chunks instead of loading everything into memory — useful for files, HTTP and large payloads. Buffers hold raw binary data in memory. Streams often work with Buffer chunks under the hood.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Node.js"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -1983,36 +1964,30 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Cluster forks processes to use multiple CPU cores, each with its own event loop — good for scaling HTTP servers. Worker Threads share memory within one process for CPU-bound work without blocking the main event loop. Prefer Cluster for I/O servers; Worker Threads for parallel CPU tasks.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Node.js"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-nestjs-architecture-4kj0rv",
-    "topic": "Nest TypeScript",
+    "id": "nestjs-nestjs-architecture-1j54br9",
+    "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "Express vs NestJS?",
     "answer": "Express is minimal and flexible. NestJS adds modular architecture, DI, decorators and TypeScript-first structure — better for large enterprise apps and team consistency.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Node.js",
       "NestJS"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2024,15 +1999,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "OAuth2 is an authorization framework that lets users grant limited access without sharing passwords. Common flows: Authorization Code (web apps), Client Credentials (service-to-service). Typically: redirect to provider → user consents → app gets an access token (and often a refresh token) to call APIs.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Auth"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2044,15 +2016,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Rate limiting protects APIs from abuse, brute force and traffic spikes. Implement at gateway or middleware with token bucket / sliding window, and return 429 with clear headers.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "API"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2064,55 +2033,46 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Use a centralized error handler, typed/domain errors, consistent HTTP status codes and never leak internals. Log structured events with request IDs, level and context. Log failures and slow paths; avoid logging secrets or huge payloads.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Node.js"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-typescript-fundamentals-1jafxnc",
-    "topic": "Nest TypeScript",
+    "id": "typescript-typescript-fundamentals-1w4ii1g",
+    "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "Partial, Pick and Omit?",
     "answer": "Partial makes all properties optional — useful for updates. Pick selects a subset of properties. Omit removes specific properties from a type.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "TypeScript"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
   {
-    "id": "nest-typescript-typescript-fundamentals-18u1y2h",
-    "topic": "Nest TypeScript",
+    "id": "typescript-typescript-fundamentals-1pxsq5x",
+    "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "What is the never type?",
     "answer": "never represents values that never occur — functions that always throw or exhaustive switch checks that should be unreachable.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "TypeScript"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2124,15 +2084,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Cache hot reads with a clear TTL and key strategy. Invalidate or update on writes. Use Redis for sessions, rate limits and short-lived computed results — never as the only source of truth for critical data unless designed for it.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Redis"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2144,15 +2101,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Independent deployability, team ownership and targeted scaling. Use them when domains and team boundaries justify the operational cost. Start modular monolith if the domain is still unclear.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Architecture"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2164,15 +2118,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Services communicate by publishing and consuming events instead of tight synchronous chains. It improves decoupling and scalability, but needs idempotency, ordering strategy and clear eventual-consistency handling.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Architecture"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2184,15 +2135,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Synchronous: REST/gRPC for request-response. Asynchronous: message queues/events for workflows and fan-out. Prefer async for cross-service side effects; keep sync calls shallow and resilient with timeouts and circuit breakers.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Architecture"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2204,15 +2152,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "REST exposes fixed resources/endpoints. GraphQL exposes a schema where clients request exactly the fields they need in one query. GraphQL reduces over/under-fetching and is strong for complex UIs; REST is simpler to cache and operate for many CRUD APIs.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "GraphQL"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2224,15 +2169,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Query reads data. Mutation writes or changes data. Subscription streams real-time updates over a persistent connection. Apollo Client/Server are common tooling for schema, resolvers, caching and subscriptions.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "GraphQL"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2244,15 +2186,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Apollo provides GraphQL server and client tooling — schema definition, resolvers, caching, DevTools and subscription support — so teams can build typed GraphQL APIs and consume them efficiently in React apps.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "GraphQL"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2264,15 +2203,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Base image, dependency install, source copy, build steps, runtime command and often a non-root user. Keep layers lean and use multi-stage builds for smaller production images.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Docker"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2284,15 +2220,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Volumes persist data beyond container lifecycle. Compose defines multi-container apps (app, DB, Redis, etc.) in one file for local/dev environments.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Docker"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2304,15 +2237,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Pod is the smallest deployable unit (one or more containers). Deployment manages desired replicas and rolling updates. Service gives Pods a stable network endpoint despite Pod IP changes.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Kubernetes"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2324,15 +2254,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "ConfigMap holds non-sensitive config. Secret holds sensitive values (still base64-encoded by default — protect with RBAC/encryption). Ingress routes external HTTP/HTTPS traffic to Services with host/path rules and TLS.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Kubernetes"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2344,15 +2271,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "I review for correctness, readability, edge cases, security and consistency with architecture — not personal style preference. I give specific, actionable comments, approve quickly when good enough, and coach juniors by explaining the why.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Leadership"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2364,15 +2288,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "I pair on hard problems, review design before large PRs, share checklists for APIs/testing and give stretch tasks with support. Goal: make the team independent, not dependent on me.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Leadership"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2384,15 +2305,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Clarify goals, break work into estimable stories, surface dependencies/risks and protect capacity for bugs and production support. Push for clear acceptance criteria so estimation and delivery stay honest.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Leadership"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2404,15 +2322,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Frame the problem, list constraints, compare 2–3 options with trade-offs, pick one, document the decision (context, choice, consequences) and revisit if metrics prove it wrong.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Leadership"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2424,15 +2339,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Break the task down, call out unknowns, estimate implementation + testing + buffer for integration risk. Prefer ranges or story points with confidence notes over false precision.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Leadership"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2444,15 +2356,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Listen to both sides, restate the shared goal, separate people from the technical disagreement and decide with data or a clear owner. If needed, escalate early with options — don't let conflict stall delivery.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Leadership"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2460,19 +2369,16 @@ window.QUESTIONS_V2_DATA = [
     "id": "system-design-design-framework-29eqed",
     "topic": "System Design",
     "category": "Design Framework",
-    "question": "Which systems should you prepare to design for 301io?",
+    "question": "Which systems should you prepare to design?",
     "answer": "Prepare end-to-end: Authentication Service, Notification Service, File Upload, Multi-tenant System, Caching strategy, Queue-based async processing, and API Gateway. For each cover requirements, components, data model, failure modes and scaling path.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "System Design"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2484,15 +2390,12 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Always walk through Approach → Code → Time Complexity → Space Complexity → Edge Cases. Talk while coding and confirm constraints before writing.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Coding"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2500,19 +2403,16 @@ window.QUESTIONS_V2_DATA = [
     "id": "coding-javascript-coding-11un4f4",
     "topic": "Coding",
     "category": "JavaScript Coding",
-    "question": "Which coding problems should you prepare for 301io?",
+    "question": "Which coding problems should you prepare?",
     "answer": "Core set: Reverse String, Palindrome, Two Sum, Flatten Array, Debounce, Throttle, Promise.all, JWT Middleware, Pagination, and React JSON Table with Context API. Know the pattern, complexity and one clean implementation each.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "Coding"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2524,36 +2424,13 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Store table data and filters in Context so nested cells/toolbar share state without prop drilling. Fetch JSON once, normalize rows, support sort/filter/pagination in the provider, and memoize row components. Keep Context value stable (split state/dispatch if needed) to avoid full-table re-renders.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "React",
       "Coding"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "hr-behavioral-motivation-and-fit-1thxzef",
-    "topic": "HR Behavioral",
-    "category": "Motivation and Fit",
-    "question": "Why 301io?",
-    "answer": "301io's focus on full-stack product engineering and lead ownership matches where I want to grow. I want to work closer to architecture and delivery outcomes, not only feature tickets, and contribute both as a strong IC and as a technical lead for the team.",
-    "difficulty": "Medium",
-    "tags": [
-      "301io",
-      "HR"
-    ],
-    "companies": [
-      "301io"
-    ],
-    "code": "",
-    "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2565,36 +2442,30 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Use STAR: Situation → Task → Action → Result. Example themes: unblocking a production issue, mentoring a junior through a design, driving an API/performance improvement, or aligning the team on an architecture choice with clear trade-offs.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "HR",
       "Leadership"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
   {
     "id": "hr-behavioral-motivation-and-fit-1t0s2vw",
     "topic": "HR Behavioral",
-    "category": "Motivation and Fit",
+    "category": "Questions for Interviewer",
     "question": "What questions do you have for the interviewer?",
-    "answer": "Ask about team structure and lead expectations, current tech stack and biggest engineering challenges, how architecture decisions are made, success criteria for the first 90 days, and growth path for the Lead Full Stack role. Avoid questions already answered clearly on the job description.",
+    "answer": "Ask about team structure and role expectations, current tech stack and biggest engineering challenges, how architecture decisions are made, success criteria for the first 90 days, on-call ownership, and growth path. Avoid questions already answered clearly on the job description.",
     "difficulty": "Medium",
     "tags": [
-      "301io",
       "HR"
     ],
-    "companies": [
-      "301io"
-    ],
+    "companies": [],
     "code": "",
     "references": [],
-    "source": "docs/13_301io_Interview_QA_Crash_Course.md",
+    "source": "interview-crash-course",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -4048,6 +3919,2360 @@ window.QUESTIONS_V2_DATA = [
     "code": "",
     "references": [],
     "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "nestjs-nestjs-architecture-9zp6q5",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "question": "What is a provider in NestJS?",
+    "answer": "A provider is an injectable class (typically a service) that can be constructed by the Nest DI container and shared across modules. Mark it with @Injectable() and register it in a module's providers array.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "nestjs-nestjs-architecture-9ni93g",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "question": "What is the lifecycle of a NestJS provider?",
+    "answer": "By default providers are singletons for the application lifetime. You can change scope to REQUEST (new instance per request) or TRANSIENT (new instance for each consumer). Prefer singleton unless you need request-specific state.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "nestjs-nestjs-architecture-1hiy34j",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "question": "What are request-scoped providers?",
+    "answer": "Request-scoped providers are created once per incoming request. Use them when you need request-bound state (e.g. request context). They cost more than singletons, so use sparingly.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "nestjs-nest-request-pipeline-3j17x3",
+    "topic": "NestJS",
+    "category": "Nest Request Pipeline",
+    "question": "How do Guards work with JWT authentication?",
+    "answer": "A Guard implements CanActivate and runs before the route handler. A JWT AuthGuard extracts and verifies the token, attaches the user to the request, and returns false/throws Unauthorized when invalid — keeping auth out of controllers.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS",
+      "JWT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "nestjs-nest-request-pipeline-4zdw4n",
+    "topic": "NestJS",
+    "category": "Nest Request Pipeline",
+    "question": "What is ValidationPipe?",
+    "answer": "ValidationPipe validates incoming DTOs using class-validator metadata. With whitelist/forbidNonWhitelisted it strips or rejects unexpected properties, giving consistent 400 responses at the boundary.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "nestjs-nestjs-architecture-1ig9dhv",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "question": "What is ConfigModule used for?",
+    "answer": "ConfigModule loads environment configuration (often via @nestjs/config) and exposes typed config across the app. Prefer it over scattering process.env reads so config is centralized and testable.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "nestjs-nestjs-architecture-1dpml30",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "question": "How do you unit test NestJS services?",
+    "answer": "Use Test.createTestingModule to build a TestingModule, override providers with mocks, compile, and get the service under test. Assert behavior without starting a full HTTP server.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS",
+      "testing"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "typescript-typescript-fundamentals-ncdkou",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "Union vs intersection types?",
+    "answer": "A union (A | B) means a value can be A or B. An intersection (A & B) means a value must satisfy both A and B. Use unions for alternatives; intersections for combining shapes.",
+    "difficulty": "Medium",
+    "tags": [
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "typescript-typescript-fundamentals-fv4zzj",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "Enum vs union of string literals?",
+    "answer": "String literal unions are often preferred: they are simpler, erasable, and avoid reverse-mapping quirks. Enums are useful when you need a runtime object and numeric enums, but many teams prefer unions + as const.",
+    "difficulty": "Medium",
+    "tags": [
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "typescript-typescript-fundamentals-1oqfpk",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "What are readonly and as const?",
+    "answer": "readonly prevents reassignment of properties on a type. as const narrows a value to its most specific literal types and makes properties readonly — useful for config objects and literal unions.",
+    "difficulty": "Medium",
+    "tags": [
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "typescript-typescript-fundamentals-1naf66p",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "What is type narrowing?",
+    "answer": "Narrowing is when TypeScript refines a broader type inside control flow using typeof, instanceof, in, equality checks, or custom type predicates — so you can safely use the narrowed members.",
+    "difficulty": "Medium",
+    "tags": [
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "typescript-typescript-fundamentals-27hkju",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "What are discriminated unions?",
+    "answer": "A union of object types that share a common literal field (the discriminant), e.g. type: 'success' | 'error'. Switch on that field for exhaustive, type-safe handling of each variant.",
+    "difficulty": "Medium",
+    "tags": [
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "typescript-typescript-fundamentals-ebx55x",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "Explain Record, Required, and ReturnType.",
+    "answer": "Record<K,V> builds an object type with keys K and values V. Required<T> makes all properties required. ReturnType<typeof fn> extracts a function's return type — useful for deriving types from implementation.",
+    "difficulty": "Medium",
+    "tags": [
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "typescript-typescript-fundamentals-1dbp0em",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "What does the satisfies operator do?",
+    "answer": "satisfies checks that a value matches a type without widening the value's inferred type. You get validation against a shape while keeping precise literal inference.",
+    "difficulty": "Medium",
+    "tags": [
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "typescript-typescript-fundamentals-1wc15g6",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "Why enable TypeScript strict mode?",
+    "answer": "Strict mode turns on critical checks (strictNullChecks, noImplicitAny, etc.) that catch null bugs and unsafe typing early. For production apps it should be the default.",
+    "difficulty": "Medium",
+    "tags": [
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "docker-docker-basics-17itbcw",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "question": "Docker vs Kubernetes?",
+    "answer": "Docker packages and runs containers on a host. Kubernetes orchestrates containers across a cluster: scheduling, scaling, self-healing, service discovery, and rollouts. Use Docker (or another runtime) to build/run images; use Kubernetes when you need multi-node production orchestration.",
+    "difficulty": "Medium",
+    "tags": [
+      "Docker",
+      "Kubernetes"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "docker-docker-basics-d09529",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "question": "How does Docker layer caching work?",
+    "answer": "Each Dockerfile instruction creates a layer. Docker reuses cached layers when the instruction and prior layers are unchanged. Put rarely changing steps (dependency install) before frequently changing ones (COPY source) to speed builds.",
+    "difficulty": "Medium",
+    "tags": [
+      "Docker"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "docker-docker-basics-1w84o50",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "question": "Why use .dockerignore?",
+    "answer": ".dockerignore excludes files from the build context (node_modules, .git, secrets, local env files). Smaller context means faster builds and less risk of leaking local files into the image.",
+    "difficulty": "Medium",
+    "tags": [
+      "Docker"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "docker-docker-basics-1aesr8n",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "question": "What is Docker networking / bridge network?",
+    "answer": "By default containers on the same bridge network can reach each other by container/service name. Publish ports to the host only when external access is needed. Compose creates a project network automatically.",
+    "difficulty": "Medium",
+    "tags": [
+      "Docker"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "docker-docker-basics-og9wnm",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "question": "What are Docker healthchecks?",
+    "answer": "A HEALTHCHECK instruction or Compose healthcheck runs a command inside the container to mark it healthy/unhealthy. Orchestrators can restart or stop routing to unhealthy containers.",
+    "difficulty": "Medium",
+    "tags": [
+      "Docker"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "docker-docker-basics-u4sli1",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "question": "What are container restart policies?",
+    "answer": "Restart policies (no, on-failure, always, unless-stopped) control whether Docker restarts a container after exit. In Kubernetes, restarts are handled by the kubelet/controllers instead.",
+    "difficulty": "Medium",
+    "tags": [
+      "Docker"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "docker-docker-basics-1m6edpu",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "question": "Bind mount vs volume?",
+    "answer": "Bind mounts map a host path into the container — good for local development. Volumes are managed by Docker, portable across hosts, and preferred for persistent production data.",
+    "difficulty": "Medium",
+    "tags": [
+      "Docker"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-kubernetes-core-1dedrcg",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "question": "What are Kubernetes Service types?",
+    "answer": "ClusterIP: internal cluster-only access (default). NodePort: exposes a port on each node. LoadBalancer: provisions an external cloud load balancer. Prefer ClusterIP + Ingress for HTTP services.",
+    "difficulty": "Medium",
+    "tags": [
+      "Kubernetes"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-kubernetes-core-1waarjd",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "question": "Liveness vs readiness probes?",
+    "answer": "Liveness: if it fails, kubelet restarts the container (app is stuck). Readiness: if it fails, the Pod is removed from Service endpoints (app not ready for traffic yet). Use both thoughtfully — aggressive liveness can cause restart storms.",
+    "difficulty": "Medium",
+    "tags": [
+      "Kubernetes"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-kubernetes-core-1881j69",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "question": "What is HPA?",
+    "answer": "Horizontal Pod Autoscaler scales Deployment replicas based on metrics like CPU, memory, or custom metrics. It reacts to load so you don't manually resize for traffic spikes.",
+    "difficulty": "Medium",
+    "tags": [
+      "Kubernetes"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-kubernetes-core-3j4d7x",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "question": "Why use Namespaces?",
+    "answer": "Namespaces partition cluster resources for teams/environments (dev/stage/prod), apply ResourceQuotas, and avoid name collisions. They don't provide full security isolation by themselves — combine with RBAC and network policies.",
+    "difficulty": "Medium",
+    "tags": [
+      "Kubernetes"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-kubernetes-core-1727jil",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "question": "Jobs vs CronJobs?",
+    "answer": "A Job runs Pods to completion (batch work). A CronJob schedules Jobs on a timetable (reports, cleanup). Neither replaces long-running Deployments for always-on services.",
+    "difficulty": "Medium",
+    "tags": [
+      "Kubernetes"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-kubernetes-core-1yu8txe",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "question": "Rolling update vs recreate?",
+    "answer": "Rolling update gradually replaces Pods, keeping availability. Recreate terminates all old Pods before starting new ones — simpler but causes downtime. Prefer rolling updates for production APIs.",
+    "difficulty": "Medium",
+    "tags": [
+      "Kubernetes"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-query-optimization-1ui1m73",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "question": "B-tree vs hash index?",
+    "answer": "B-tree supports equality and range queries (ORDER BY, <, >) and is the default in PostgreSQL. Hash indexes only help equality lookups and are less commonly used. Prefer B-tree unless you have a specific equality-only case.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-query-optimization-lbqst9",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "question": "What is a covering index?",
+    "answer": "A covering index includes all columns needed by a query so PostgreSQL can satisfy it from the index alone (index-only scan), avoiding heap fetches. Useful for hot read paths — but wider indexes cost more on writes.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-query-optimization-1wkb9kx",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "question": "When might the database ignore an index?",
+    "answer": "Low selectivity (many rows match), outdated statistics, functions on indexed columns that prevent matching, or when a sequential scan is estimated cheaper for large portions of the table. Use EXPLAIN ANALYZE to verify.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-transactions-and-sql-1c5konp",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "question": "INNER JOIN vs LEFT JOIN vs RIGHT JOIN vs FULL JOIN?",
+    "answer": "INNER: only matching rows. LEFT: all left rows + matches (nulls on right if missing). RIGHT: mirror of left. FULL: all rows from both sides with nulls where no match. Most apps use INNER and LEFT.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-transactions-and-sql-1nooixs",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "question": "NOT EXISTS vs LEFT JOIN ... IS NULL?",
+    "answer": "Both find rows without a match. NOT EXISTS often reads clearly for anti-joins and can short-circuit. LEFT JOIN IS NULL can work well too — compare plans; avoid SELECT DISTINCT anti-join patterns that hide intent.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-transactions-and-sql-wpd6e0",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "question": "How does NULL work in SQL?",
+    "answer": "NULL means unknown. Comparisons with NULL yield unknown (not true), so use IS NULL / IS NOT NULL. Aggregates ignore NULLs; UNIQUE allows multiple NULLs in PostgreSQL. Three-valued logic surprises cause many bugs.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-database-selection-xjlic5",
+    "topic": "SQL",
+    "category": "Database Selection",
+    "question": "Normalization vs denormalization?",
+    "answer": "Normalize to reduce redundancy and protect consistency. Denormalize selectively for read performance (precomputed joins/counts) accepting update complexity. Start normalized; denormalize with measured need.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-query-optimization-16ac1r7",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "question": "What is the N+1 query problem?",
+    "answer": "Fetching a list then running one query per item (N+1 total). Fix with JOINs, IN/ANY batches, or DataLoader-style batching. Detect via logging/APM showing repeated similar queries.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-transactions-and-sql-1svcghi",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "question": "RANK vs DENSE_RANK vs ROW_NUMBER?",
+    "answer": "ROW_NUMBER: unique sequential numbers, ties broken arbitrarily. RANK: ties share a rank, then gaps. DENSE_RANK: ties share a rank, no gaps. Use for top-N, percentiles, and deduping.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-transactions-and-sql-1elq2zp",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "question": "What is a CTE?",
+    "answer": "A Common Table Expression (WITH ...) names a temporary result for readability and reuse in one query. Recursive CTEs walk hierarchies (org charts, trees). Prefer CTEs for clarity; check plans if performance-critical.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-transactions-and-sql-r7gwze",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "question": "Read committed vs repeatable read?",
+    "answer": "Read committed (PostgreSQL default): each statement sees the latest committed data; non-repeatable reads possible across statements. Repeatable read / snapshot isolation: the transaction sees a stable snapshot — better for consistent multi-statement reads, more conflict aborts under write contention.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-transactions-and-sql-11ardl3",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "question": "How does UPSERT / ON CONFLICT work?",
+    "answer": "INSERT ... ON CONFLICT updates or ignores when a unique constraint clashes. Use it for idempotent writes. Always define the conflict target (constraint/columns) and what to update.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sql-transactions-and-sql-1l04red",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "question": "How do you implement soft deletes?",
+    "answer": "Add deleted_at (nullable timestamp) instead of hard DELETE. Filter deleted_at IS NULL in queries/views. Index carefully (partial index WHERE deleted_at IS NULL). Trade-off: every query must remember the filter; unique constraints get harder.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-and-props-1szqpej",
+    "topic": "React",
+    "category": "State and Props",
+    "question": "What is one-way data flow in React?",
+    "answer": "Data flows down via props from parents to children. Events/callbacks flow up to update state owned higher in the tree. This predictability makes UI easier to reason about than two-way binding everywhere.",
+    "difficulty": "Medium",
+    "tags": [
+      "React"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-and-props-uys0ij",
+    "topic": "React",
+    "category": "State and Props",
+    "question": "What is prop drilling?",
+    "answer": "Passing props through intermediate components that don't use them just to reach a deep child. Fix by lifting state thoughtfully, composing children, Context for low-frequency shared values, or a store for complex global state.",
+    "difficulty": "Medium",
+    "tags": [
+      "React"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-and-props-1256sos",
+    "topic": "React",
+    "category": "State and Props",
+    "question": "What is lifting state up?",
+    "answer": "Move shared state to the closest common parent so siblings can read and update it through props/callbacks. Keep state as low as possible, but high enough to share.",
+    "difficulty": "Medium",
+    "tags": [
+      "React"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-and-props-14isuct",
+    "topic": "React",
+    "category": "State and Props",
+    "question": "What is the derived state anti-pattern?",
+    "answer": "Copying props into state and letting them drift out of sync. Prefer computing values during render from props/state, or reset state with a key when the identity truly changes.",
+    "difficulty": "Medium",
+    "tags": [
+      "React"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-and-props-l5r4a2",
+    "topic": "React",
+    "category": "State and Props",
+    "question": "Local state vs global state?",
+    "answer": "Local state (useState/useReducer) for UI that one component subtree owns. Global state when many distant parts need the same data/updates (auth, cart, server cache). Don't globalize everything by default.",
+    "difficulty": "Medium",
+    "tags": [
+      "React"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-and-props-uje7eh",
+    "topic": "React",
+    "category": "State and Props",
+    "question": "When is Context enough for state management?",
+    "answer": "Context fits low-frequency shared values: theme, locale, auth user, feature flags. Avoid putting high-frequency rapidly changing state in a wide Context without splitting — it re-renders all consumers.",
+    "difficulty": "Medium",
+    "tags": [
+      "React"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-management-1vi7w5t",
+    "topic": "React",
+    "category": "State Management",
+    "question": "What is Redux?",
+    "answer": "Redux is a predictable state container: a single store holds state, actions describe changes, and pure reducers return the next state. Updates are immutable and traceable, which helps large apps and debugging.",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-management-4pchrx",
+    "topic": "React",
+    "category": "State Management",
+    "question": "What are actions and reducers in Redux?",
+    "answer": "Actions are plain objects (usually with type and payload) describing what happened. Reducers are pure functions (state, action) => nextState. They must not mutate state or perform side effects.",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-management-174c2lk",
+    "topic": "React",
+    "category": "State Management",
+    "question": "Why must Redux state updates be immutable?",
+    "answer": "Immutability lets React-Redux detect changes by reference, enables time-travel debugging, and prevents accidental shared mutations. Redux Toolkit's Immer lets you write 'mutating' syntax safely while producing immutable updates.",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-management-zglcl9",
+    "topic": "React",
+    "category": "State Management",
+    "question": "What is Redux middleware?",
+    "answer": "Middleware sits between dispatch and reducers to handle cross-cutting concerns: async logic, logging, analytics, crash reporting. In RTK, thunk middleware is included by default for async actions.",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-management-1ssmls3",
+    "topic": "React",
+    "category": "State Management",
+    "question": "What does configureStore do in Redux Toolkit?",
+    "answer": "configureStore creates the Redux store with good defaults: root reducer, thunk middleware, Redux DevTools, and immutability/serializability checks in development.",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux",
+      "RTK"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-management-17dzoqj",
+    "topic": "React",
+    "category": "State Management",
+    "question": "What is createSlice?",
+    "answer": "createSlice generates reducer logic and action creators from a name, initial state, and reducer map. It reduces boilerplate compared to hand-written action types and switch statements.",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux",
+      "RTK"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-management-jmyhxd",
+    "topic": "React",
+    "category": "State Management",
+    "question": "What is createAsyncThunk?",
+    "answer": "createAsyncThunk standardizes async request lifecycles (pending/fulfilled/rejected). Handle those cases in extraReducers to store data, loading, and error state.",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux",
+      "RTK"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-management-q0k8kg",
+    "topic": "React",
+    "category": "State Management",
+    "question": "What is normalized state in Redux?",
+    "answer": "Store entities in a dictionary by id (plus id arrays) instead of deeply nested trees. Normalization makes updates O(1) by id, avoids duplication, and pairs well with selectors.",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-management-1r2ibf0",
+    "topic": "React",
+    "category": "State Management",
+    "question": "Redux vs Context vs Zustand — how do you choose?",
+    "answer": "Context: simple shared values, low update frequency. Zustand: minimal API, good for app state without Redux ceremony. Redux/RTK: large apps needing middleware, strong DevTools, normalized caches, and team conventions. Choose the smallest tool that fits complexity.",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux",
+      "Zustand"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "react-state-management-112zmnz",
+    "topic": "React",
+    "category": "State Management",
+    "question": "What are selectors and why use them?",
+    "answer": "Selectors read and derive data from the store. Memoized selectors (Reselect / RTK) avoid recomputing and help components subscribe to minimal state slices so unrelated updates don't re-render them.",
+    "difficulty": "Medium",
+    "tags": [
+      "Redux"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-architecture-scenarios-1tcgyxu",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "Design a URL shortener.",
+    "answer": "Requirements: create short links, redirect, optional expiry/analytics.\nArchitecture: API service, key generation (base62 id / hash), primary DB for mappings, cache for hot redirects.\nData: shortCode -> longUrl, userId, createdAt, expiresAt.\nScale: cache reads, shard DB by key, rate-limit create.\nFailures: collision handling, cache stampede, soft-delete expired links.",
+    "difficulty": "Medium",
+    "tags": [
+      "System Design"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-architecture-scenarios-6rb3a2",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "Design a rate limiter service.",
+    "answer": "Requirements: limit requests per user/IP/API key over a window.\nApproach: token bucket or sliding window in Redis; API Gateway or middleware calls limiter before business logic.\nReturn 429 with retry headers.\nScale: Redis cluster; consistent key design (user+route).\nTrade-offs: local in-memory limiters fail across instances — prefer shared store.",
+    "difficulty": "Medium",
+    "tags": [
+      "System Design"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-architecture-scenarios-5o2zr1",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "Design a chat / messaging system.",
+    "answer": "Requirements: 1:1 and/or group chat, online delivery, history.\nArchitecture: websocket/gateway connections, chat service, message store, pub/sub (Redis/Kafka) for fanout across nodes.\nData: conversations, members, messages (partition by conversationId).\nScale: shard connections, async fanout, pagination for history.\nFailures: reconnect + ack/retry, at-least-once delivery with idempotent message ids.",
+    "difficulty": "Medium",
+    "tags": [
+      "System Design"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-architecture-scenarios-nrpz9z",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "Design a file upload / image service.",
+    "answer": "Requirements: upload, store, download, optional image transforms.\nArchitecture: API issues pre-signed URL to object storage (S3); clients upload directly; async workers for virus scan/thumbnails; CDN for reads.\nMetadata DB stores file id, owner, size, content type, status.\nScale: direct-to-storage avoids app bottleneck.\nSecurity: authz on pre-sign, size/type limits, private buckets by default.",
+    "difficulty": "Medium",
+    "tags": [
+      "System Design"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-architecture-scenarios-1benw8u",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "Design a news feed / timeline.",
+    "answer": "Requirements: users post; followers see a feed.\nApproaches: pull (fan-out on read), push (fan-out on write), or hybrid for celebrities.\nStorage: posts DB + fanout lists/cache (Redis) per user timeline.\nScale: cache timelines, paginate with cursors, async fanout workers.\nTrade-offs: push = fast read/heavy write; pull = simple write/heavier read.",
+    "difficulty": "Medium",
+    "tags": [
+      "System Design"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-architecture-scenarios-1skpqpa",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "Design search autocomplete.",
+    "answer": "Requirements: typeahead suggestions with low latency.\nArchitecture: edge/API -> cache -> search service (Elasticsearch/OpenSearch or trie/prefix index).\nRank by popularity/personalization; debounce on client.\nScale: cache top prefixes, limit result size, async index updates from source-of-truth DB.\nFailures: degrade to popular defaults if search is down.",
+    "difficulty": "Medium",
+    "tags": [
+      "System Design"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-architecture-scenarios-2se3n6",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "Design an e-commerce checkout with inventory consistency.",
+    "answer": "Requirements: reserve stock, take payment, create order — no oversell.\nApproach: inventory service with conditional updates/reservations; idempotent checkout; outbox/events for order + payment orchestration.\nUse transactions or saga with compensating actions (release reservation on payment fail).\nScale: shard inventory by SKU; queue payment/fulfillment.\nKey: atomic reserve, timeouts on holds, exactly-once business effect via idempotency keys.",
+    "difficulty": "Medium",
+    "tags": [
+      "System Design"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-architecture-scenarios-q2rs2x",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "Design an authentication service (sessions vs JWT refresh).",
+    "answer": "Requirements: login, logout, authenticated API access.\nSessions: server-side session store (Redis); cookie session id; easy revoke.\nJWT access + refresh: short-lived access token, refresh token rotated/stored; revoke via denylist or refresh-family invalidation.\nSecure cookies, HTTPS, CSRF strategy for cookies.\nChoose sessions for simpler revocation; JWT for stateless APIs with careful refresh design.",
+    "difficulty": "Medium",
+    "tags": [
+      "System Design"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-1tppizp",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "question": "What should you ask about team structure?",
+    "answer": "Ask how the team is organized (squad size, leads, product pairing) and how a Lead/Senior collaborates day to day. Shows you care about fit and delivery model — not just the tech stack.",
+    "difficulty": "Medium",
+    "tags": [
+      "HR"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-1oqv2p4",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "question": "What should you ask about on-call and production ownership?",
+    "answer": "Ask who owns production incidents, on-call rotation, and escalation. Signals maturity about reliability and whether the role includes operational load.",
+    "difficulty": "Medium",
+    "tags": [
+      "HR"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-1d1gko6",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "question": "What should you ask about tech debt and quality?",
+    "answer": "Ask how the team balances features vs refactoring, testing expectations, and code review standards. Reveals engineering culture and whether quality is real or aspirational.",
+    "difficulty": "Medium",
+    "tags": [
+      "HR"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-3evoss",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "question": "What should you ask about success in the first 90 days?",
+    "answer": "Ask what a strong first quarter looks like: systems to learn, delivery expectations, relationships to build. Helps you align early and shows ownership mindset.",
+    "difficulty": "Medium",
+    "tags": [
+      "HR"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-s1ws1n",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "question": "What should you ask about architecture ownership?",
+    "answer": "Ask who makes architecture decisions, how RFCs/ADRs work, and how much influence this role has. Important for lead-level roles where scope beyond tickets matters.",
+    "difficulty": "Medium",
+    "tags": [
+      "HR"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-o7mxzs",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "question": "What should you ask about growth and career path?",
+    "answer": "Ask how seniors/leads grow (IC vs management), mentorship, and promotion criteria. Shows long-term intent without making it only about title.",
+    "difficulty": "Medium",
+    "tags": [
+      "HR"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-10c9icf",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "question": "What should you ask about deployment cadence?",
+    "answer": "Ask how often they deploy, CI/CD maturity, and feature-flag usage. Fast safe deploys usually correlate with healthy engineering practices.",
+    "difficulty": "Medium",
+    "tags": [
+      "HR"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-1thzonf",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "question": "What should you ask about the team's biggest current pain?",
+    "answer": "Ask what slows the team down most right now (reliability, legacy modules, hiring, unclear requirements). Lets you speak to how you'd help and gauges honesty.",
+    "difficulty": "Medium",
+    "tags": [
+      "HR"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-http-fundamentals-cgv44n",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "question": "What is HTTP?",
+    "answer": "HTTP is a request/response application protocol used by browsers and APIs. Clients send methods (GET/POST/etc.) to a URL; servers respond with a status code, headers, and optional body. It is stateless — each request stands alone unless the app adds cookies/tokens.",
+    "difficulty": "Medium",
+    "tags": [
+      "HTTP"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-http-fundamentals-19ansxl",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "question": "HTTP vs HTTPS?",
+    "answer": "HTTPS is HTTP over TLS. It encrypts data in transit, authenticates the server via certificates, and protects against eavesdropping and many man-in-the-middle attacks. Production APIs and login flows should use HTTPS only.",
+    "difficulty": "Medium",
+    "tags": [
+      "HTTP",
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-http-fundamentals-14ngggw",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "question": "Explain common HTTP methods.",
+    "answer": "GET: read (safe/idempotent). POST: create or non-idempotent actions. PUT: replace a resource (idempotent). PATCH: partial update. DELETE: remove (idempotent). Prefer correct semantics so caches and proxies behave correctly.",
+    "difficulty": "Medium",
+    "tags": [
+      "HTTP"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-http-fundamentals-1vnrt64",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "question": "What are idempotent and safe HTTP methods?",
+    "answer": "Safe methods (GET, HEAD) should not change server state. Idempotent methods (GET, PUT, DELETE) can be repeated with the same effect. POST is generally neither — retries can create duplicates unless you add idempotency keys.",
+    "difficulty": "Medium",
+    "tags": [
+      "HTTP"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-http-fundamentals-nsg3t2",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "question": "Explain common HTTP status codes.",
+    "answer": "2xx success (200 OK, 201 Created, 204 No Content). 3xx redirects. 4xx client errors (400 validation, 401 unauthenticated, 403 forbidden, 404 not found, 409 conflict, 429 rate limit). 5xx server errors (500, 502, 503). Use precise codes — don't return 200 for failures.",
+    "difficulty": "Medium",
+    "tags": [
+      "HTTP"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-http-fundamentals-mt9w63",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "question": "What are HTTP headers used for?",
+    "answer": "Headers carry metadata: Content-Type, Authorization, Cache-Control, Cookie/Set-Cookie, CORS headers, request IDs. They control auth, caching, content negotiation, and security policies without putting everything in the body.",
+    "difficulty": "Medium",
+    "tags": [
+      "HTTP"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-http-fundamentals-cegcoi",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "question": "What is CORS?",
+    "answer": "Cross-Origin Resource Sharing is a browser security feature controlling which origins can call your API from JavaScript. Servers opt in via Access-Control-Allow-Origin and related headers. Simple requests vs preflight (OPTIONS) matter for custom headers/methods.",
+    "difficulty": "Medium",
+    "tags": [
+      "HTTP",
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-http-fundamentals-njk6w6",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "question": "What is an HTTP preflight request?",
+    "answer": "For non-simple cross-origin requests, browsers send OPTIONS first to ask if the real method/headers are allowed. The server must answer with appropriate Access-Control-* headers or the browser blocks the actual request.",
+    "difficulty": "Medium",
+    "tags": [
+      "HTTP"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-http-fundamentals-1hkckkv",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "question": "Stateless vs stateful HTTP APIs?",
+    "answer": "HTTP is stateless by design. Stateful apps store session on the server and identify it via cookie. Stateless APIs authenticate each request (e.g. JWT) without server session memory — easier to scale horizontally, harder to revoke instantly.",
+    "difficulty": "Medium",
+    "tags": [
+      "HTTP"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-caching-8hds8w",
+    "topic": "Node js",
+    "category": "Caching",
+    "question": "What is caching and why use it?",
+    "answer": "Caching stores expensive results (DB queries, API responses, HTML) closer to the consumer to reduce latency and load. Use it for hot reads; always define TTL and invalidation so users don't see stale critical data forever.",
+    "difficulty": "Medium",
+    "tags": [
+      "Caching"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-caching-z1xq49",
+    "topic": "Node js",
+    "category": "Caching",
+    "question": "Browser cache vs CDN vs application cache vs database cache?",
+    "answer": "Browser: Cache-Control for static assets/responses. CDN: edge cache for global static/media. Application (Redis/memory): computed API data/sessions. DB: query/result/buffer cache inside the database. Each layer has different TTL and invalidation rules.",
+    "difficulty": "Medium",
+    "tags": [
+      "Caching"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-caching-qujzrq",
+    "topic": "Node js",
+    "category": "Caching",
+    "question": "Explain Cache-Control headers.",
+    "answer": "Cache-Control directives tell browsers/CDNs how to store responses: max-age, no-store, no-cache, private/public, must-revalidate. For authenticated/personal data prefer private or no-store. For versioned static assets use long max-age + fingerprinting.",
+    "difficulty": "Medium",
+    "tags": [
+      "Caching",
+      "HTTP"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-caching-te04lo",
+    "topic": "Node js",
+    "category": "Caching",
+    "question": "What are ETag and Last-Modified?",
+    "answer": "Validators for conditional requests. Client sends If-None-Match / If-Modified-Since; server returns 304 Not Modified when unchanged — saves bandwidth. Useful for APIs and static content when full cache hits aren't enough.",
+    "difficulty": "Medium",
+    "tags": [
+      "Caching",
+      "HTTP"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-caching-1bnhc1y",
+    "topic": "Node js",
+    "category": "Caching",
+    "question": "Cache-aside vs write-through vs write-behind?",
+    "answer": "Cache-aside: app reads cache, on miss loads DB then fills cache. Write-through: write DB and cache together. Write-behind: write cache first, async flush to DB (faster, risk of loss). Cache-aside is the most common API pattern.",
+    "difficulty": "Medium",
+    "tags": [
+      "Caching"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-caching-kejpx6",
+    "topic": "Node js",
+    "category": "Caching",
+    "question": "What is cache invalidation?",
+    "answer": "Updating or deleting cache entries when source data changes. Strategies: TTL expiry, explicit delete on write, versioned keys. Hardest part of caching — prefer short TTL + explicit invalidation for correctness-critical data.",
+    "difficulty": "Medium",
+    "tags": [
+      "Caching"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-caching-1aq7tqe",
+    "topic": "Node js",
+    "category": "Caching",
+    "question": "What is a cache stampede (thundering herd)?",
+    "answer": "Many requests miss the same key at once and all hit the DB. Mitigate with locking/singleflight, soft TTL + background refresh, or probabilistic early expiration. Common under traffic spikes when a hot key expires.",
+    "difficulty": "Medium",
+    "tags": [
+      "Caching"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "system-design-scalability-and-reliability-44799h",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "Where would you place caches in a web architecture?",
+    "answer": "CDN for static assets, Redis/Memcached near app servers for sessions and hot queries, and HTTP cache headers for public responses. Cache close to the bottleneck you measured — don't add layers without metrics.",
+    "difficulty": "Medium",
+    "tags": [
+      "Caching"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-1y5rkt",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "What are HTTP cookies?",
+    "answer": "Cookies are small key-value data the server sets via Set-Cookie and the browser stores and sends back on later requests to that site. Used for sessions, preferences, and tracking. Attributes (Secure, HttpOnly, SameSite, Domain, Path, Max-Age) control security and scope.",
+    "difficulty": "Medium",
+    "tags": [
+      "Cookies",
+      "HTTP"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-b6ohwy",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "Explain Secure, HttpOnly, and SameSite cookie attributes.",
+    "answer": "Secure: only sent over HTTPS. HttpOnly: not readable by JavaScript (mitigates XSS theft). SameSite (Strict/Lax/None): controls cross-site sending and helps mitigate CSRF. Use Secure+HttpOnly+SameSite for session cookies.",
+    "difficulty": "Medium",
+    "tags": [
+      "Cookies",
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-beohlf",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "Cookies vs localStorage for auth tokens?",
+    "answer": "Cookies (HttpOnly) are preferred for session tokens — JS can't steal them easily; pair with CSRF protection. localStorage is readable by any XSS script, so storing JWTs there is riskier. If using bearer tokens in JS, harden XSS defenses aggressively.",
+    "difficulty": "Medium",
+    "tags": [
+      "Cookies",
+      "JWT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-bqpqbi",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "What is a session-based login?",
+    "answer": "On login, server creates a session record (memory/Redis/DB) and sends a session id cookie. Each request loads the session by id. Logout deletes the session. Pros: easy revoke. Cons: server must store and share sessions across instances.",
+    "difficulty": "Medium",
+    "tags": [
+      "Login",
+      "Sessions"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-ib2kki",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "How does a typical login API work?",
+    "answer": "Validate credentials → verify password hash → create session or issue tokens → set Secure cookie or return JWT → never return the password hash. Rate-limit login, lock out/brute-force protect, and log failures without leaking whether email exists (when policy requires).",
+    "difficulty": "Medium",
+    "tags": [
+      "Login"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-140kv5b",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "Authentication vs session vs token — how do they relate?",
+    "answer": "Authentication proves identity. A session or token is how subsequent requests prove that authentication already happened. Sessions store state server-side; tokens often carry claims client-side (signed).",
+    "difficulty": "Medium",
+    "tags": [
+      "Login"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-1u8mpm",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "What is CSRF and how do you prevent it?",
+    "answer": "Cross-Site Request Forgery tricks a logged-in browser into sending cookie-authenticated requests to your site. Mitigations: SameSite cookies, CSRF tokens for cookie-based sessions, Prefer non-cookie auth for pure APIs, and avoid state-changing GET.",
+    "difficulty": "Medium",
+    "tags": [
+      "Security",
+      "Cookies"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-qtox4r",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "What is XSS and how does it affect login security?",
+    "answer": "Cross-Site Scripting injects malicious JS into your pages. It can steal tokens from localStorage or make authenticated requests as the user. Prevent with output encoding, CSP, HttpOnly cookies, and careful handling of user HTML.",
+    "difficulty": "Medium",
+    "tags": [
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-wwacqx",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "Remember me / long-lived login — how should it work?",
+    "answer": "Use a separate long-lived refresh/remember token stored hashed server-side, rotatable, and revocable. Do not make access tokens live forever. Bind to device when possible and allow users to revoke sessions.",
+    "difficulty": "Medium",
+    "tags": [
+      "Login"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-security-1vflf4d",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "Encryption vs hashing?",
+    "answer": "Encryption is reversible with a key (confidentiality). Hashing is one-way (integrity / password storage). Encrypt data you must read later; hash passwords and compare hashes — never 'decrypt' passwords.",
+    "difficulty": "Medium",
+    "tags": [
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-security-14jx0gu",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "Symmetric vs asymmetric encryption?",
+    "answer": "Symmetric: same key encrypts/decrypts (AES) — fast, key distribution hard. Asymmetric: public/private key pair (RSA/ECDSA) — used for TLS handshakes, signatures, key exchange. Real systems often use both (TLS).",
+    "difficulty": "Medium",
+    "tags": [
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-security-1shtojv",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "What is hashing used for?",
+    "answer": "Fingerprinting data: password storage, integrity checks, content addressing, cache keys. Same input → same digest; small input change → very different digest. Choose slow adaptive password hashes for passwords, not plain SHA-256.",
+    "difficulty": "Medium",
+    "tags": [
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-security-1tsc7rg",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "Why shouldn't you use MD5/SHA-256 alone for passwords?",
+    "answer": "Fast hashes are easy to brute-force with GPUs. Use password hashing algorithms like bcrypt, scrypt, or Argon2 with salt and appropriate cost factors so verifying is slow for attackers.",
+    "difficulty": "Medium",
+    "tags": [
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-security-2lfk0f",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "What is salting?",
+    "answer": "A unique random value stored with each password hash so identical passwords don't produce identical hashes and rainbow tables fail. Modern password APIs (bcrypt/Argon2) handle salt generation for you.",
+    "difficulty": "Medium",
+    "tags": [
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-security-ec6djb",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "What is peppering?",
+    "answer": "An app-level secret added to password hashing (stored separately from the DB, e.g. in KMS/env). Extra defense if the hash database leaks — but operationally harder than salting alone. Salt is mandatory; pepper is optional hardening.",
+    "difficulty": "Medium",
+    "tags": [
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-security-qfmmj3",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "Hashing vs digital signatures?",
+    "answer": "Hashing verifies integrity (content unchanged) but not who produced it. A digital signature (hash encrypted/signed with a private key) proves integrity and authenticity of the signer. JWT signatures work this way.",
+    "difficulty": "Medium",
+    "tags": [
+      "Security",
+      "JWT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-security-14e0fev",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "What data should be encrypted at rest vs in transit?",
+    "answer": "In transit: TLS for all network traffic. At rest: encrypt sensitive fields/disks/backups (PII, secrets, tokens). Keys must live in a proper secrets manager/KMS — not in source code.",
+    "difficulty": "Medium",
+    "tags": [
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-fzmyzm",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "What is JWT structure?",
+    "answer": "Three Base64url parts: header (alg/type), payload (claims like sub, exp, roles), signature. The signature proves the token wasn't tampered with. Payload is readable — never put secrets/passwords in JWT claims.",
+    "difficulty": "Medium",
+    "tags": [
+      "JWT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-b2vm9c",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "How does JWT authentication work end-to-end?",
+    "answer": "User logs in → server verifies credentials → signs access JWT → client sends Authorization: Bearer <token> → server verifies signature and exp → authorizes request. Optional refresh token issues new access tokens without re-login.",
+    "difficulty": "Medium",
+    "tags": [
+      "JWT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-1qija36",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "Access token vs refresh token?",
+    "answer": "Access token: short-lived, used on each API call. Refresh token: longer-lived, used only to obtain new access tokens, stored more carefully (HttpOnly cookie / secure storage) and rotatable. Compromise window is smaller with short access TTL.",
+    "difficulty": "Medium",
+    "tags": [
+      "JWT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-tj8gbo",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "What are important JWT claims?",
+    "answer": "sub (subject/user id), exp (expiry), iat (issued at), iss (issuer), aud (audience), jti (token id for revoke/replay control). Always validate exp/iss/aud and algorithm explicitly.",
+    "difficulty": "Medium",
+    "tags": [
+      "JWT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-be3x6l",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "What is the JWT alg:none / algorithm confusion risk?",
+    "answer": "Attackers may try to force an unverified token (alg none) or confuse RS256/HS256 verification. Always explicitly allowlist algorithms in the verifier and never trust the header blindly.",
+    "difficulty": "Medium",
+    "tags": [
+      "JWT",
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-1b7ahkc",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "How do you revoke JWTs?",
+    "answer": "Pure stateless JWTs can't be revoked until expiry. Patterns: short TTL + refresh rotation, server denylist/jti blocklist, versioned password/session stamp in claims checked against DB, or prefer server sessions when instant revoke is required.",
+    "difficulty": "Medium",
+    "tags": [
+      "JWT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-1lt53vy",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "JWT vs session cookies — when to use which?",
+    "answer": "Sessions/cookies: first-party web apps, easy logout/revoke, needs shared session store. JWT: APIs/mobile/microservices where clients send bearer tokens; scale without sticky sessions, but design refresh/revoke carefully. Many web apps use cookie-stored tokens with SameSite/CSRF strategy.",
+    "difficulty": "Medium",
+    "tags": [
+      "JWT",
+      "Sessions"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "node-js-authentication-and-operations-qktml",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "question": "What is Bearer authentication?",
+    "answer": "The client sends Authorization: Bearer <token> on each request. The server validates the token and extracts identity/permissions. Common with OAuth2 access tokens and JWTs.",
+    "difficulty": "Medium",
+    "tags": [
+      "JWT",
+      "HTTP"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "http-auth-security-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-nginx-188o299",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "question": "What is Nginx used for?",
+    "answer": "Nginx is a high-performance web server commonly used as a reverse proxy, load balancer, TLS terminator, and static file server. In modern stacks it sits in front of app servers (Node/Nest, etc.) to handle traffic, SSL, and routing.",
+    "difficulty": "Medium",
+    "tags": [
+      "Nginx",
+      "DevOps"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-nginx-157pzt6",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "question": "What is a reverse proxy?",
+    "answer": "A reverse proxy accepts client requests and forwards them to backend servers, then returns the response. Benefits: hide internal services, terminate TLS, add caching/rate limits, and route by path/host. Nginx is a common reverse proxy.",
+    "difficulty": "Medium",
+    "tags": [
+      "Nginx"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-nginx-62epl4",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "question": "How does Nginx load balancing work?",
+    "answer": "Nginx distributes requests across upstream servers using methods like round-robin (default), least_conn, or ip_hash. Health checks / max_fails help avoid unhealthy backends. Useful for horizontal scaling of API instances.",
+    "difficulty": "Medium",
+    "tags": [
+      "Nginx"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-nginx-1gl78fd",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "question": "Explain upstream in Nginx.",
+    "answer": "An upstream block defines a pool of backend servers. location/proxy_pass points to that upstream so Nginx can load-balance and fail over across those servers.",
+    "difficulty": "Medium",
+    "tags": [
+      "Nginx"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-nginx-81h6rv",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "question": "proxy_pass vs rewrite in Nginx?",
+    "answer": "proxy_pass forwards the request to another server/upstream. rewrite changes the request URI before further processing. Use rewrite for path transforms; proxy_pass for sending traffic to backends. Path slash rules in proxy_pass matter for URI joining.",
+    "difficulty": "Medium",
+    "tags": [
+      "Nginx"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-nginx-1qk6eqy",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "question": "How do you terminate SSL/TLS with Nginx?",
+    "answer": "Configure listen 443 ssl with certificate and key, optionally redirect HTTP→HTTPS. Nginx handles TLS; backends can speak plain HTTP on a private network. Keep certs rotated (Let's Encrypt/ACM) and enable modern TLS protocols/ciphers.",
+    "difficulty": "Medium",
+    "tags": [
+      "Nginx",
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-nginx-la6ze5",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "question": "What are common Nginx performance settings?",
+    "answer": "worker_processes (often auto), worker_connections, keepalive to upstreams, sendfile/gzip for static, buffering controls for proxies, and caching where appropriate. Tune based on traffic and measure — don't copy magic numbers blindly.",
+    "difficulty": "Medium",
+    "tags": [
+      "Nginx"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-nginx-1bpjajl",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "question": "How do you configure rate limiting in Nginx?",
+    "answer": "Use limit_req_zone (shared memory zone keyed by IP or variable) and limit_req in a location. Returns 503/429 when exceeded. Good first line of defense at the edge before app-level rate limits.",
+    "difficulty": "Medium",
+    "tags": [
+      "Nginx"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-nginx-zpiaai",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "question": "Nginx vs Apache?",
+    "answer": "Nginx uses an event-driven model and excels at concurrent connections, reverse proxying, and static serving with lower memory. Apache is process/thread oriented and historically stronger for .htaccess/module ecosystems. Many modern APIs prefer Nginx (or cloud LB + Ingress) at the edge.",
+    "difficulty": "Medium",
+    "tags": [
+      "Nginx"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-nginx-x264p",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "question": "How does Nginx relate to Kubernetes Ingress?",
+    "answer": "Ingress Controllers (often Nginx Ingress) implement Kubernetes Ingress rules using Nginx under the hood: host/path routing, TLS, and load balancing to Services. You configure Ingress YAML; the controller renders Nginx config.",
+    "difficulty": "Medium",
+    "tags": [
+      "Nginx",
+      "Kubernetes"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-etl-pipelines-twt4od",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "question": "What is an ETL pipeline?",
+    "answer": "ETL means Extract, Transform, Load: pull data from sources, clean/reshape it, then load into a destination (warehouse/lake/DB). Used for analytics, reporting, migrations, and feeding downstream systems.",
+    "difficulty": "Medium",
+    "tags": [
+      "ETL",
+      "DevOps"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-etl-pipelines-1r0oz60",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "question": "ETL vs ELT?",
+    "answer": "ETL transforms before loading (classic warehouses). ELT loads raw data first, then transforms inside the warehouse (modern cloud warehouses like BigQuery/Snowflake). ELT scales compute with the warehouse; ETL gives tighter control before landing data.",
+    "difficulty": "Medium",
+    "tags": [
+      "ETL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-etl-pipelines-1pf82qu",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "question": "What are the stages of an ETL pipeline?",
+    "answer": "Extract from sources (DB, APIs, files, streams) → validate/cleanse → transform (join, aggregate, map types) → load to target → monitor/alert. Add idempotency and checkpointing for re-runs.",
+    "difficulty": "Medium",
+    "tags": [
+      "ETL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-etl-pipelines-ngwgug",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "question": "Batch ETL vs streaming ETL?",
+    "answer": "Batch: scheduled runs (hourly/daily) over windows of data — simpler, higher latency. Streaming: continuous processing (Kafka/Flink/Spark Streaming) for near-real-time. Choose based on freshness needs and operational complexity.",
+    "difficulty": "Medium",
+    "tags": [
+      "ETL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-etl-pipelines-4eepdb",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "question": "How do you make ETL jobs idempotent?",
+    "answer": "Design so re-running the same job doesn't duplicate or corrupt data: upserts/merge by business keys, partition overwrite, checkpoint offsets, and deterministic transforms. Critical for retries after failures.",
+    "difficulty": "Medium",
+    "tags": [
+      "ETL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-etl-pipelines-15mkbhw",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "question": "What is data pipeline orchestration?",
+    "answer": "Orchestrators (Airflow, Prefect, Dagster, Step Functions) schedule jobs, manage dependencies (DAGs), retries, and alerting. They coordinate extract/transform/load tasks rather than embedding all logic in cron scripts.",
+    "difficulty": "Medium",
+    "tags": [
+      "ETL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-etl-pipelines-4gteu9",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "question": "How do you handle schema changes in ETL?",
+    "answer": "Version schemas, use additive changes when possible, validate contracts at extract time, and fail fast on breaking changes. For lakes/warehouses, prefer schema evolution strategies and clear ownership of producer/consumer contracts.",
+    "difficulty": "Medium",
+    "tags": [
+      "ETL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-etl-pipelines-n5x3hi",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "question": "What monitoring do ETL pipelines need?",
+    "answer": "Track freshness (data arrival time), volume anomalies, job success/failure, duration, and row-level error rates. Alert on SLA breaches. Log lineage so you can trace bad dashboards back to a failed transform.",
+    "difficulty": "Medium",
+    "tags": [
+      "ETL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-etl-pipelines-j1rpap",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "question": "Where have you used ETL in backend/AI systems?",
+    "answer": "Examples: syncing operational DB → warehouse for reporting; building an AI knowledge pipeline (extract docs → chunk/transform → embed → load to search index); CDC from Postgres to analytics. Emphasize reliability, idempotency, and observability.",
+    "difficulty": "Medium",
+    "tags": [
+      "ETL",
+      "AI"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-ci-cd-1uxiwtp",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "question": "Blue-green vs canary deployments?",
+    "answer": "Blue-green: two full environments; switch traffic at once — fast rollback, needs double capacity. Canary: gradually shift a small % of traffic to the new version — safer validation, more complex routing/metrics. Both reduce release risk vs big-bang deploys.",
+    "difficulty": "Medium",
+    "tags": [
+      "CI/CD"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-ci-cd-1g26kqs",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "question": "What is infrastructure as code?",
+    "answer": "IaC defines infra (servers, networks, k8s, cloud resources) in versioned config (Terraform, CloudFormation, Pulumi). Enables repeatable environments, reviews, and audit trails instead of click-ops.",
+    "difficulty": "Medium",
+    "tags": [
+      "DevOps"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "devops-ci-cd-o716n0",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "question": "What is a deployment pipeline health check?",
+    "answer": "After deploy, automated checks verify the release: smoke tests, readiness probes, error-rate/latency monitors, and sometimes synthetic transactions. Failed checks trigger rollback or block full traffic shift.",
+    "difficulty": "Medium",
+    "tags": [
+      "CI/CD"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "devops-expansion",
     "createdAt": "",
     "updatedAt": ""
   }
