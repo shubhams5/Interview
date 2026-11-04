@@ -1,0 +1,21 @@
+---
+description: Desktop AI Interview Assistant — durable plan context. Gradual milestones only.
+alwaysApply: true
+---
+
+# AI Interview Assistant context
+
+Source of truth (do not invent outside this):
+
+1. Plan: `c:\Users\2000110149\.cursor\plans\ai_assistant_feasibility_42d8aaf6.plan.md`
+2. Full product plan: `c:\Users\2000110149\Downloads\AI_Interview_Assistant_Development_Plan.md`
+3. KB: `data/questions.v2.json`
+
+Rules:
+
+- One milestone at a time unless user says complete all.
+- App lives in `assistant/` (sibling to navigator). Reuse KB; do not rewrite navigator into Tauri in-place.
+- Ask before new infra (Nest, Postgres, paid APIs, scope cuts).
+- No hallucinations. Unknown → ask.
+- Defer: NestJS, continuous screenshots, undetectable capture claims.
+- Build order: overlay → STT → OpenRouter stream → fast-path KB → later RAG/resume/screen.

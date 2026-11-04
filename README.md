@@ -19,6 +19,7 @@ This project includes:
 - `docs/`: Interview markdown source documents
 - `scripts/`: Node.js utility scripts
 - `ponytail-main/`: Separate embedded project (left untouched)
+- `assistant/`: Interview Assistant MVP (Vite React; Tauri shell when Rust installed)
 
 ## Quick Start
 
