@@ -4,10 +4,12 @@ import "./App.css";
 import { streamAnswer } from "./features/llm/openRouter";
 import { fastPathAnswer, retrieve } from "./features/rag/fastPath";
 import { loadSettings, saveSettings } from "./features/settings/storage";
+import { collectSetupStatus, hasOpenRouterKey } from "./features/setup/status";
 import { speechSupported, WebSpeechProvider } from "./features/transcription/speech";
 import type { AnswerState, KbItem, OverlaySettings } from "./types";
 
 const kb = kbRaw as KbItem[];
+const setupItems = collectSetupStatus();
 
 const idle: AnswerState = {
   status: "idle",
@@ -69,6 +71,22 @@ export default function App() {
     }
 
     const hits = retrieve(kb, q, 3);
+
+    if (!hasOpenRouterKey()) {
+      const soft = hits[0];
+      setState({
+        status: soft ? "complete" : "error",
+        question: q,
+        answer: soft
+          ? `${soft.answer}\n\n—\nConfigure missing: add VITE_OPENROUTER_API_KEY in assistant/.env for LLM answers when KB match is weak. (Best KB score: ${soft.score})`
+          : "No strong KB match and OpenRouter key missing. Add VITE_OPENROUTER_API_KEY in assistant/.env (see .env.example).",
+        sources: hits,
+        mode: soft ? "fast-path" : undefined,
+        error: soft ? undefined : "Missing VITE_OPENROUTER_API_KEY",
+      });
+      return;
+    }
+
     setState((prev) => ({
       ...prev,
       status: "streaming",
@@ -97,11 +115,18 @@ export default function App() {
       }
     } catch (err) {
       if (controller.signal.aborted) return;
-      setState((prev) => ({
-        ...prev,
-        status: "error",
-        error: err instanceof Error ? err.message : String(err),
-      }));
+      const soft = hits[0];
+      const msg = err instanceof Error ? err.message : String(err);
+      setState({
+        status: soft ? "complete" : "error",
+        question: q,
+        answer: soft
+          ? `${soft.answer}\n\n—\nLLM failed (${msg}). Showing best KB hit. Check API key / model / network.`
+          : `LLM failed: ${msg}`,
+        sources: hits,
+        mode: soft ? "fast-path" : undefined,
+        error: soft ? undefined : msg,
+      });
     }
   }, []);
 
@@ -194,6 +219,18 @@ export default function App() {
         </header>
 
         <div className="overlay-body">
+          <div className="setup-panel">
+            <p className="label">Setup status</p>
+            <ul className="setup-list">
+              {setupItems.map((item) => (
+                <li key={item.id} className={item.ok ? "ok" : "missing"}>
+                  <strong>{item.ok ? "OK" : "MISSING"}</strong> — {item.title}
+                  {!item.ok && <span className="setup-fix"> {item.fix}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+
           {(partial || listening) && (
             <div className="transcript">
               <p className="label">Live transcript</p>
@@ -230,14 +267,20 @@ export default function App() {
 
           {!state.question && !listening && (
             <p className="hint">
-              Start listening or type a question. Strong KB matches use fast-path (no LLM). Else
-              OpenRouter streams. Set `VITE_OPENROUTER_API_KEY` in `.env`.
+              Type Q works anytime (KB fast-path). Mic needs Chrome/Edge. LLM needs `.env` key. Tauri
+              desktop shell needs Rust on another machine — browser mode still fine.
             </p>
           )}
         </div>
 
         <footer className="overlay-footer">
-          <button type="button" className="primary" onClick={() => void toggleListen()}>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => void toggleListen()}
+            disabled={!speechSupported() && !listening}
+            title={!speechSupported() ? "Web Speech missing — use Type Q" : undefined}
+          >
             {listening ? "Stop mic" : "Start mic"}
           </button>
           <button type="button" onClick={onManualAsk}>

@@ -166,3 +166,36 @@ button:disabled {
   color: var(--muted);
   font-size: 0.8rem;
 }
+
+.setup-panel {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #102033;
+}
+
+.setup-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.setup-list li {
+  margin-bottom: 6px;
+}
+
+.setup-list li.ok strong {
+  color: var(--accent);
+}
+
+.setup-list li.missing strong {
+  color: var(--danger);
+}
+
+.setup-fix {
+  display: block;
+  margin-top: 2px;
+  color: #c5d7eb;
+}

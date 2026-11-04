@@ -2,36 +2,38 @@
 
 Gradual desktop AI interview coach. Reuses `../data/questions.v2.json`.
 
-## Defaults chosen
+## Works without full setup
 
-- Lives in `Interview/assistant/` (not separate repo)
-- Caveman + plan rules under `../.cursor/rules/`
-- **No Rust on this machine yet** → browser Vite MVP first; Tauri shell when Rust installed (`src-tauri/README.md`)
+App must not crash if pieces missing. UI shows **Setup status**:
 
-## Milestones in this folder
+| Piece | Without it |
+|---|---|
+| Rust / Tauri | Browser mode OK. Banner: MISSING desktop shell |
+| OpenRouter key | KB fast-path + best-hit fallback still work |
+| Web Speech / mic | **Type Q** still works; mic button disabled |
 
-1. Overlay-style UI (opacity, clear, status)
-2. Web Speech STT + live transcript + debounce finalize
-3. OpenRouter streaming + abort on new question + model fallback
-4. Keyword fast-path against KB; LLM only if weak match
-
-## Run
+## Run (this locked machine or GitHub clone)
 
 ```bash
 cd assistant
-cp .env.example .env   # add VITE_OPENROUTER_API_KEY
+cp .env.example .env   # optional until you want LLM
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173 — use Chrome/Edge for mic.
+Open http://localhost:5173 — Chrome/Edge for mic.
 
-Manual check without mic: **Type Q**.
+## Other machine (has Rust) — desktop shell later
+
+1. Install Rust (`rustup`)
+2. Follow `src-tauri/README.md`
+3. `npx tauri init` then `npx tauri dev`
 
 ## Self-check
 
 ```bash
-npx tsx src/features/rag/fastPath.check.ts
+npm run check:fastpath
+npm run build
 ```
 
 ## Privacy
