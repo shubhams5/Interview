@@ -31,9 +31,14 @@ export function collectSetupStatus(): SetupItem[] {
     },
     {
       id: "speech",
-      ok: speechOk(),
-      title: "Web Speech API present",
-      fix: "Missing in this browser. Use Chrome/Edge, or use Type Q. Mic optional. OK here ≠ mic permission granted.",
+      // WebView2 exposes the API but Google cloud STT fails with "network". Real STT = Chrome/Edge browser only.
+      ok: speechOk() && !isTauriRuntime(),
+      title: isTauriRuntime()
+        ? "Mic STT (use browser — WebView2 broken)"
+        : "Web Speech API present",
+      fix: isTauriRuntime()
+        ? "Tauri/WebView2 returns SpeechRecognition network error. Use Chrome: cd assistant && npm run dev — or Type Q here."
+        : "Missing in this browser. Use Chrome/Edge, or Type Q. Mic optional.",
     },
     {
       id: "openrouter",

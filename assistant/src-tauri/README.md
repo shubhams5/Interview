@@ -35,6 +35,17 @@ cd assistant
 npm run dev
 ```
 
+## Mic / SpeechRecognition
+
+WebView2 exposes the API but Google cloud STT fails with `network`. **Mic only works in Chrome/Edge browser mode:**
+
+```bash
+cd assistant
+npm run dev
+```
+
+Desktop shell: use **Type Q**, or later a Whisper-style STT (not Web Speech).
+
 ## Mic shows `not-allowed` after deny
 
 WebView remembers deny. Quit app, delete folder, relaunch:
@@ -42,3 +53,7 @@ WebView remembers deny. Quit app, delete folder, relaunch:
 `%LOCALAPPDATA%\com.interview.assistant\EBWebView`
 
 Also check Windows Settings → Privacy → Microphone → allow desktop apps.
+
+## Opacity
+
+Slider calls native `set_window_opacity` (Win32 layered window). CSS alone cannot make WebView2 see-through.

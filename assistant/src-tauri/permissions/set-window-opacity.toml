@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-set-window-opacity"
+description = "Allow fading the overlay window via native opacity"
+commands.allow = ["set_window_opacity"]

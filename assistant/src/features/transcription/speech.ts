@@ -108,12 +108,24 @@ export class WebSpeechProvider {
 
     recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
       if (event.error === "aborted" || event.error === "no-speech") return;
+      this.wantListen = false;
       if (event.error === "not-allowed") {
-        this.wantListen = false;
         this.errorCbs.forEach((cb) => cb(new Error(micDeniedMessage())));
         return;
       }
-      this.wantListen = false;
+      if (event.error === "network") {
+        const tauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+        this.errorCbs.forEach((cb) =>
+          cb(
+            new Error(
+              tauri
+                ? "network — WebView2 has no Google STT. Mic works in Chrome browser mode: npm run dev. Or use Type Q."
+                : "network — Speech service unreachable (firewall/VPN?). Try again or Type Q."
+            )
+          )
+        );
+        return;
+      }
       this.errorCbs.forEach((cb) => cb(new Error(event.error)));
     };
 

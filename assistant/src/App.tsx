@@ -4,12 +4,14 @@ import "./App.css";
 import { streamAnswer } from "./features/llm/openRouter";
 import { fastPathAnswer, retrieve } from "./features/rag/fastPath";
 import { loadSettings, saveSettings } from "./features/settings/storage";
-import { collectSetupStatus, hasOpenRouterKey } from "./features/setup/status";
+import { collectSetupStatus, hasOpenRouterKey, isTauriRuntime } from "./features/setup/status";
 import { speechSupported, WebSpeechProvider } from "./features/transcription/speech";
+import { applyOverlayOpacity } from "./features/window/opacity";
 import type { AnswerState, KbItem, OverlaySettings } from "./types";
 
 const kb = kbRaw as KbItem[];
 const setupItems = collectSetupStatus();
+const inTauri = isTauriRuntime();
 
 const idle: AnswerState = {
   status: "idle",
@@ -194,6 +196,9 @@ export default function App() {
 
   useEffect(() => {
     saveSettings(settings);
+    void applyOverlayOpacity(settings.opacity).catch(() => {
+      /* browser / command unavailable */
+    });
   }, [settings]);
 
   const onManualAsk = () => {
@@ -204,7 +209,11 @@ export default function App() {
   return (
     <div
       className="overlay"
-      style={{ ["--overlay-alpha" as string]: String(settings.opacity) }}
+      style={
+        inTauri
+          ? undefined
+          : { ["--overlay-alpha" as string]: String(settings.opacity) }
+      }
     >
       <header className="overlay-header">
         <div>
@@ -270,8 +279,8 @@ export default function App() {
 
         {!state.question && !listening && (
           <p className="hint">
-            Type Q works anytime (KB fast-path). Mic needs Chrome/Edge. LLM needs `.env` key. Opacity
-            fades whole panel (window transparent in Tauri).
+            Type Q anytime. Mic STT works in Chrome browser (`npm run dev`) — not Tauri WebView2.
+            Opacity fades whole desktop window in Tauri.
           </p>
         )}
       </div>
@@ -281,8 +290,14 @@ export default function App() {
           type="button"
           className="primary"
           onClick={() => void toggleListen()}
-          disabled={!speechSupported() && !listening}
-          title={!speechSupported() ? "Web Speech missing — use Type Q" : undefined}
+          disabled={(!speechSupported() || inTauri) && !listening}
+          title={
+            inTauri
+              ? "WebView2 STT broken (network) — use browser npm run dev or Type Q"
+              : !speechSupported()
+                ? "Web Speech missing — use Type Q"
+                : undefined
+          }
         >
           {listening ? "Stop mic" : "Start mic"}
         </button>
@@ -293,7 +308,7 @@ export default function App() {
           Opacity
           <input
             type="range"
-            min={0.5}
+            min={0.25}
             max={1}
             step={0.05}
             value={settings.opacity}
