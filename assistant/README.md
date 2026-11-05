@@ -23,11 +23,18 @@ npm run dev
 
 Open http://localhost:5173 — Chrome/Edge for mic.
 
-## Other machine (has Rust) — desktop shell later
+## Other machine (has Rust) — desktop shell
 
-1. Install Rust (`rustup`)
-2. Follow `src-tauri/README.md`
-3. `npx tauri init` then `npx tauri dev`
+Must run from **`assistant/`** (folder that contains `src-tauri/tauri.conf.json`):
+
+```bash
+cd assistant
+npm install
+npm run tauri:dev
+```
+
+Do **not** run `tauri` from Interview repo root — that causes:
+`Couldn't recognize the current folder as a Tauri project`.
 
 ## Self-check
 

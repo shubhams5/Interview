@@ -4,9 +4,11 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react()],
+  clearScreen: false,
   server: {
     fs: { allow: [path.resolve(import.meta.dirname, "..")] },
     port: 5173,
+    strictPort: true,
   },
-  clearScreen: false,
+  envPrefix: ["VITE_", "TAURI_"],
 });

@@ -8,13 +8,19 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "check:fastpath": "npx --yes tsx src/features/rag/fastPath.check.ts"
+    "check:fastpath": "npx --yes tsx src/features/rag/fastPath.check.ts",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.9.0",
+    "@tauri-apps/plugin-opener": "^2.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.9.0",
     "@types/dom-speech-recognition": "^0.0.12",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",

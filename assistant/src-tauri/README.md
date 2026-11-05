@@ -1,16 +1,36 @@
-# Tauri shell (blocked until Rust installed)
+# Tauri shell
 
-Native floating overlay (always-on-top, transparency, global shortcuts) needs:
+Project config lives here: `tauri.conf.json`.
 
-1. Install Rust: https://rustup.rs/
-2. Install WebView2 (Windows usually has it)
-3. From `assistant/`: `npm install -D @tauri-apps/cli @tauri-apps/api` then `npx tauri init` / `npx tauri dev`
+## Run desktop app (needs Rust + WebView2)
 
-Until then, use browser MVP:
+From `assistant/`:
+
+```bash
+npm install
+npm run tauri:dev
+```
+
+Build installer:
+
+```bash
+npm run tauri:build
+```
+
+## If CLI says "Couldn't recognize the current folder as a Tauri project"
+
+Run commands from **`assistant/`** (parent of `src-tauri`), not from repo root:
+
+```bash
+cd assistant
+npm run tauri:dev
+```
+
+## No Rust on locked machines
+
+Use browser MVP instead:
 
 ```bash
 cd assistant
 npm run dev
 ```
-
-Chrome/Edge required for Web Speech STT.
