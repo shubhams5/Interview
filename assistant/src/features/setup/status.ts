@@ -32,8 +32,8 @@ export function collectSetupStatus(): SetupItem[] {
     {
       id: "speech",
       ok: speechOk(),
-      title: "Microphone STT (Web Speech)",
-      fix: "Missing in this browser. Use Chrome/Edge, or use Type Q. Mic optional.",
+      title: "Web Speech API present",
+      fix: "Missing in this browser. Use Chrome/Edge, or use Type Q. Mic optional. OK here ≠ mic permission granted.",
     },
     {
       id: "openrouter",

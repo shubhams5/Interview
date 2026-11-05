@@ -1,8 +1,9 @@
 :root {
   color-scheme: dark;
   font-family: "Segoe UI", system-ui, sans-serif;
-  --bg: rgba(12, 22, 36, 0.92);
-  --panel: #15263a;
+  --overlay-alpha: 0.92;
+  --bg: rgba(12, 22, 36, var(--overlay-alpha));
+  --panel: rgba(21, 38, 58, var(--overlay-alpha));
   --border: #3a536f;
   --text: #e8f3ff;
   --muted: #9fb4cc;
@@ -19,28 +20,19 @@ body,
 #root {
   margin: 0;
   min-height: 100%;
+  height: 100%;
   background: transparent;
 }
 
 .overlay {
   min-height: 100vh;
-  padding: 16px;
-  background: radial-gradient(circle at top, #1a2f48 0%, #0b1522 70%);
-  color: var(--text);
-}
-
-.overlay-card {
-  width: min(520px, 100%);
-  margin: 0 auto;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(10px);
-  overflow: hidden;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 32px);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  overflow: hidden;
 }
 
 .overlay-header {
@@ -172,7 +164,7 @@ button:disabled {
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #102033;
+  background: rgba(16, 32, 51, var(--overlay-alpha));
 }
 
 .setup-list {

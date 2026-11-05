@@ -34,3 +34,11 @@ Use browser MVP instead:
 cd assistant
 npm run dev
 ```
+
+## Mic shows `not-allowed` after deny
+
+WebView remembers deny. Quit app, delete folder, relaunch:
+
+`%LOCALAPPDATA%\com.interview.assistant\EBWebView`
+
+Also check Windows Settings → Privacy → Microphone → allow desktop apps.

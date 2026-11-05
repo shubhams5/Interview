@@ -14,8 +14,19 @@ export function speechSupported(): boolean {
   return Boolean(getCtor());
 }
 
+function micDeniedMessage(): string {
+  const tauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+  if (tauri) {
+    return "not-allowed — mic blocked in WebView. Allow mic when prompted, or delete %LOCALAPPDATA%\\com.interview.assistant\\EBWebView and retry.";
+  }
+  return "not-allowed — mic blocked for this site. Click lock icon in address bar → allow microphone → reload.";
+}
+
 export class WebSpeechProvider {
   private recognition: SpeechRecognition | null = null;
+  private mediaStream: MediaStream | null = null;
+  private wantListen = false;
+  private finals = "";
   private partialCbs = new Set<(text: string) => void>();
   private finalCbs = new Set<(text: string) => void>();
   private errorCbs = new Set<(error: Error) => void>();
@@ -40,42 +51,99 @@ export class WebSpeechProvider {
     if (!Ctor) throw new Error("Web Speech API not supported in this browser");
 
     this.stop();
+    this.wantListen = true;
+    this.finals = "";
+
+    // Unlock shared mic permission before SpeechRecognition (fixes silent / not-allowed cases).
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("getUserMedia missing — use Chrome/Edge or allow secure context.");
+    }
+    try {
+      this.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      this.wantListen = false;
+      const name = err instanceof DOMException ? err.name : "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        throw new Error(micDeniedMessage());
+      }
+      throw err instanceof Error ? err : new Error(String(err));
+    }
+
+    this.attachRecognition(Ctor);
+  }
+
+  stop(): void {
+    this.wantListen = false;
+    this.teardownRecognition();
+    if (this.mediaStream) {
+      this.mediaStream.getTracks().forEach((t) => t.stop());
+      this.mediaStream = null;
+    }
+  }
+
+  private attachRecognition(Ctor: SpeechRecognitionCtor): void {
+    this.teardownRecognition();
     const recognition = new Ctor();
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.lang = "en-US";
+    recognition.maxAlternatives = 1;
 
     recognition.onresult = (event: SpeechRecognitionEvent) => {
       let interim = "";
-      let finalText = "";
+      let chunk = "";
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const result = event.results[i];
         const text = result[0]?.transcript ?? "";
-        if (result.isFinal) finalText += text;
+        if (result.isFinal) chunk += text;
         else interim += text;
       }
-      if (interim) this.partialCbs.forEach((cb) => cb(interim.trim()));
-      if (finalText) this.finalCbs.forEach((cb) => cb(finalText.trim()));
+      if (chunk) {
+        this.finals = `${this.finals} ${chunk}`.trim();
+        this.finalCbs.forEach((cb) => cb(this.finals));
+      }
+      const display = [this.finals, interim.trim()].filter(Boolean).join(" ").trim();
+      if (display) this.partialCbs.forEach((cb) => cb(display));
     };
 
     recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
       if (event.error === "aborted" || event.error === "no-speech") return;
+      if (event.error === "not-allowed") {
+        this.wantListen = false;
+        this.errorCbs.forEach((cb) => cb(new Error(micDeniedMessage())));
+        return;
+      }
+      this.wantListen = false;
       this.errorCbs.forEach((cb) => cb(new Error(event.error)));
+    };
+
+    // Chrome ends session after silence even with continuous=true — restart while user wants mic.
+    recognition.onend = () => {
+      if (!this.wantListen) return;
+      try {
+        recognition.start();
+      } catch {
+        window.setTimeout(() => {
+          if (this.wantListen) this.attachRecognition(Ctor);
+        }, 250);
+      }
     };
 
     this.recognition = recognition;
     recognition.start();
   }
 
-  stop(): void {
+  private teardownRecognition(): void {
     if (!this.recognition) return;
+    const rec = this.recognition;
+    this.recognition = null;
     try {
-      this.recognition.onresult = null;
-      this.recognition.onerror = null;
-      this.recognition.stop();
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
+      rec.stop();
     } catch {
       /* already stopped */
     }
-    this.recognition = null;
   }
 }

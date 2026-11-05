@@ -135,9 +135,10 @@ export default function App() {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
       debounceRef.current = window.setTimeout(() => {
         const cleaned = text.trim();
-        if (cleaned.length < 8) return;
+        // Wait for a short phrase; live transcript still shows every partial.
+        if (cleaned.length < 4) return;
         void runPipeline(cleaned);
-      }, 600);
+      }, 900);
     },
     [runPipeline]
   );
@@ -201,104 +202,105 @@ export default function App() {
   };
 
   return (
-    <div className="overlay">
-      <div className="overlay-card" style={{ opacity: settings.opacity }}>
-        <header className="overlay-header">
-          <div>
-            <span
-              className={`status-dot${listening ? " live" : ""}${state.status === "error" ? " err" : ""}`}
-            />
-            {statusLabel}
-            {state.mode ? ` · ${state.mode}` : ""}
-          </div>
-          <div className="header-actions">
-            <button type="button" onClick={clearAnswer}>
-              Clear
-            </button>
-          </div>
-        </header>
+    <div
+      className="overlay"
+      style={{ ["--overlay-alpha" as string]: String(settings.opacity) }}
+    >
+      <header className="overlay-header">
+        <div>
+          <span
+            className={`status-dot${listening ? " live" : ""}${state.status === "error" ? " err" : ""}`}
+          />
+          {statusLabel}
+          {state.mode ? ` · ${state.mode}` : ""}
+        </div>
+        <div className="header-actions">
+          <button type="button" onClick={clearAnswer}>
+            Clear
+          </button>
+        </div>
+      </header>
 
-        <div className="overlay-body">
-          <div className="setup-panel">
-            <p className="label">Setup status</p>
-            <ul className="setup-list">
-              {setupItems.map((item) => (
-                <li key={item.id} className={item.ok ? "ok" : "missing"}>
-                  <strong>{item.ok ? "OK" : "MISSING"}</strong> — {item.title}
-                  {!item.ok && <span className="setup-fix"> {item.fix}</span>}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {(partial || listening) && (
-            <div className="transcript">
-              <p className="label">Live transcript</p>
-              <p className="q-text">{partial || "…"}</p>
-            </div>
-          )}
-
-          {state.question && (
-            <div className="transcript">
-              <p className="label">Question</p>
-              <p className="q-text">{state.question}</p>
-            </div>
-          )}
-
-          {(state.answer || state.status === "streaming" || state.status === "searching") && (
-            <div className="answer-block">
-              <p className="label">Answer</p>
-              <p className="a-text">
-                {state.status === "searching" ? "Searching knowledge base…" : state.answer || "…"}
-              </p>
-              {state.sources.length > 0 && (
-                <p className="sources">
-                  Sources:{" "}
-                  {state.sources
-                    .slice(0, 3)
-                    .map((s) => `${s.topic}/${s.category} (${s.score})`)
-                    .join(" · ")}
-                </p>
-              )}
-            </div>
-          )}
-
-          {state.error && <p className="error">{state.error}</p>}
-
-          {!state.question && !listening && (
-            <p className="hint">
-              Type Q works anytime (KB fast-path). Mic needs Chrome/Edge. LLM needs `.env` key. Tauri
-              desktop shell needs Rust on another machine — browser mode still fine.
-            </p>
-          )}
+      <div className="overlay-body">
+        <div className="setup-panel">
+          <p className="label">Setup status</p>
+          <ul className="setup-list">
+            {setupItems.map((item) => (
+              <li key={item.id} className={item.ok ? "ok" : "missing"}>
+                <strong>{item.ok ? "OK" : "MISSING"}</strong> — {item.title}
+                {!item.ok && <span className="setup-fix"> {item.fix}</span>}
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <footer className="overlay-footer">
-          <button
-            type="button"
-            className="primary"
-            onClick={() => void toggleListen()}
-            disabled={!speechSupported() && !listening}
-            title={!speechSupported() ? "Web Speech missing — use Type Q" : undefined}
-          >
-            {listening ? "Stop mic" : "Start mic"}
-          </button>
-          <button type="button" onClick={onManualAsk}>
-            Type Q
-          </button>
-          <label className="opacity-ctrl">
-            Opacity
-            <input
-              type="range"
-              min={0.5}
-              max={1}
-              step={0.05}
-              value={settings.opacity}
-              onChange={(e) => setSettings({ opacity: Number(e.target.value) })}
-            />
-          </label>
-        </footer>
+        {(partial || listening) && (
+          <div className="transcript">
+            <p className="label">Live transcript</p>
+            <p className="q-text">{partial || "Speak now…"}</p>
+          </div>
+        )}
+
+        {state.question && (
+          <div className="transcript">
+            <p className="label">Question</p>
+            <p className="q-text">{state.question}</p>
+          </div>
+        )}
+
+        {(state.answer || state.status === "streaming" || state.status === "searching") && (
+          <div className="answer-block">
+            <p className="label">Answer</p>
+            <p className="a-text">
+              {state.status === "searching" ? "Searching knowledge base…" : state.answer || "…"}
+            </p>
+            {state.sources.length > 0 && (
+              <p className="sources">
+                Sources:{" "}
+                {state.sources
+                  .slice(0, 3)
+                  .map((s) => `${s.topic}/${s.category} (${s.score})`)
+                  .join(" · ")}
+              </p>
+            )}
+          </div>
+        )}
+
+        {state.error && <p className="error">{state.error}</p>}
+
+        {!state.question && !listening && (
+          <p className="hint">
+            Type Q works anytime (KB fast-path). Mic needs Chrome/Edge. LLM needs `.env` key. Opacity
+            fades whole panel (window transparent in Tauri).
+          </p>
+        )}
       </div>
+
+      <footer className="overlay-footer">
+        <button
+          type="button"
+          className="primary"
+          onClick={() => void toggleListen()}
+          disabled={!speechSupported() && !listening}
+          title={!speechSupported() ? "Web Speech missing — use Type Q" : undefined}
+        >
+          {listening ? "Stop mic" : "Start mic"}
+        </button>
+        <button type="button" onClick={onManualAsk}>
+          Type Q
+        </button>
+        <label className="opacity-ctrl">
+          Opacity
+          <input
+            type="range"
+            min={0.5}
+            max={1}
+            step={0.05}
+            value={settings.opacity}
+            onChange={(e) => setSettings({ opacity: Number(e.target.value) })}
+          />
+        </label>
+      </footer>
     </div>
   );
 }
