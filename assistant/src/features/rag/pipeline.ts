@@ -8,7 +8,12 @@ import {
   NGRAM_INDEX_VERSION,
   type EmbeddingProviderId,
 } from "./embeddings";
-import { retrieve, scoreMatch } from "./fastPath";
+import {
+  analyzeQueryConcepts,
+  selectAnswerRecords,
+  type QueryConceptAnalysis,
+} from "./answerSelect";
+import { retrieve } from "./fastPath";
 import {
   fingerprintQuestion,
   keyContentTokens,
@@ -21,6 +26,7 @@ import { reciprocalRankFusion } from "./rrf";
 
 export type ConfidenceBand = "high" | "medium" | "low" | "none";
 export type AnswerRoute = "direct-kb" | "llm-context" | "llm-fallback";
+export type { QueryConceptAnalysis };
 
 export interface RetrievalConfig {
   minKeywordScore?: number;
@@ -38,20 +44,31 @@ export interface RetrievalConfig {
 
 export interface RetrievalResult {
   hits: RetrievedHit[];
+  /** Records chosen as answer context (subset of hits). */
+  selectedHits: RetrievedHit[];
+  /** Records that contribute to the returned / generated answer. */
+  usedHits: RetrievedHit[];
   exact: RetrievedHit | null;
   cached: RetrievedHit | null;
+  /** Direct-KB composed text when multi-record stitch or single answer. */
+  composedAnswer?: string | null;
   mode: "exact" | "alias" | "keyword" | "ngram" | "hybrid" | "none";
   confidence: number;
   confidenceBand: ConfidenceBand;
   answerRoute: AnswerRoute;
   retrievalMs: number;
   normalizedQuery?: NormalizedQuery;
+  queryAnalysis?: QueryConceptAnalysis;
+  conceptCoverage?: number;
+  coveredConcepts?: string[];
+  missingConcepts?: string[];
   likelyUnrelated?: boolean;
   log?: {
     bm25Top?: string[];
     ngramTop?: string[];
     rrfTop?: string[];
     warnings?: string[];
+    selectionNotes?: string[];
   };
 }
 
@@ -210,15 +227,6 @@ function bandFor(confidence: number, c: Required<RetrievalConfig>): ConfidenceBa
   return "none";
 }
 
-function routeFor(
-  band: ConfidenceBand,
-  cached: RetrievedHit | null
-): AnswerRoute {
-  if (cached && band === "high") return "direct-kb";
-  if (band === "medium") return "llm-context";
-  return "llm-fallback";
-}
-
 function maxScore(xs: number[]): number {
   return xs.length ? Math.max(...xs) : 0;
 }
@@ -282,34 +290,66 @@ export function retrievePipeline(
   const recById = new Map(records.map((r) => [r.id, r]));
   const warnings: string[] = [];
 
+  const queryAnalysis = analyzeQueryConcepts(query);
+
   const exact = exactMatch(kb, query);
-  if (exact) {
+  if (exact && queryAnalysis.intent === "single") {
+    const used = [
+      {
+        ...exact,
+        selectionRole: "used" as const,
+        selectionReason: "Exact normalized match — Direct KB",
+        contributedToAnswer: true,
+      },
+    ];
     return {
-      hits: [exact],
+      hits: used,
+      selectedHits: used,
+      usedHits: used,
       exact,
       cached: exact,
+      composedAnswer: exact.answer,
       mode: "exact",
       confidence: 1,
       confidenceBand: "high",
       answerRoute: "direct-kb",
       retrievalMs: performance.now() - t0,
       normalizedQuery: nq,
+      queryAnalysis,
+      conceptCoverage: 1,
+      coveredConcepts: queryAnalysis.concepts,
+      missingConcepts: [],
       likelyUnrelated: false,
     };
   }
 
   const alias = aliasMatch(query);
-  if (alias) {
+  if (alias && queryAnalysis.intent === "single") {
+    const used = [
+      {
+        ...alias,
+        selectionRole: "used" as const,
+        selectionReason: "Alias match — Direct KB",
+        contributedToAnswer: true,
+      },
+    ];
     return {
-      hits: [alias],
+      hits: used,
+      selectedHits: used,
+      usedHits: used,
       exact: null,
       cached: alias,
+      composedAnswer: alias.answer,
       mode: "alias",
       confidence: 0.95,
       confidenceBand: "high",
       answerRoute: "direct-kb",
       retrievalMs: performance.now() - t0,
       normalizedQuery: nq,
+      queryAnalysis,
+      conceptCoverage: 1,
+      coveredConcepts: queryAnalysis.concepts,
+      missingConcepts: [],
       likelyUnrelated: false,
     };
   }
@@ -420,7 +460,6 @@ export function retrievePipeline(
   let hits = dedupeByFingerprint(scored).slice(0, c.limit);
 
   const top = hits[0] || null;
-  const second = hits[1];
   let confidence = top ? top.score : 0;
   let confidenceBand = bandFor(confidence, c);
 
@@ -461,94 +500,58 @@ export function retrievePipeline(
     else if (types.includes("ngram")) mode = "ngram";
   }
 
-  let cached: RetrievedHit | null = null;
-  if (top && !top.likelyUnrelated) {
-    const rawKw = scoreMatch(searchQ, byId.get(top.id)!);
-    const contentLen = nq.tokens.length;
-    const coverage = questionTokenCoverage(nq.tokens, top.question);
-    const keys = keyContentTokens(nq.tokens);
-    const missingKeys = keys.filter(
-      (t) => !morphVariants(t).some((v) => top.question.toLowerCase().includes(v))
-    );
-    const coverageOk =
-      keys.length < 2 || missingKeys.length <= 1 || coverage >= 0.5;
-    const marginOk =
-      !second || top.score - second.score >= 0.04 || rawKw >= c.fastPathThreshold;
-
-    if (
-      coverageOk &&
-      contentLen >= 1 &&
-      rawKw >= c.fastPathThreshold &&
-      confidence >= c.highConfidenceMin &&
-      marginOk
-    ) {
-      cached = top;
-      confidenceBand = "high";
-      confidence = Math.max(confidence, c.highConfidenceMin);
-    } else if (
-      coverageOk &&
-      contentLen >= 1 &&
-      rawKw >= c.fastPathThreshold &&
-      confidence >= c.hybridCacheThreshold &&
-      marginOk
-    ) {
-      cached = top;
-      confidenceBand = "high";
-    } else if (
-      coverageOk &&
-      contentLen >= 2 &&
-      rawKw >= Math.max(8, c.fastPathThreshold * 0.65) &&
-      confidence >= c.highConfidenceMin &&
-      marginOk
-    ) {
-      cached = top;
-      confidenceBand = "high";
-    }
-  }
-
-  if (cached) {
-    hits = hits.map((h, i) => ({
-      ...h,
-      contributedToAnswer: i === 0,
-      score: i === 0 ? Math.max(h.score, confidence) : h.score,
-    }));
-  } else if (confidenceBand === "medium") {
-    hits = hits.map((h) => ({
-      ...h,
-      contributedToAnswer: (h.scores?.keyword ?? 0) >= c.minKeywordScore || (h.score ?? 0) >= c.mediumConfidenceMin,
-    }));
-  } else {
-    hits = hits.map((h) => ({ ...h, contributedToAnswer: false }));
-  }
-
-  const answerRoute = routeFor(confidenceBand, cached);
-  const likelyUnrelated =
-    Boolean(top?.likelyUnrelated) ||
-    (confidenceBand === "low" || confidenceBand === "none") ||
-    (top != null && (top.scores?.keyword ?? 0) < c.minKeywordScore);
-
   if (mode === "ngram") {
     warnings.push(
       "Top result driven by n-gram hash only (lexical, not neural semantic)"
     );
   }
 
+  // Multi-concept selection — do not Direct-KB on score alone
+  const decision = selectAnswerRecords(hits, queryAnalysis, {
+    minHitScore: Math.min(0.28, c.mediumConfidenceMin - 0.1),
+    maxSelected: Math.min(4, c.limit),
+    topConfidence: confidence,
+  });
+  warnings.push(...decision.notes);
+
+  hits = decision.retrieved;
+  confidence = decision.confidence;
+  confidenceBand = decision.confidenceBand;
+  const answerRoute = decision.answerRoute;
+  const cached =
+    answerRoute === "direct-kb" && decision.used[0]
+      ? decision.used[0]
+      : null;
+
+  const likelyUnrelated =
+    Boolean(top?.likelyUnrelated) ||
+    answerRoute === "llm-fallback" ||
+    decision.conceptCoverage < 0.34;
+
   return {
     hits,
+    selectedHits: decision.selected,
+    usedHits: decision.used,
     exact: null,
     cached,
+    composedAnswer: decision.composedAnswer,
     mode,
     confidence,
     confidenceBand,
     answerRoute,
     retrievalMs: performance.now() - t0,
     normalizedQuery: nq,
+    queryAnalysis,
+    conceptCoverage: decision.conceptCoverage,
+    coveredConcepts: decision.coveredConcepts,
+    missingConcepts: decision.missingConcepts,
     likelyUnrelated,
     log: {
       bm25Top: bm25Hits.slice(0, 5).map((h) => h.id),
       ngramTop: ngramRaw.slice(0, 5).map((s) => s.id),
       rrfTop: rrf.slice(0, 5).map((r) => r.id),
       warnings: warnings.length ? warnings : undefined,
+      selectionNotes: decision.notes,
     },
   };
 }

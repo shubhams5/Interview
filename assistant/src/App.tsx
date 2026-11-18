@@ -538,19 +538,22 @@ export default function App() {
       });
       timings.retrievalMs = retrieved.retrievalMs || nowMs() - tRetrieve;
       const route = retrieved.answerRoute;
-      setSources(
-        route === "direct-kb" || route === "llm-context"
-          ? retrieved.hits.filter((h) => h.contributedToAnswer !== false)
-          : []
-      );
+      const usedOrSelected =
+        route === "direct-kb"
+          ? retrieved.usedHits
+          : route === "llm-context"
+            ? retrieved.selectedHits
+            : [];
+      setSources(usedOrSelected);
 
-      // HIGH: verified KB answer only — no LLM
-      if (route === "direct-kb" && retrieved.cached) {
-        const hit = retrieved.cached;
+      // Direct KB: single or safely stitched stored answers — no LLM
+      if (route === "direct-kb" && (retrieved.composedAnswer || retrieved.cached)) {
+        const answerText =
+          retrieved.composedAnswer || retrieved.cached?.answer || "";
         timings.cachedAnswerMs = timings.retrievalMs;
         setSession((prev) =>
           applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-            answer: hit.answer,
+            answer: answerText,
             mode: "fast-path",
             timingsLabel: formatTimings({
               ...timings,
@@ -563,8 +566,8 @@ export default function App() {
         return;
       }
 
-      // MEDIUM: grounded LLM context; LOW/none: LLM fallback without weak citations
-      const hits = route === "llm-context" ? retrieved.hits.filter((h) => !h.likelyUnrelated) : [];
+      // LLM + selected KB context; fallback sends no weak citations
+      const hits = route === "llm-context" ? retrieved.selectedHits : [];
       const mode = settings.llmProviderMode;
       const needsOpenRouter =
         mode === "openrouter" ||

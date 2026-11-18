@@ -60,6 +60,9 @@ export interface RetrievedHit {
   scores?: HitScoreBreakdown;
   contributedToAnswer?: boolean;
   likelyUnrelated?: boolean;
+  /** retrieved | selected | used | rejected */
+  selectionRole?: "retrieved" | "selected" | "used" | "rejected";
+  selectionReason?: string;
 }
 
 export interface OverlaySettings {

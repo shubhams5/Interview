@@ -1068,21 +1068,35 @@ function RagSection({
               Normalized: {result.normalizedQuery?.canonical || "—"}
             </p>
             <p className="hint">
+              Concepts: {(result.queryAnalysis?.concepts || []).join(", ") || "—"} ·
+              intent {result.queryAnalysis?.intent || "—"}
+            </p>
+            <p className="hint">
+              Coverage{" "}
+              {(((result.conceptCoverage ?? 0) * 100) | 0)}% · covered{" "}
+              {(result.coveredConcepts || []).join(", ") || "—"}
+              {(result.missingConcepts || []).length
+                ? ` · missing ${result.missingConcepts!.join(", ")}`
+                : ""}
+            </p>
+            <p className="hint">
               Mode {result.mode} · confidence {result.confidence.toFixed(3)} (
-              {result.confidenceBand}) · top score{" "}
-              {result.hits[0]?.score.toFixed(3) ?? "—"} ·{" "}
-              {Math.round(result.retrievalMs)}ms
+              {result.confidenceBand}) · {Math.round(result.retrievalMs)}ms
             </p>
             <p className="hint">
               Answer route: {routeLabel(result)}
-              {result.answerRoute === "direct-kb" ? " · LLM not required" : " · LLM required"}
+              {result.answerRoute === "direct-kb"
+                ? " · LLM not required"
+                : " · LLM required"}
+              {" · "}
+              selected {result.selectedHits.length} · used {result.usedHits.length}
             </p>
-            {result.likelyUnrelated && (
+            {result.likelyUnrelated && result.answerRoute === "llm-fallback" && (
               <p className="error">
-                Warning: top result likely unrelated — prefer LLM fallback.
+                Warning: coverage insufficient — LLM fallback, no weak KB citations.
               </p>
             )}
-            {result.log?.warnings?.map((w) => (
+            {result.log?.selectionNotes?.map((w) => (
               <p key={w} className="hint">
                 {w}
               </p>
@@ -1094,29 +1108,25 @@ function RagSection({
                 <thead>
                   <tr>
                     <th>Final</th>
+                    <th>Role</th>
                     <th>Match</th>
-                    <th>kw/bm25/ng</th>
                     <th>Topic</th>
                     <th>Question</th>
-                    <th>Use</th>
+                    <th>Reason</th>
                   </tr>
                 </thead>
                 <tbody>
                   {result.hits.map((h) => (
                     <tr key={h.id}>
                       <td>{h.score.toFixed(3)}</td>
+                      <td>{h.selectionRole || "retrieved"}</td>
                       <td>{(h.matchTypes || []).join("+") || "—"}</td>
-                      <td>
-                        {(h.scores?.keyword ?? 0).toFixed(1)}/
-                        {(h.scores?.bm25 ?? 0).toFixed(2)}/
-                        {(h.scores?.ngram ?? 0).toFixed(2)}
-                      </td>
                       <td>{h.topic}</td>
                       <td>
-                        {h.question.slice(0, 80)}
+                        {h.question.slice(0, 70)}
                         {h.likelyUnrelated ? " ⚠" : ""}
                       </td>
-                      <td>{h.contributedToAnswer ? "yes" : "no"}</td>
+                      <td>{h.selectionReason || "—"}</td>
                     </tr>
                   ))}
                 </tbody>

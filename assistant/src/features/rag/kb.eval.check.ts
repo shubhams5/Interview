@@ -173,7 +173,37 @@ function evalSuite(cfg: RetrievalConfig) {
       `hybrid "${q}" top="${r.hits[0]?.question}" mode=${r.mode} conf=${r.confidence}`
     );
     assert(r.mode !== "ngram", `hybrid "${q}" must not be ngram-only noise`);
+    assert(r.answerRoute === "direct-kb", `single "${q}" → direct-kb`);
   }
+}
+
+// Multi-record selection: comparison must not Direct-KB on incomplete top hit
+{
+  resetEmbeddingIndex();
+  const r = retrievePipeline(kb, "What is the difference between var, let and const?", {
+    embeddingProvider: "ngram-hash",
+  });
+  assert(r.queryAnalysis?.intent === "comparison", "var/let/const comparison intent");
+  assert(
+    r.answerRoute === "llm-context" ||
+      (r.answerRoute === "direct-kb" && (r.conceptCoverage ?? 0) >= 0.99),
+    `var/let/const route=${r.answerRoute} cov=${r.conceptCoverage} selected=${r.selectedHits.length} concepts=${(r.queryAnalysis?.concepts || []).join("|")}`
+  );
+  if (r.answerRoute === "llm-context") {
+    assert(r.selectedHits.length >= 1, "selected ≥1");
+    assert(r.usedHits.length === r.selectedHits.length, "used == selected for context");
+  }
+}
+
+{
+  resetEmbeddingIndex();
+  const r = retrievePipeline(kb, "What is the difference between debounce and throttle?", {
+    embeddingProvider: "ngram-hash",
+  });
+  assert(
+    r.answerRoute !== "direct-kb" || (r.conceptCoverage ?? 0) >= 0.99,
+    `debounce/throttle must not direct on partial (route=${r.answerRoute})`
+  );
 }
 
 const report: Record<string, unknown> = { kbSize: kb.length };

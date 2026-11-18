@@ -136,6 +136,77 @@ for (const [q, id] of [
   const r = retrievePipeline(sample, q, { embeddingProvider: "ngram-hash" });
   assert(r.hits[0]?.id === id, `${q} → top=${r.hits[0]?.id} want ${id}`);
   assert(r.mode !== "ngram" || (r.hits[0]?.scores?.keyword ?? 0) > 0, `${q} not ngram-only noise`);
+  assert(r.usedHits.length >= 1, `${q} should use ≥1 record`);
+  assert(r.answerRoute === "direct-kb", `${q} single-concept → direct-kb (got ${r.answerRoute})`);
+}
+
+// 7) Multi-concept comparison must not Direct-KB on a partial top hit
+{
+  const sample2: KbItem[] = [
+    ...sample,
+    {
+      id: "let-var",
+      topic: "JavaScript",
+      category: "Core",
+      question: "What is the difference between let and var?",
+      answer: "let is block-scoped; var is function-scoped.",
+      tags: ["let", "var"],
+    },
+    {
+      id: "const-immut",
+      topic: "JavaScript",
+      category: "Core",
+      question: "Does the const variable make the value immutable?",
+      answer: "const binds immutably; object contents may still mutate.",
+      tags: ["const"],
+    },
+    {
+      id: "redeclare-let-const",
+      topic: "JavaScript",
+      category: "Core",
+      question: "Can I redeclare let and const variables?",
+      answer: "No, redeclaring let/const in the same scope throws.",
+      tags: ["let", "const"],
+    },
+  ];
+  resetEmbeddingIndex();
+  const r = retrievePipeline(sample2, "What is the difference between var let const", {
+    embeddingProvider: "ngram-hash",
+  });
+  assert(r.queryAnalysis?.intent === "comparison", "var/let/const intent comparison");
+  assert(
+    (r.queryAnalysis?.concepts || []).some((c) => c.includes("var")),
+    "concept var"
+  );
+  assert(
+    (r.queryAnalysis?.concepts || []).some((c) => c.includes("let")),
+    "concept let"
+  );
+  assert(
+    (r.queryAnalysis?.concepts || []).some((c) => c.includes("const")),
+    "concept const"
+  );
+  assert(r.answerRoute !== "direct-kb" || r.usedHits.length === 1, "no false direct on partial");
+  assert(
+    r.answerRoute === "llm-context" || r.answerRoute === "llm-fallback",
+    `comparison route not direct-partial (got ${r.answerRoute})`
+  );
+  if (r.answerRoute === "llm-context") {
+    assert(r.selectedHits.length >= 2, `comparison should select ≥2 got ${r.selectedHits.length}`);
+    assert(
+      r.usedHits.every((h) => r.selectedHits.some((s) => s.id === h.id)),
+      "used ⊆ selected"
+    );
+  }
+}
+
+// 8) Unrelated → no used KB citations
+{
+  resetEmbeddingIndex();
+  const r = retrievePipeline(sample, "What is the capital of Mars?", {
+    embeddingProvider: "ngram-hash",
+  });
+  assert(r.answerRoute === "llm-fallback" || r.usedHits.length === 0, "mars no kb use");
 }
 
 console.log("retrieval.check: ok");
