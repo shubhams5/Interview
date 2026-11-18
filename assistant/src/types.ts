@@ -1,4 +1,13 @@
-export type AnswerStatus = "idle" | "listening" | "searching" | "streaming" | "complete" | "error";
+import type { EmbeddingProviderId } from "./features/rag/embeddings";
+import type { TranscriptionProviderKind } from "./features/transcription/types";
+
+export type AnswerStatus =
+  | "idle"
+  | "listening"
+  | "searching"
+  | "streaming"
+  | "complete"
+  | "error";
 
 export interface KbItem {
   id: string;
@@ -21,6 +30,19 @@ export interface RetrievedHit {
 
 export interface OverlaySettings {
   opacity: number;
+  alwaysOnTop: boolean;
+  clickThrough: boolean;
+  /** Pause after final transcript before auto-submit */
+  pauseMs: number;
+  fastPathThreshold: number;
+  hybridCacheThreshold: number;
+  embeddingProvider: EmbeddingProviderId;
+  sttProvider: TranscriptionProviderKind | "auto";
+  localSttUrl: string;
+  primaryModel: string;
+  fallbackModel: string;
+  /** When true, personal context appended to LLM prompts — UI must disclose */
+  sendPersonalContextToLlm: boolean;
 }
 
 export interface AnswerState {
@@ -30,4 +52,5 @@ export interface AnswerState {
   sources: RetrievedHit[];
   error?: string;
   mode?: "fast-path" | "llm";
+  timingsLabel?: string;
 }

@@ -6,6 +6,10 @@
   "permissions": [
     "core:default",
     "opener:default",
-    "allow-set-window-opacity"
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister",
+    "global-shortcut:allow-is-registered",
+    "allow-set-window-opacity",
+    "allow-overlay-commands"
   ]
 }

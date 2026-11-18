@@ -1,0 +1,14 @@
+[[permission]]
+identifier = "allow-overlay-commands"
+description = "Allow overlay window and secret store commands"
+commands.allow = [
+  "set_window_opacity",
+  "set_always_on_top",
+  "set_click_through",
+  "toggle_click_through",
+  "set_overlay_visible",
+  "toggle_overlay_visible",
+  "secret_set",
+  "secret_get",
+  "secret_delete"
+]

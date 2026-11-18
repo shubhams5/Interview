@@ -1,3 +1,10 @@
+import { credentialStatus } from "../llm/credentials";
+import { LocalHttpSttProvider } from "../transcription/localHttp";
+import { speechSupported } from "../transcription/speech";
+import { isTauriRuntime } from "./runtime";
+
+export { isTauriRuntime } from "./runtime";
+
 export interface SetupItem {
   id: string;
   ok: boolean;
@@ -5,20 +12,19 @@ export interface SetupItem {
   fix: string;
 }
 
-export function isTauriRuntime(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-}
-
+/** Sync check for Vite-bundled key only — prefer async credentialStatus */
 export function hasOpenRouterKey(): boolean {
-  return Boolean(import.meta.env.VITE_OPENROUTER_API_KEY?.trim());
+  const vite = Boolean(import.meta.env.VITE_OPENROUTER_API_KEY?.trim());
+  try {
+    if (localStorage.getItem("interview-assistant:openrouter-key")?.trim()) return true;
+  } catch {
+    /* ignore */
+  }
+  return vite;
 }
 
 export function speechOk(): boolean {
-  const w = window as Window & {
-    SpeechRecognition?: unknown;
-    webkitSpeechRecognition?: unknown;
-  };
-  return Boolean(w.SpeechRecognition || w.webkitSpeechRecognition);
+  return speechSupported();
 }
 
 export function collectSetupStatus(): SetupItem[] {
@@ -27,24 +33,23 @@ export function collectSetupStatus(): SetupItem[] {
       id: "tauri",
       ok: isTauriRuntime(),
       title: "Desktop shell (Tauri)",
-      fix: "Missing here. Install Rust on a machine where admin allows it, then see assistant/src-tauri/README.md. Browser mode still works.",
+      fix: "Missing here. Install Rust, then npm run tauri:dev from assistant/. Browser mode still works.",
     },
     {
       id: "speech",
-      // WebView2 exposes the API but Google cloud STT fails with "network". Real STT = Chrome/Edge browser only.
       ok: speechOk() && !isTauriRuntime(),
       title: isTauriRuntime()
-        ? "Mic STT (use browser — WebView2 broken)"
+        ? "Mic STT (local server or browser)"
         : "Web Speech API present",
       fix: isTauriRuntime()
-        ? "Tauri/WebView2 returns SpeechRecognition network error. Use Chrome: cd assistant && npm run dev — or Type Q here."
-        : "Missing in this browser. Use Chrome/Edge, or Type Q. Mic optional.",
+        ? "WebView2 Web Speech unreliable. Start python scripts/local_stt_server.py or use Type Q / browser npm run dev."
+        : "Missing in this browser. Use Chrome/Edge, local STT server, or Type Q.",
     },
     {
       id: "openrouter",
       ok: hasOpenRouterKey(),
       title: "OpenRouter API key",
-      fix: "Missing. Copy assistant/.env.example → .env and set VITE_OPENROUTER_API_KEY. Fast-path KB answers still work without it.",
+      fix: "Missing. Use Settings to save key (desktop: OS keyring). Browser dev: .env VITE_OPENROUTER_API_KEY (bundled — not for production).",
     },
     {
       id: "kb",
@@ -53,4 +58,38 @@ export function collectSetupStatus(): SetupItem[] {
       fix: "Loaded from data/questions.v2.json",
     },
   ];
+}
+
+/** Async refresh including local STT probe + keyring */
+export async function collectSetupStatusAsync(localSttUrl: string): Promise<SetupItem[]> {
+  const base = collectSetupStatus();
+  const localOk = await LocalHttpSttProvider.probe(localSttUrl);
+  const creds = await credentialStatus();
+
+  return base.map((item) => {
+    if (item.id === "speech") {
+      if (localOk) {
+        return {
+          ...item,
+          ok: true,
+          title: "Local STT server",
+          fix: `OK at ${localSttUrl}`,
+        };
+      }
+      return item;
+    }
+    if (item.id === "openrouter") {
+      return {
+        ...item,
+        ok: creds.hasKey,
+        title: `OpenRouter key (${creds.source})`,
+        fix: creds.hasKey
+          ? creds.bundledRisk
+            ? "Key from VITE_ env — embedded in frontend build. Prefer Settings / keyring."
+            : `Stored via ${creds.source}`
+          : item.fix,
+      };
+    }
+    return item;
+  });
 }

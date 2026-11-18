@@ -9,12 +9,15 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "check:fastpath": "npx --yes tsx src/features/rag/fastPath.check.ts",
+    "check:retrieval": "npx --yes tsx src/features/rag/retrieval.check.ts",
+    "check:all": "npm run check:fastpath && npm run check:retrieval",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",
+    "@tauri-apps/plugin-global-shortcut": "^2.4.1",
     "@tauri-apps/plugin-opener": "^2.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

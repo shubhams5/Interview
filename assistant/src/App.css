@@ -191,3 +191,69 @@ button:disabled {
   margin-top: 2px;
   color: #c5d7eb;
 }
+
+.settings-panel {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(16, 32, 51, var(--overlay-alpha));
+}
+
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.settings-row input[type="text"],
+.settings-row input:not([type]),
+.settings-row select,
+.draft-input {
+  flex: 1;
+  min-width: 120px;
+  border: 1px solid var(--border);
+  background: #122033;
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+}
+
+.draft-block {
+  margin-bottom: 12px;
+}
+
+.draft-input {
+  width: 100%;
+  resize: vertical;
+}
+
+.draft-actions {
+  margin-top: 6px;
+}
+
+.timings {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.warn {
+  color: #ffcc80;
+  font-size: 0.8rem;
+  margin: 0 0 8px;
+}
+
+@media (max-height: 520px) {
+  .setup-panel {
+    display: none;
+  }
+  .overlay-body {
+    padding: 8px;
+  }
+}

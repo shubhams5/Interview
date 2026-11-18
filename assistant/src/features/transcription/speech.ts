@@ -1,4 +1,4 @@
-export type Unsubscribe = () => void;
+import type { TranscriptionProvider, Unsubscribe } from "./types";
 
 type SpeechRecognitionCtor = new () => SpeechRecognition;
 
@@ -22,7 +22,11 @@ function micDeniedMessage(): string {
   return "not-allowed — mic blocked for this site. Click lock icon in address bar → allow microphone → reload.";
 }
 
-export class WebSpeechProvider {
+/** Browser Chrome/Edge Web Speech. Unreliable in Tauri WebView2 (Google STT network). */
+export class WebSpeechProvider implements TranscriptionProvider {
+  readonly id = "web-speech";
+  readonly label = "Web Speech API";
+
   private recognition: SpeechRecognition | null = null;
   private mediaStream: MediaStream | null = null;
   private wantListen = false;
@@ -31,12 +35,12 @@ export class WebSpeechProvider {
   private finalCbs = new Set<(text: string) => void>();
   private errorCbs = new Set<(error: Error) => void>();
 
-  onPartialTranscript(cb: (text: string) => void): Unsubscribe {
+  onPartial(cb: (text: string) => void): Unsubscribe {
     this.partialCbs.add(cb);
     return () => this.partialCbs.delete(cb);
   }
 
-  onFinalTranscript(cb: (text: string) => void): Unsubscribe {
+  onFinal(cb: (text: string) => void): Unsubscribe {
     this.finalCbs.add(cb);
     return () => this.finalCbs.delete(cb);
   }
@@ -50,11 +54,10 @@ export class WebSpeechProvider {
     const Ctor = getCtor();
     if (!Ctor) throw new Error("Web Speech API not supported in this browser");
 
-    this.stop();
+    await this.stop();
     this.wantListen = true;
     this.finals = "";
 
-    // Unlock shared mic permission before SpeechRecognition (fixes silent / not-allowed cases).
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("getUserMedia missing — use Chrome/Edge or allow secure context.");
     }
@@ -72,13 +75,20 @@ export class WebSpeechProvider {
     this.attachRecognition(Ctor);
   }
 
-  stop(): void {
+  async stop(): Promise<void> {
     this.wantListen = false;
     this.teardownRecognition();
     if (this.mediaStream) {
       this.mediaStream.getTracks().forEach((t) => t.stop());
       this.mediaStream = null;
     }
+  }
+
+  async dispose(): Promise<void> {
+    await this.stop();
+    this.partialCbs.clear();
+    this.finalCbs.clear();
+    this.errorCbs.clear();
   }
 
   private attachRecognition(Ctor: SpeechRecognitionCtor): void {
@@ -119,7 +129,7 @@ export class WebSpeechProvider {
           cb(
             new Error(
               tauri
-                ? "network — WebView2 has no Google STT. Mic works in Chrome browser mode: npm run dev. Or use Type Q."
+                ? "network — WebView2 has no Google STT. Use local STT server (see README) or browser npm run dev / Type Q."
                 : "network — Speech service unreachable (firewall/VPN?). Try again or Type Q."
             )
           )
@@ -129,7 +139,6 @@ export class WebSpeechProvider {
       this.errorCbs.forEach((cb) => cb(new Error(event.error)));
     };
 
-    // Chrome ends session after silence even with continuous=true — restart while user wants mic.
     recognition.onend = () => {
       if (!this.wantListen) return;
       try {

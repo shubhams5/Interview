@@ -1,59 +1,25 @@
 # Tauri shell
 
-Project config lives here: `tauri.conf.json`.
-
-## Run desktop app (needs Rust + WebView2)
-
-From `assistant/`:
+Config: `tauri.conf.json`. Run from **`assistant/`**, not repo root.
 
 ```bash
+cd assistant
 npm install
 npm run tauri:dev
 ```
 
-Build installer:
+## Mic
 
-```bash
-npm run tauri:build
-```
+WebView2 Web Speech fails with `network`. Use `scripts/local_stt_server.py` or browser `npm run dev`.
 
-## If CLI says "Couldn't recognize the current folder as a Tauri project"
+## Secrets
 
-Run commands from **`assistant/`** (parent of `src-tauri`), not from repo root:
+`secret_set` / `secret_get` / `secret_delete` use OS keyring (`com.interview.assistant`).
 
-```bash
-cd assistant
-npm run tauri:dev
-```
+## Overlay
 
-## No Rust on locked machines
+- Opacity: `set_window_opacity` (Win32 layered)
+- Always on top / click-through / show-hide commands
+- Global shortcuts registered from frontend plugin
 
-Use browser MVP instead:
-
-```bash
-cd assistant
-npm run dev
-```
-
-## Mic / SpeechRecognition
-
-WebView2 exposes the API but Google cloud STT fails with `network`. **Mic only works in Chrome/Edge browser mode:**
-
-```bash
-cd assistant
-npm run dev
-```
-
-Desktop shell: use **Type Q**, or later a Whisper-style STT (not Web Speech).
-
-## Mic shows `not-allowed` after deny
-
-WebView remembers deny. Quit app, delete folder, relaunch:
-
-`%LOCALAPPDATA%\com.interview.assistant\EBWebView`
-
-Also check Windows Settings → Privacy → Microphone → allow desktop apps.
-
-## Opacity
-
-Slider calls native `set_window_opacity` (Win32 layered window). CSS alone cannot make WebView2 see-through.
+No screen-capture exclusion / stealth behavior.

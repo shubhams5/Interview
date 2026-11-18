@@ -72,7 +72,7 @@ export function retrieve(kb: KbItem[], query: string, limit = 5): RetrievedHit[]
     .slice(0, limit);
 }
 
-/** High confidence → skip LLM */
+/** High confidence keyword path → skip LLM (legacy API; prefer retrievePipeline) */
 export function fastPathAnswer(
   kb: KbItem[],
   query: string,
