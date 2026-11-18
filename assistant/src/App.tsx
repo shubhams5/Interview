@@ -51,9 +51,19 @@ import {
   isTauriRuntime,
   type SetupItem,
 } from "./features/setup/status";
+import {
+  createLevelPump,
+  levelToPercent,
+  startMicLevelTest,
+  startSystemLevelTest,
+  type LevelReading,
+  type MicTestHandle,
+  type SysTestHandle,
+} from "./features/audio/levels";
 import { MultiSourceSttProvider } from "./features/audio/multiSourceProvider";
 import { listAudioDevices } from "./features/audio/systemCapture";
 import type { AudioDeviceInfo, AudioInputMode } from "./features/audio/types";
+import { applyThemeToDom, watchSystemTheme } from "./features/theme/theme";
 import {
   createTranscriptionProvider,
   resolveTranscriptionStatus,
@@ -68,11 +78,18 @@ import {
   applyWindowPosition,
   appQuit,
   registerOverlayShortcuts,
+  setClickThrough,
   setOverlayVisible,
   shortcutHintText,
 } from "./features/window/overlay";
 import { applyOverlayOpacity } from "./features/window/opacity";
-import type { HorizontalAlign, KbItem, OverlaySettings, RetrievedHit } from "./types";
+import type {
+  HorizontalAlign,
+  KbItem,
+  OverlaySettings,
+  RetrievedHit,
+  ThemePreference,
+} from "./types";
 
 const kb = kbRaw as KbItem[];
 const inTauri = isTauriRuntime();
@@ -95,15 +112,36 @@ export default function App() {
   const [externalContextWarn, setExternalContextWarn] = useState(false);
   const [sttDiag, setSttDiag] = useState("");
   const [audioDevices, setAudioDevices] = useState<AudioDeviceInfo[]>([]);
-  const [micLevel, setMicLevel] = useState(0);
-  const [sysLevel, setSysLevel] = useState(0);
+  const [micReading, setMicReading] = useState<LevelReading>(() => ({
+    rms: 0,
+    peak: 0,
+    percent: 0,
+    available: true,
+  }));
+  const [sysReading, setSysReading] = useState<LevelReading>(() => ({
+    rms: 0,
+    peak: 0,
+    percent: 0,
+    available: true,
+  }));
   const [finalizing, setFinalizing] = useState(false);
   const [starting, setStarting] = useState(false);
   const [audioPrep, setAudioPrep] = useState<AudioPrepSnapshot>(() => getAudioPrep());
   const [pipelineDiag, setPipelineDiag] = useState("");
+  const [draftSettings, setDraftSettings] = useState<OverlaySettings | null>(null);
+  const [applyMsg, setApplyMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [applying, setApplying] = useState(false);
+  const [testingMic, setTestingMic] = useState(false);
+  const [testingSys, setTestingSys] = useState(false);
 
   const speechRef = useRef<TranscriptionProvider | null>(null);
   const providerKeyRef = useRef("");
+  const micTestRef = useRef<MicTestHandle | null>(null);
+  const sysTestRef = useRef<SysTestHandle | null>(null);
+  const micPumpRef = useRef(createLevelPump(setMicReading));
+  const sysPumpRef = useRef(createLevelPump(setSysReading));
+  /** Settings form binds to draft while open; else live settings */
+  const form = draftSettings ?? settings;
   const abortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<number | null>(null);
   const speechMarkRef = useRef<number | null>(null);
@@ -197,8 +235,16 @@ export default function App() {
 
   useEffect(() => {
     mark("app_start");
+    applyThemeToDom(settings.themePreference);
     return subscribeAudioPrep(setAudioPrep);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    applyThemeToDom(settings.themePreference);
+    if (settings.themePreference !== "system") return;
+    return watchSystemTheme(() => applyThemeToDom("system"));
+  }, [settings.themePreference]);
 
   useEffect(() => {
     void retryAudioPrep({
@@ -207,6 +253,15 @@ export default function App() {
       warmupModel: true,
     }).then((snap) => setAudioDevices(snap.devices));
   }, [settings.localSttUrl, settings.audioInputMode]);
+
+  useEffect(() => {
+    return () => {
+      void micTestRef.current?.stop();
+      void sysTestRef.current?.stop();
+      micPumpRef.current.stop();
+      sysPumpRef.current.stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (!inTauri) return;
@@ -230,20 +285,104 @@ export default function App() {
   const patchSettings = (partial: Partial<OverlaySettings>) =>
     setSettings((s) => ({ ...s, ...partial }));
 
-  const applySettings = useCallback(() => {
-    saveSettings(settings);
-    void applyWindowLayout(settings).catch((err) =>
-      setSession((s) => ({
-        ...s,
-        status: "error",
-        error: err instanceof Error ? err.message : String(err),
-      }))
-    );
+  const patchForm = (partial: Partial<OverlaySettings>) => {
+    setDraftSettings((d) => ({ ...(d ?? settings), ...partial }));
+  };
+
+  const stopLevelTests = useCallback(async () => {
+    if (micTestRef.current) {
+      await micTestRef.current.stop().catch(() => undefined);
+      micTestRef.current = null;
+    }
+    if (sysTestRef.current) {
+      await sysTestRef.current.stop().catch(() => undefined);
+      sysTestRef.current = null;
+    }
+    setTestingMic(false);
+    setTestingSys(false);
+    micPumpRef.current.stop();
+    sysPumpRef.current.stop();
+  }, []);
+
+  const openSettings = useCallback(async () => {
+    setApplyMsg(null);
+    const nextDraft = { ...settings, displayMode: "expanded" as const };
+    setDraftSettings(nextDraft);
+    setShowSettings(true);
+    // Click-through makes Apply unclickable (WS_EX_TRANSPARENT) — force interactive
+    try {
+      await setClickThrough(false);
+      await applyWindowLayout(nextDraft, { settingsOpen: true, forceInteractive: true });
+    } catch (err) {
+      setApplyMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : String(err),
+      });
+    }
+    void listAudioDevices().then(setAudioDevices).catch(() => undefined);
   }, [settings]);
 
+  const closeSettings = useCallback(
+    async (commit: boolean) => {
+      await stopLevelTests();
+      setShowSettings(false);
+      setDraftSettings(null);
+      setApplyMsg(null);
+      const live = commit ? { ...settings } : settings;
+      try {
+        await applyWindowLayout(live, { settingsOpen: false, forceInteractive: false });
+      } catch {
+        /* restore best-effort */
+      }
+    },
+    [settings, stopLevelTests]
+  );
+
+  const applySettings = useCallback(async () => {
+    const next = draftSettings ?? settings;
+    setApplying(true);
+    setApplyMsg(null);
+    try {
+      // Validate numeric bounds
+      const opacity = Math.min(1, Math.max(0.25, Number(next.opacity) || 0.9));
+      const windowHeight = Math.min(1200, Math.max(140, Number(next.windowHeight) || 280));
+      const windowWidth = Math.min(2000, Math.max(320, Number(next.windowWidth) || 720));
+      const topOffset = Math.min(800, Math.max(0, Number(next.topOffset) || 0));
+      const validated: OverlaySettings = {
+        ...next,
+        opacity,
+        windowHeight,
+        windowWidth,
+        topOffset,
+        displayMode: "expanded",
+      };
+      setSettings(validated);
+      setDraftSettings(validated);
+      saveSettings(validated);
+      // Keep interactive while Settings stay open
+      await applyWindowLayout(validated, { settingsOpen: true, forceInteractive: true });
+      applyThemeToDom(validated.themePreference);
+      setApplyMsg({ ok: true, text: "Settings applied." });
+    } catch (err) {
+      const text = err instanceof Error ? err.message : String(err);
+      setApplyMsg({ ok: false, text: `Apply failed: ${text}` });
+      setSession((s) => ({ ...s, status: "error", error: text }));
+    } finally {
+      setApplying(false);
+    }
+  }, [draftSettings, settings]);
+
+  const cancelSettings = useCallback(() => {
+    void closeSettings(false);
+  }, [closeSettings]);
+
   const onOpacityInput = (value: number) => {
-    patchSettings({ opacity: value });
-    void applyOverlayOpacity(value).catch(() => {});
+    if (showSettings) {
+      patchForm({ opacity: value });
+    } else {
+      patchSettings({ opacity: value });
+      void applyOverlayOpacity(value).catch(() => {});
+    }
   };
 
   const clearSession = useCallback(() => {
@@ -457,8 +596,8 @@ export default function App() {
           live,
         ]);
         utterancePartsRef.current = [];
-        setMicLevel(0);
-        setSysLevel(0);
+        micPumpRef.current.stop();
+        sysPumpRef.current.stop();
         setFinalizing(false);
         endListenCycleFromMarks();
         setPipelineDiag(summarizePipelineMarks());
@@ -496,8 +635,8 @@ export default function App() {
       } catch (err) {
         speechRef.current = null;
         setFinalizing(false);
-        setMicLevel(0);
-        setSysLevel(0);
+        micPumpRef.current.stop();
+        sysPumpRef.current.stop();
         setSession((s) => ({
           ...s,
           status: "error",
@@ -568,8 +707,8 @@ export default function App() {
           setListening(false);
           setStarting(false);
           setFinalizing(false);
-          setMicLevel(0);
-          setSysLevel(0);
+          micPumpRef.current.stop();
+          sysPumpRef.current.stop();
           void speechRef.current?.dispose();
           speechRef.current = null;
           providerKeyRef.current = "";
@@ -577,8 +716,14 @@ export default function App() {
 
         if (provider instanceof MultiSourceSttProvider) {
           provider.onLevel((rms, source) => {
-            if (source === "mic") setMicLevel(rms);
-            else setSysLevel(rms);
+            const reading = {
+              rms,
+              peak: rms,
+              percent: levelToPercent(rms, rms),
+              available: true,
+            };
+            if (source === "mic") micPumpRef.current.push(reading);
+            else sysPumpRef.current.push(reading);
           });
         }
       }
@@ -648,12 +793,7 @@ export default function App() {
             void toggleListenRef.current();
             break;
           case "open-settings":
-            setShowSettings(true);
-            setSettings((s) => {
-              const next = { ...s, displayMode: "expanded" as const };
-              void applyWindowLayout(next).catch(() => {});
-              return next;
-            });
+            void openSettings();
             break;
           case "scroll-up":
             scrollAnswer("up");
@@ -684,7 +824,7 @@ export default function App() {
       alive = false;
       unlistenBox.current?.();
     };
-  }, [scrollAnswer]);
+  }, [scrollAnswer, openSettings]);
 
   useEffect(() => {
     if (!inTauri) return;
@@ -748,7 +888,10 @@ export default function App() {
     finalizing;
 
   return (
-    <div className={`overlay${compact ? " compact" : " expanded"}`} style={cssVars}>
+    <div
+      className={`overlay${compact ? " compact" : " expanded"}${showSettings ? " settings-open" : ""}`}
+      style={cssVars}
+    >
       <header className="overlay-header">
         <div
           className="drag-handle"
@@ -783,19 +926,11 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              const opening = !showSettings;
-              setShowSettings(opening);
-              if (opening) {
-                setSettings((s) => {
-                  const next = { ...s, displayMode: "expanded" as const };
-                  void applyWindowLayout(next).catch(() => {});
-                  return next;
-                });
-                void listAudioDevices().then(setAudioDevices).catch(() => undefined);
-              }
+              if (showSettings) void closeSettings(false);
+              else void openSettings();
             }}
           >
-            Settings
+            {showSettings ? "Close" : "Settings"}
           </button>
           {inTauri && (
             <button type="button" onClick={() => void setOverlayVisible(false)}>
@@ -855,410 +990,528 @@ export default function App() {
 
         {showSettings && (
           <section className="section section-settings">
-            <div className="settings-panel">
-              <p className="label">Teleprompter</p>
-              <label className="settings-row">
-                Opacity
-                <input
-                  type="range"
-                  min={0.25}
-                  max={1}
-                  step={0.05}
-                  value={settings.opacity}
-                  onChange={(e) => onOpacityInput(Number(e.target.value))}
-                />
-                <span>{Math.round(settings.opacity * 100)}%</span>
-              </label>
-              <label className="settings-row">
-                Top offset
-                <input
-                  type="number"
-                  min={0}
-                  max={800}
-                  value={settings.topOffset}
-                  onChange={(e) => patchSettings({ topOffset: Number(e.target.value) })}
-                />
-              </label>
-              <label className="settings-row">
-                Width
-                <input
-                  type="number"
-                  min={320}
-                  max={2000}
-                  value={settings.windowWidth}
-                  onChange={(e) => patchSettings({ windowWidth: Number(e.target.value) })}
-                />
-              </label>
-              <label className="settings-row">
-                Height
-                <input
-                  type="number"
-                  min={140}
-                  max={1200}
-                  value={settings.windowHeight}
-                  onChange={(e) => patchSettings({ windowHeight: Number(e.target.value) })}
-                />
-              </label>
-              <label className="settings-row">
-                Align
-                <select
-                  value={settings.horizontalAlign}
-                  onChange={(e) =>
-                    patchSettings({ horizontalAlign: e.target.value as HorizontalAlign })
-                  }
-                >
-                  <option value="left">left</option>
-                  <option value="center">center</option>
-                  <option value="right">right</option>
-                </select>
-              </label>
-              <label className="settings-row">
-                Font size
-                <input
-                  type="number"
-                  min={12}
-                  max={42}
-                  value={settings.fontSizePx}
-                  onChange={(e) => patchSettings({ fontSizePx: Number(e.target.value) })}
-                />
-              </label>
-              <label className="settings-row">
-                Line height
-                <input
-                  type="number"
-                  min={1}
-                  max={2.5}
-                  step={0.05}
-                  value={settings.lineHeight}
-                  onChange={(e) => patchSettings({ lineHeight: Number(e.target.value) })}
-                />
-              </label>
-              <label className="settings-row">
-                Display
-                <select
-                  value={settings.displayMode}
-                  onChange={(e) => {
-                    const displayMode = e.target.value as OverlaySettings["displayMode"];
-                    setSettings((s) => {
-                      const next = { ...s, displayMode };
-                      void applyWindowLayout(next).catch(() => {});
-                      return next;
-                    });
-                  }}
-                >
-                  <option value="compact">compact</option>
-                  <option value="expanded">expanded</option>
-                </select>
-              </label>
-              <label className="settings-row">
-                <input
-                  type="checkbox"
-                  checked={settings.alwaysOnTop}
-                  onChange={(e) => patchSettings({ alwaysOnTop: e.target.checked })}
-                />
-                Always on top
-              </label>
-              <label className="settings-row">
-                <input
-                  type="checkbox"
-                  checked={settings.skipTaskbar}
-                  onChange={(e) => patchSettings({ skipTaskbar: e.target.checked })}
-                />
-                Hide from taskbar
-              </label>
-              <label className="settings-row">
-                <input
-                  type="checkbox"
-                  checked={settings.frameless}
-                  onChange={(e) => patchSettings({ frameless: e.target.checked })}
-                />
-                Frameless
-              </label>
-              <label className="settings-row">
-                <input
-                  type="checkbox"
-                  checked={settings.clickThrough}
-                  onChange={(e) => patchSettings({ clickThrough: e.target.checked })}
-                />
-                Click-through
-              </label>
-              <div className="settings-row">
-                <button type="button" className="primary" onClick={applySettings}>
-                  Apply settings
-                </button>
-              </div>
-              <p className="hint">Size, position, always-on-top, taskbar, frameless, click-through apply on click.</p>
+            <div className="settings-shell">
+              <div className="settings-scroll">
+                <div className="settings-section">
+                  <p className="label">Appearance</p>
+                  <label className="settings-row">
+                    Theme
+                    <select
+                      value={form.themePreference}
+                      onChange={(e) =>
+                        patchForm({ themePreference: e.target.value as ThemePreference })
+                      }
+                    >
+                      <option value="system">System</option>
+                      <option value="light">Light</option>
+                      <option value="dark">Dark</option>
+                    </select>
+                  </label>
+                  <label className="settings-row">
+                    Opacity
+                    <input
+                      type="range"
+                      min={0.25}
+                      max={1}
+                      step={0.05}
+                      value={form.opacity}
+                      onChange={(e) => onOpacityInput(Number(e.target.value))}
+                    />
+                    <span>{Math.round(form.opacity * 100)}%</span>
+                  </label>
+                  <label className="settings-row">
+                    Font size
+                    <input
+                      type="number"
+                      min={12}
+                      max={42}
+                      value={form.fontSizePx}
+                      onChange={(e) => patchForm({ fontSizePx: Number(e.target.value) })}
+                    />
+                  </label>
+                  <label className="settings-row">
+                    Line height
+                    <input
+                      type="number"
+                      min={1}
+                      max={2.5}
+                      step={0.05}
+                      value={form.lineHeight}
+                      onChange={(e) => patchForm({ lineHeight: Number(e.target.value) })}
+                    />
+                  </label>
+                </div>
 
-              <p className="label">Question draft</p>
-              <textarea
-                className="draft-input"
-                rows={2}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="Edit or type question…"
-              />
-              <div className="settings-row">
-                <button type="button" className="primary" onClick={onManualSubmit}>
-                  Ask
-                </button>
-              </div>
-
-              <p className="label">Audio Input</p>
-              <p className="hint">
-                System audio uses Windows WASAPI loopback (playback device). User-started only —
-                visible while listening. Not covert.
-              </p>
-              <label className="settings-row">
-                Mode
-                <select
-                  value={settings.audioInputMode}
-                  disabled={listening}
-                  onChange={(e) =>
-                    patchSettings({ audioInputMode: e.target.value as AudioInputMode })
-                  }
-                >
-                  <option value="microphone">Microphone only</option>
-                  <option value="system">System audio only</option>
-                  <option value="both">Microphone + system</option>
-                </select>
-              </label>
-              <div className="settings-row">
-                <button
-                  type="button"
-                  onClick={() => {
-                    void listAudioDevices()
-                      .then(setAudioDevices)
-                      .catch((err) =>
-                        setSession((s) => ({
-                          ...s,
-                          status: "error",
-                          error: err instanceof Error ? err.message : String(err),
-                        }))
-                      );
-                  }}
-                >
-                  Refresh devices
-                </button>
-              </div>
-              <label className="settings-row">
-                Playback (loopback)
-                <select
-                  value={settings.playbackDeviceId}
-                  disabled={listening}
-                  onChange={(e) => patchSettings({ playbackDeviceId: e.target.value })}
-                >
-                  <option value="">Default playback</option>
-                  {audioDevices
-                    .filter((d) => d.kind === "output")
-                    .map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                        {d.is_default ? " (default)" : ""}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <div className="settings-row">
-                <span className="hint">Mic level</span>
-                <meter min={0} max={0.2} value={Math.min(0.2, micLevel)} />
-                <span className="hint">System level</span>
-                <meter min={0} max={0.2} value={Math.min(0.2, sysLevel)} />
-              </div>
-              {listening && (
-                <p className="hint">
-                  Recording: {settings.audioInputMode}
-                  {settings.audioInputMode !== "microphone"
-                    ? " · loopback active (Stop mic to release)"
-                    : ""}
-                </p>
-              )}
-              <p className="hint">
-                Both mode: auto-submit uses <strong>system</strong> finals (interviewer). Mic
-                text still shown as [mic].
-              </p>
-
-              <p className="label">API / STT</p>
-              <div className="settings-row">
-                <button type="button" onClick={() => void onSaveKey()}>
-                  Save API key
-                </button>
-                <button type="button" onClick={() => void onClearKey()}>
-                  Clear key
-                </button>
-                <span className="hint">
-                  {credMeta
-                    ? `Key: ${credMeta.hasKey ? credMeta.source : "none"}`
-                    : ""}
-                </span>
-              </div>
-              <label className="settings-row">
-                STT provider
-                <select
-                  value={settings.sttProvider}
-                  onChange={(e) =>
-                    patchSettings({
-                      sttProvider: e.target.value as OverlaySettings["sttProvider"],
-                    })
-                  }
-                >
-                  <option value="auto">auto</option>
-                  <option value="web-speech">web-speech</option>
-                  <option value="local-http">local-http</option>
-                </select>
-              </label>
-              <label className="settings-row">
-                Local STT URL
-                <input
-                  value={settings.localSttUrl}
-                  onChange={(e) => patchSettings({ localSttUrl: e.target.value })}
-                />
-              </label>
-              <label className="settings-row">
-                Pause before submit (ms)
-                <input
-                  type="number"
-                  min={200}
-                  max={3000}
-                  value={settings.pauseMs}
-                  onChange={(e) => patchSettings({ pauseMs: Number(e.target.value) })}
-                />
-              </label>
-              <label className="settings-row">
-                <input
-                  type="checkbox"
-                  checked={settings.autoSubmitOnSilence}
-                  disabled={listening || finalizing}
-                  onChange={(e) =>
-                    patchSettings({ autoSubmitOnSilence: e.target.checked })
-                  }
-                />
-                Automatic submission on silence
-              </label>
-              <p className="hint">
-                ON: silence finalizes utterance and auto-asks; mic keeps running. OFF: speak until
-                Stop mic — then finalize + ask (no Ask click needed).
-              </p>
-              <label className="settings-row">
-                <input
-                  type="checkbox"
-                  checked={settings.sendPersonalContextToLlm}
-                  onChange={(e) =>
-                    patchSettings({ sendPersonalContextToLlm: e.target.checked })
-                  }
-                />
-                Send personal context to OpenRouter
-              </label>
-              <div className="settings-row">
-                <button type="button" onClick={() => void onImportContext("resume")}>
-                  Import .txt
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    personalContext.clear();
-                    setCtxDocs([]);
-                  }}
-                >
-                  Clear context
-                </button>
-              </div>
-              {ctxDocs.length > 0 && (
-                <ul className="setup-list">
-                  {ctxDocs.map((d) => (
-                    <li key={d.id}>
-                      {d.kind}: {d.title}{" "}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          personalContext.remove(d.id);
-                          setCtxDocs(personalContext.list());
-                        }}
-                      >
-                        Remove
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <p className="label">
-                Diagnostics{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowDiagnostics((v) => !v);
-                    void refreshSetup();
-                  }}
-                >
-                  {showDiagnostics ? "Hide" : "Show"}
-                </button>
-              </p>
-              {showDiagnostics && (
-                <>
-                  <p className="hint">STT: {sttStatus?.detail ?? "—"}</p>
+                <div className="settings-section">
+                  <p className="label">Window</p>
+                  <label className="settings-row">
+                    Top offset
+                    <input
+                      type="number"
+                      min={0}
+                      max={800}
+                      value={form.topOffset}
+                      onChange={(e) => patchForm({ topOffset: Number(e.target.value) })}
+                    />
+                  </label>
+                  <label className="settings-row">
+                    Width
+                    <input
+                      type="number"
+                      min={320}
+                      max={2000}
+                      value={form.windowWidth}
+                      onChange={(e) => patchForm({ windowWidth: Number(e.target.value) })}
+                    />
+                  </label>
+                  <label className="settings-row">
+                    Height
+                    <input
+                      type="number"
+                      min={140}
+                      max={1200}
+                      value={form.windowHeight}
+                      onChange={(e) => patchForm({ windowHeight: Number(e.target.value) })}
+                    />
+                  </label>
+                  <label className="settings-row">
+                    Align
+                    <select
+                      value={form.horizontalAlign}
+                      onChange={(e) =>
+                        patchForm({ horizontalAlign: e.target.value as HorizontalAlign })
+                      }
+                    >
+                      <option value="left">left</option>
+                      <option value="center">center</option>
+                      <option value="right">right</option>
+                    </select>
+                  </label>
+                  <label className="settings-row">
+                    Display
+                    <select
+                      value={form.displayMode}
+                      onChange={(e) =>
+                        patchForm({
+                          displayMode: e.target.value as OverlaySettings["displayMode"],
+                        })
+                      }
+                    >
+                      <option value="compact">compact</option>
+                      <option value="expanded">expanded</option>
+                    </select>
+                  </label>
+                  <label className="settings-row">
+                    <input
+                      type="checkbox"
+                      checked={form.alwaysOnTop}
+                      onChange={(e) => patchForm({ alwaysOnTop: e.target.checked })}
+                    />
+                    Always on top
+                  </label>
+                  <label className="settings-row">
+                    <input
+                      type="checkbox"
+                      checked={form.skipTaskbar}
+                      onChange={(e) => patchForm({ skipTaskbar: e.target.checked })}
+                    />
+                    Hide from taskbar
+                  </label>
+                  <label className="settings-row">
+                    <input
+                      type="checkbox"
+                      checked={form.frameless}
+                      onChange={(e) => patchForm({ frameless: e.target.checked })}
+                    />
+                    Frameless
+                  </label>
+                  <label className="settings-row">
+                    <input
+                      type="checkbox"
+                      checked={form.clickThrough}
+                      onChange={(e) => patchForm({ clickThrough: e.target.checked })}
+                    />
+                    Click-through (applied after Settings closes)
+                  </label>
                   <p className="hint">
-                    Audio prep: <strong>{audioPrep.state}</strong> — {audioPrep.detail}
-                    {audioPrep.stt
-                      ? ` · STT ${audioPrep.stt.ok ? "up" : "down"}${audioPrep.stt.modelLoaded ? "+model" : ""}`
-                      : ""}
+                    Click-through stays off while Settings is open so controls remain clickable.
                   </p>
-                  {audioPrep.errors.length > 0 && (
-                    <ul className="setup-list">
-                      {audioPrep.errors.map((e) => (
-                        <li key={e} className="missing">
-                          {e}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                </div>
+
+                <div className="settings-section">
+                  <p className="label">Audio input</p>
+                  <p className="hint">
+                    System audio uses Windows WASAPI loopback. User-started only — not covert.
+                  </p>
+                  <label className="settings-row">
+                    Mode
+                    <select
+                      value={form.audioInputMode}
+                      disabled={listening || testingMic || testingSys}
+                      onChange={(e) =>
+                        patchForm({ audioInputMode: e.target.value as AudioInputMode })
+                      }
+                    >
+                      <option value="microphone">Microphone only</option>
+                      <option value="system">System audio only</option>
+                      <option value="both">Microphone + system</option>
+                    </select>
+                  </label>
                   <div className="settings-row">
                     <button
                       type="button"
                       onClick={() => {
-                        void retryAudioPrep({
-                          localSttUrl: settings.localSttUrl,
-                          audioInputMode: settings.audioInputMode,
-                          warmupModel: true,
-                        }).then((snap) => {
-                          setAudioDevices(snap.devices);
-                          setPipelineDiag(summarizePipelineMarks());
-                        });
+                        void listAudioDevices()
+                          .then(setAudioDevices)
+                          .catch((err) =>
+                            setApplyMsg({
+                              ok: false,
+                              text: err instanceof Error ? err.message : String(err),
+                            })
+                          );
                       }}
                     >
-                      Retry audio prep
+                      Refresh devices
                     </button>
                   </div>
-                  <ul className="setup-list">
-                    {setupItems.map((item) => (
-                      <li key={item.id} className={item.ok ? "ok" : "missing"}>
-                        <strong>{item.ok ? "OK" : "MISSING"}</strong> — {item.title}
-                        {!item.ok && <span className="setup-fix">{item.fix}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                  {shortcutHint && <p className="hint">{shortcutHint}</p>}
-                  <p className="label">Local STT limits</p>
-                  <pre className="diag-pre">{JSON.stringify(LOCAL_STT_LIMITS, null, 2)}</pre>
-                  <p className="label">Pipeline marks (Start Mic)</p>
-                  <pre className="diag-pre">
-                    {pipelineDiag || summarizePipelineMarks()}
-                  </pre>
-                  <p className="label">STT stage timings</p>
-                  <pre className="diag-pre">{sttDiag || summarizeSttTimings()}</pre>
-                  <p className="hint">Samples: {getSttTimings().length}</p>
-                  <p className="hint">
-                    No stealth / screen-share invisibility. Normal always-on-top window.
-                  </p>
-                </>
-              )}
+                  <label className="settings-row">
+                    Playback (loopback)
+                    <select
+                      value={form.playbackDeviceId}
+                      disabled={listening || testingSys}
+                      onChange={(e) => patchForm({ playbackDeviceId: e.target.value })}
+                    >
+                      <option value="">Default playback</option>
+                      {audioDevices
+                        .filter((d) => d.kind === "output")
+                        .map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.name}
+                            {d.is_default ? " (default)" : ""}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
 
-              {inTauri && (
-                <div className="settings-row">
-                  <button type="button" className="danger-btn" onClick={() => void appQuit()}>
-                    Exit app
-                  </button>
+                  <div className="settings-row">
+                    <div className="level-block">
+                      <div className="level-label-row">
+                        <span>Mic {Math.round(micReading.percent)}%</span>
+                        <button
+                          type="button"
+                          disabled={listening || testingSys}
+                          onClick={() => {
+                            void (async () => {
+                              if (testingMic) {
+                                await micTestRef.current?.stop();
+                                micTestRef.current = null;
+                                setTestingMic(false);
+                                micPumpRef.current.stop();
+                                return;
+                              }
+                              try {
+                                setTestingMic(true);
+                                micTestRef.current = await startMicLevelTest((r) =>
+                                  micPumpRef.current.push(r)
+                                );
+                              } catch (err) {
+                                setTestingMic(false);
+                                setMicReading({
+                                  rms: 0,
+                                  peak: 0,
+                                  percent: 0,
+                                  available: false,
+                                });
+                                setApplyMsg({
+                                  ok: false,
+                                  text: err instanceof Error ? err.message : String(err),
+                                });
+                              }
+                            })();
+                          }}
+                        >
+                          {testingMic ? "Stop mic test" : "Test mic"}
+                        </button>
+                      </div>
+                      <div
+                        className={`level-bar${micReading.available ? "" : " unavailable"}`}
+                        title={
+                          micReading.available
+                            ? `rms ${micReading.rms.toFixed(4)}`
+                            : "unavailable"
+                        }
+                      >
+                        <span style={{ width: `${micReading.percent}%` }} />
+                      </div>
+                    </div>
+                    <div className="level-block">
+                      <div className="level-label-row">
+                        <span>System {Math.round(sysReading.percent)}%</span>
+                        <button
+                          type="button"
+                          disabled={listening || testingMic || !inTauri}
+                          onClick={() => {
+                            void (async () => {
+                              if (testingSys) {
+                                await sysTestRef.current?.stop();
+                                sysTestRef.current = null;
+                                setTestingSys(false);
+                                sysPumpRef.current.stop();
+                                return;
+                              }
+                              try {
+                                setTestingSys(true);
+                                sysTestRef.current = await startSystemLevelTest(
+                                  form.playbackDeviceId || null,
+                                  (r) => sysPumpRef.current.push(r)
+                                );
+                              } catch (err) {
+                                setTestingSys(false);
+                                setSysReading({
+                                  rms: 0,
+                                  peak: 0,
+                                  percent: 0,
+                                  available: false,
+                                });
+                                setApplyMsg({
+                                  ok: false,
+                                  text: err instanceof Error ? err.message : String(err),
+                                });
+                              }
+                            })();
+                          }}
+                        >
+                          {testingSys ? "Stop system test" : "Test system"}
+                        </button>
+                      </div>
+                      <div
+                        className={`level-bar${sysReading.available ? "" : " unavailable"}`}
+                        title={
+                          sysReading.available
+                            ? `rms ${sysReading.rms.toFixed(4)}`
+                            : inTauri
+                              ? "unavailable"
+                              : "desktop only"
+                        }
+                      >
+                        <span style={{ width: `${sysReading.percent}%` }} />
+                      </div>
+                    </div>
+                  </div>
+                  <p className="hint">
+                    Meters use real PCM RMS/peak. Speak or play audio while testing / listening.
+                    Independent sources — no simulated motion.
+                  </p>
                 </div>
-              )}
+
+                <div className="settings-section">
+                  <p className="label">Transcription</p>
+                  <label className="settings-row">
+                    STT provider
+                    <select
+                      value={form.sttProvider}
+                      onChange={(e) =>
+                        patchForm({
+                          sttProvider: e.target.value as OverlaySettings["sttProvider"],
+                        })
+                      }
+                    >
+                      <option value="auto">auto</option>
+                      <option value="web-speech">web-speech</option>
+                      <option value="local-http">local-http</option>
+                    </select>
+                  </label>
+                  <label className="settings-row">
+                    Local STT URL
+                    <input
+                      value={form.localSttUrl}
+                      onChange={(e) => patchForm({ localSttUrl: e.target.value })}
+                    />
+                  </label>
+                  <label className="settings-row">
+                    Pause before submit (ms)
+                    <input
+                      type="number"
+                      min={200}
+                      max={3000}
+                      value={form.pauseMs}
+                      onChange={(e) => patchForm({ pauseMs: Number(e.target.value) })}
+                    />
+                  </label>
+                  <label className="settings-row">
+                    <input
+                      type="checkbox"
+                      checked={form.autoSubmitOnSilence}
+                      disabled={listening}
+                      onChange={(e) =>
+                        patchForm({ autoSubmitOnSilence: e.target.checked })
+                      }
+                    />
+                    Automatic submission on silence
+                  </label>
+                </div>
+
+                <div className="settings-section">
+                  <p className="label">AI provider</p>
+                  <div className="settings-row">
+                    <button type="button" onClick={() => void onSaveKey()}>
+                      Save API key
+                    </button>
+                    <button type="button" onClick={() => void onClearKey()}>
+                      Clear key
+                    </button>
+                    <span className="hint">
+                      {credMeta
+                        ? `Key: ${credMeta.hasKey ? credMeta.source : "none"}`
+                        : ""}
+                    </span>
+                  </div>
+                  <label className="settings-row">
+                    <input
+                      type="checkbox"
+                      checked={form.sendPersonalContextToLlm}
+                      onChange={(e) =>
+                        patchForm({ sendPersonalContextToLlm: e.target.checked })
+                      }
+                    />
+                    Send personal context to OpenRouter
+                  </label>
+                </div>
+
+                <div className="settings-section">
+                  <p className="label">Knowledge / context</p>
+                  <div className="settings-row">
+                    <button type="button" onClick={() => void onImportContext("resume")}>
+                      Import .txt
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        personalContext.clear();
+                        setCtxDocs([]);
+                      }}
+                    >
+                      Clear context
+                    </button>
+                  </div>
+                  {ctxDocs.length > 0 && (
+                    <ul className="setup-list">
+                      {ctxDocs.map((d) => (
+                        <li key={d.id}>
+                          {d.kind}: {d.title}{" "}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              personalContext.remove(d.id);
+                              setCtxDocs(personalContext.list());
+                            }}
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="settings-section">
+                  <p className="label">
+                    Diagnostics{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowDiagnostics((v) => !v);
+                        void refreshSetup();
+                        setPipelineDiag(summarizePipelineMarks());
+                      }}
+                    >
+                      {showDiagnostics ? "Hide" : "Show"}
+                    </button>
+                  </p>
+                  {showDiagnostics && (
+                    <>
+                      <p className="hint">STT: {sttStatus?.detail ?? "—"}</p>
+                      <p className="hint">
+                        Audio prep: <strong>{audioPrep.state}</strong> — {audioPrep.detail}
+                        {audioPrep.stt
+                          ? ` · STT ${audioPrep.stt.ok ? "up" : "down"}${
+                              audioPrep.stt.modelLoaded ? "+model" : ""
+                            }`
+                          : ""}
+                      </p>
+                      {audioPrep.errors.length > 0 && (
+                        <ul className="setup-list">
+                          {audioPrep.errors.map((e) => (
+                            <li key={e} className="missing">
+                              {e}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <div className="settings-row">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void retryAudioPrep({
+                              localSttUrl: form.localSttUrl,
+                              audioInputMode: form.audioInputMode,
+                              warmupModel: true,
+                            }).then((snap) => {
+                              setAudioDevices(snap.devices);
+                              setPipelineDiag(summarizePipelineMarks());
+                            });
+                          }}
+                        >
+                          Retry audio prep
+                        </button>
+                      </div>
+                      <ul className="setup-list">
+                        {setupItems.map((item) => (
+                          <li key={item.id} className={item.ok ? "ok" : "missing"}>
+                            <strong>{item.ok ? "OK" : "MISSING"}</strong> — {item.title}
+                            {!item.ok && <span className="setup-fix">{item.fix}</span>}
+                          </li>
+                        ))}
+                      </ul>
+                      {shortcutHint && <p className="hint">{shortcutHint}</p>}
+                      <p className="label">Local STT limits</p>
+                      <pre className="diag-pre">{JSON.stringify(LOCAL_STT_LIMITS, null, 2)}</pre>
+                      <p className="label">Pipeline marks</p>
+                      <pre className="diag-pre">
+                        {pipelineDiag || summarizePipelineMarks()}
+                      </pre>
+                      <p className="label">STT stage timings</p>
+                      <pre className="diag-pre">{sttDiag || summarizeSttTimings()}</pre>
+                      <p className="hint">Samples: {getSttTimings().length}</p>
+                    </>
+                  )}
+                  {inTauri && (
+                    <div className="settings-row">
+                      <button type="button" className="danger-btn" onClick={() => void appQuit()}>
+                        Exit app
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="settings-footer">
+                <button type="button" onClick={cancelSettings} disabled={applying}>
+                  Cancel
+                </button>
+                <span className="spacer" />
+                {applyMsg && (
+                  <p className={`apply-msg${applyMsg.ok ? "" : " fail"}`}>{applyMsg.text}</p>
+                )}
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={applying}
+                  onClick={() => void applySettings()}
+                >
+                  {applying ? "Applying…" : "Apply settings"}
+                </button>
+              </div>
             </div>
           </section>
         )}

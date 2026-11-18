@@ -52,16 +52,34 @@ export async function appQuit(): Promise<void> {
   await invoke("app_quit");
 }
 
+export interface LayoutOpts {
+  /** Settings panel open — grow window so content + sticky footer fit */
+  settingsOpen?: boolean;
+  /** Force click-through off (Settings must receive mouse) */
+  forceInteractive?: boolean;
+}
+
+function resolveHeight(settings: OverlaySettings, settingsOpen?: boolean): number {
+  if (settingsOpen) {
+    const screenH =
+      typeof window !== "undefined" ? window.screen.availHeight || 900 : 900;
+    const target = Math.min(680, Math.max(520, screenH - 80));
+    return Math.max(settings.windowHeight, target);
+  }
+  if (settings.displayMode === "compact") return settings.windowHeight;
+  return Math.max(settings.windowHeight, 420);
+}
+
 /** Position only — safe on resize; does not touch click-through / opacity. */
-export async function applyWindowPosition(settings: OverlaySettings): Promise<void> {
+export async function applyWindowPosition(
+  settings: OverlaySettings,
+  opts: LayoutOpts = {}
+): Promise<void> {
   if (!isTauriRuntime()) return;
   await positionTeleprompter({
     topOffset: settings.topOffset,
-    width: settings.windowWidth,
-    height:
-      settings.displayMode === "compact"
-        ? settings.windowHeight
-        : Math.max(settings.windowHeight, 420),
+    width: Math.max(settings.windowWidth, opts.settingsOpen ? 520 : 320),
+    height: resolveHeight(settings, opts.settingsOpen),
     align: settings.horizontalAlign,
   });
 }
@@ -70,13 +88,17 @@ export async function applyWindowPosition(settings: OverlaySettings): Promise<vo
  * Apply chrome + placement.
  * Opacity applied LAST — Win32 click-through / layered style changes clear alpha.
  */
-export async function applyWindowLayout(settings: OverlaySettings): Promise<void> {
+export async function applyWindowLayout(
+  settings: OverlaySettings,
+  opts: LayoutOpts = {}
+): Promise<void> {
   if (!isTauriRuntime()) return;
+  const clickThrough = opts.forceInteractive ? false : settings.clickThrough;
   await setAlwaysOnTop(settings.alwaysOnTop);
   await setSkipTaskbar(settings.skipTaskbar);
   await setDecorations(!settings.frameless);
-  await setClickThrough(settings.clickThrough);
-  await applyWindowPosition(settings);
+  await setClickThrough(clickThrough);
+  await applyWindowPosition(settings, opts);
   await applyOverlayOpacity(settings.opacity);
 }
 

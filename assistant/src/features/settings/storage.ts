@@ -28,6 +28,7 @@ export const defaults: OverlaySettings = {
   sendPersonalContextToLlm: false,
   audioInputMode: "microphone",
   playbackDeviceId: "",
+  themePreference: "system",
 };
 
 export function loadSettings(): OverlaySettings {

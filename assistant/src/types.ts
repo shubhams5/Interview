@@ -12,6 +12,7 @@ export type AnswerStatus =
 
 export type HorizontalAlign = "left" | "center" | "right";
 export type DisplayMode = "compact" | "expanded";
+export type ThemePreference = "system" | "light" | "dark";
 
 export interface KbItem {
   id: string;
@@ -67,6 +68,8 @@ export interface OverlaySettings {
   audioInputMode: AudioInputMode;
   /** Playback device id `out:…` for loopback; empty = default */
   playbackDeviceId: string;
+  /** Appearance: follow Windows, or force light/dark */
+  themePreference: ThemePreference;
 }
 
 export interface AnswerState {
