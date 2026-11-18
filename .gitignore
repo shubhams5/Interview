@@ -43,3 +43,9 @@ venv/
 # Local database/runtime files
 *.sqlite
 *.sqlite3
+
+/assistant/src-tauri/target/
+
+assistant/package.json
+assistant/package-lock.json
+assistant/src-tauri/Cargo.lock
