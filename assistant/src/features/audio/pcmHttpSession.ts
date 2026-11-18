@@ -18,12 +18,16 @@ export class PcmHttpSession {
 
   private want = false;
   private sending = false;
+  private outstanding = 0;
   private sessionId = "";
   private pcmChunks: Float32Array[] = [];
   private flushTimer: number | null = null;
   private silenceStartedAt: number | null = null;
   private speechStartedAt: number | null = null;
   private lastCommitted = "";
+  private autoCommitOnSilence = true;
+  private pendingPartial = "";
+  private finals: string[] = [];
 
   private partialCbs = new Set<(text: string, source: AudioSourceId) => void>();
   private finalCbs = new Set<(text: string, source: AudioSourceId) => void>();
@@ -32,7 +36,13 @@ export class PcmHttpSession {
 
   constructor(
     source: AudioSourceId,
-    opts: { baseUrl?: string; chunkMs?: number; silenceRms?: number; silenceCommitMs?: number } = {}
+    opts: {
+      baseUrl?: string;
+      chunkMs?: number;
+      silenceRms?: number;
+      silenceCommitMs?: number;
+      autoCommitOnSilence?: boolean;
+    } = {}
   ) {
     this.source = source;
     this.baseUrl = (opts.baseUrl || "http://127.0.0.1:8765").replace(/\/$/, "");
@@ -40,6 +50,11 @@ export class PcmHttpSession {
     this.silenceRms = opts.silenceRms ?? LOCAL_STT_LIMITS.silenceRms;
     this.silenceCommitMs = opts.silenceCommitMs ?? LOCAL_STT_LIMITS.silenceCommitMs;
     this.maxBufferSec = LOCAL_STT_LIMITS.maxBufferSec;
+    this.autoCommitOnSilence = opts.autoCommitOnSilence ?? true;
+  }
+
+  setAutoCommitOnSilence(enabled: boolean): void {
+    this.autoCommitOnSilence = enabled;
   }
 
   onPartial(cb: (text: string, source: AudioSourceId) => void): Unsubscribe {
@@ -74,19 +89,28 @@ export class PcmHttpSession {
     this.silenceStartedAt = null;
     this.speechStartedAt = null;
     this.lastCommitted = "";
+    this.pendingPartial = "";
+    this.finals = [];
     this.flushTimer = window.setInterval(() => {
       void this.onInterval();
     }, this.chunkMs);
   }
 
   async stop(): Promise<void> {
+    await this.finalizeStop();
+  }
+
+  /** Stop capture intake, wait in-flight, flush final, return combined finals. */
+  async finalizeStop(): Promise<string> {
     this.want = false;
     if (this.flushTimer != null) {
       window.clearInterval(this.flushTimer);
       this.flushTimer = null;
     }
-    if (this.pcmChunks.length) {
+    await this.waitIdle(20_000);
+    if (this.pcmChunks.length || this.pendingPartial || this.speechStartedAt != null) {
       await this.flush(true);
+      await this.waitIdle(20_000);
     }
     try {
       if (this.sessionId) {
@@ -96,6 +120,7 @@ export class PcmHttpSession {
       /* ignore */
     }
     this.sessionId = "";
+    return this.combinedFinals();
   }
 
   /** Push mono f32 @ 16k PCM from mic or system capture. Never silently dropped when listening. */
@@ -105,6 +130,11 @@ export class PcmHttpSession {
     const rms = rmsHint ?? calcRms(samples);
     this.levelCbs.forEach((cb) => cb(rms, this.source));
     this.trackEnergy(rms);
+  }
+
+  private combinedFinals(): string {
+    if (this.finals.length) return this.finals.join(" ").trim();
+    return this.pendingPartial.trim();
   }
 
   private trackEnergy(rms: number): void {
@@ -117,12 +147,23 @@ export class PcmHttpSession {
     }
   }
 
+  private async waitIdle(timeoutMs: number): Promise<void> {
+    const t0 = performance.now();
+    while (this.sending || this.outstanding > 0) {
+      if (performance.now() - t0 > timeoutMs) {
+        throw new Error(`${this.source} STT request timed out waiting to finish`);
+      }
+      await sleep(25);
+    }
+  }
+
   private async onInterval(): Promise<void> {
     if (!this.want) return;
     const now = performance.now();
     const speechMs = this.speechStartedAt != null ? now - this.speechStartedAt : 0;
     const silenceMs = this.silenceStartedAt != null ? now - this.silenceStartedAt : 0;
     if (
+      this.autoCommitOnSilence &&
       this.speechStartedAt != null &&
       silenceMs >= this.silenceCommitMs &&
       speechMs >= LOCAL_STT_LIMITS.minSpeechMs
@@ -136,8 +177,14 @@ export class PcmHttpSession {
   }
 
   private async flush(isFinal: boolean): Promise<void> {
-    if (this.sending || !this.sessionId) return;
+    if (!this.sessionId) return;
     if (!this.pcmChunks.length && !isFinal) return;
+    if (this.sending) {
+      // Wait so stop/final never drops the last chunk
+      await this.waitIdle(20_000);
+      if (!this.sessionId) return;
+      if (!this.pcmChunks.length && !isFinal) return;
+    }
 
     const chunks = this.pcmChunks;
     this.pcmChunks = [];
@@ -151,6 +198,7 @@ export class PcmHttpSession {
     const copy = merged.buffer.slice(merged.byteOffset, merged.byteOffset + merged.byteLength);
     const body = new Blob([copy], { type: "application/octet-stream" });
     this.sending = true;
+    this.outstanding += 1;
     const t0 = performance.now();
     try {
       const res = await fetch(
@@ -163,6 +211,7 @@ export class PcmHttpSession {
             "X-Audio-Source": this.source,
           },
           body,
+          signal: AbortSignal.timeout(30_000),
         }
       );
       recordSttTiming(`${this.source}-http`, performance.now() - t0);
@@ -174,8 +223,12 @@ export class PcmHttpSession {
         recordSttTiming(`${this.source}-infer`, data.infer_ms);
       }
       const text = (data.text || "").trim();
-      if (!text) return;
+      if (!text) {
+        if (isFinal) this.pendingPartial = "";
+        return;
+      }
       if (data.type === "partial" || (!isFinal && data.type !== "final")) {
+        this.pendingPartial = text;
         this.partialCbs.forEach((cb) => cb(text, this.source));
         return;
       }
@@ -186,6 +239,8 @@ export class PcmHttpSession {
       if (!utterance) utterance = text;
       if (utterance === this.lastCommitted) return;
       this.lastCommitted = text;
+      this.pendingPartial = "";
+      this.finals.push(utterance);
       this.partialCbs.forEach((cb) => cb(utterance, this.source));
       this.finalCbs.forEach((cb) => cb(utterance, this.source));
     } catch (err) {
@@ -195,6 +250,7 @@ export class PcmHttpSession {
       );
     } finally {
       this.sending = false;
+      this.outstanding = Math.max(0, this.outstanding - 1);
     }
   }
 }
@@ -204,6 +260,10 @@ function calcRms(samples: Float32Array): number {
   let sum = 0;
   for (let i = 0; i < samples.length; i += 1) sum += samples[i] * samples[i];
   return Math.sqrt(sum / samples.length);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((r) => window.setTimeout(r, ms));
 }
 
 async function probe(baseUrl: string): Promise<boolean> {

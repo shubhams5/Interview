@@ -74,10 +74,12 @@ Web Speech: each `isFinal` chunk is one utterance (not full session dump).
 
 ### Question lifecycle
 
-1. Partials → `livePartial` only (never overwrite submitted question/answer)  
-2. Silence/final → `finalizedUtterance` + session transcript  
-3. Heuristic `shouldSubmitUtterance` → debounce → pipeline  
-4. Answer stays until new submit, Clear, or exit  
+1. **Start mic** → reset utterance buffer; keep prior Q/A; status Listening (● REC)  
+2. Partials → `livePartial` only (never overwrite submitted question/answer)  
+3. **Stop mic** → Finalizing → wait in-flight STT → flush last chunk → combine segments → auto-submit (no Ask click) → Searching → Generating  
+4. Setting **Automatic submission on silence** (default ON): silence commits + auto-ask while mic stays on. OFF: hold until Stop mic, then one finalize+submit  
+5. Manual **Ask**: draft → finalized → live (same pipeline)  
+6. Answer stays visible when mic restarts; Clear bumps epoch (cancels stale STT/LLM)  
 5. Clear bumps `clearEpoch` so late async cannot restore UI; mic keeps running  
 
 ### STT latency stages (Diagnostics)

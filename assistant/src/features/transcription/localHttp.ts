@@ -11,6 +11,8 @@ export interface LocalHttpSttOptions {
   silenceCommitMs?: number;
   /** Max audio seconds kept in server session window */
   maxBufferSec?: number;
+  /** When false, silence does not emit finals — only finalizeStop. */
+  autoCommitOnSilence?: boolean;
 }
 
 /**
@@ -21,7 +23,7 @@ export interface LocalHttpSttOptions {
  * - maxBufferSec: 12 (server-side window; older audio trimmed)
  * - sampleRate: 16000
  * - No character truncation of transcripts
- * - Partials update live only; finals fire once per silence-commit
+ * - Partials update live only; finals fire once per silence-commit (if enabled)
  */
 export const LOCAL_STT_LIMITS = {
   chunkMs: 600,
@@ -42,6 +44,7 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
   private readonly silenceRms: number;
   private readonly silenceCommitMs: number;
   private readonly maxBufferSec: number;
+  private autoCommitOnSilence: boolean;
 
   private mediaStream: MediaStream | null = null;
   private audioCtx: AudioContext | null = null;
@@ -50,6 +53,7 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
   private muteGain: GainNode | null = null;
   private wantListen = false;
   private sending = false;
+  private outstanding = 0;
   private sessionId = "";
   private pcmChunks: Float32Array[] = [];
   private flushTimer: number | null = null;
@@ -57,6 +61,7 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
   private speechStartedAt: number | null = null;
   private lastCommitted = "";
   private pendingPartial = "";
+  private finals: string[] = [];
 
   private partialCbs = new Set<(text: string) => void>();
   private finalCbs = new Set<(text: string) => void>();
@@ -68,6 +73,11 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
     this.silenceRms = opts.silenceRms ?? LOCAL_STT_LIMITS.silenceRms;
     this.silenceCommitMs = opts.silenceCommitMs ?? LOCAL_STT_LIMITS.silenceCommitMs;
     this.maxBufferSec = opts.maxBufferSec ?? LOCAL_STT_LIMITS.maxBufferSec;
+    this.autoCommitOnSilence = opts.autoCommitOnSilence ?? true;
+  }
+
+  setAutoCommitOnSilence(enabled: boolean): void {
+    this.autoCommitOnSilence = enabled;
   }
 
   onPartial(cb: (text: string) => void): Unsubscribe {
@@ -115,6 +125,7 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
     this.speechStartedAt = null;
     this.lastCommitted = "";
     this.pendingPartial = "";
+    this.finals = [];
 
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("getUserMedia missing — mic unavailable in this runtime.");
@@ -156,7 +167,6 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
       this.pcmChunks.push(new Float32Array(input));
       this.trackEnergy(input);
     };
-    // Mute monitor path — do not play mic into speakers (latency + feedback)
     this.muteGain = this.audioCtx.createGain();
     this.muteGain.gain.value = 0;
     this.source.connect(this.processor);
@@ -169,13 +179,19 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
   }
 
   async stop(): Promise<void> {
+    await this.finalizeStop();
+  }
+
+  async finalizeStop(): Promise<string> {
     this.wantListen = false;
     if (this.flushTimer != null) {
       window.clearInterval(this.flushTimer);
       this.flushTimer = null;
     }
-    if (this.pcmChunks.length || this.pendingPartial) {
+    await this.waitIdle(20_000);
+    if (this.pcmChunks.length || this.pendingPartial || this.speechStartedAt != null) {
       await this.flushChunk(true);
+      await this.waitIdle(20_000);
     }
     this.teardownAudio();
     try {
@@ -186,6 +202,8 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
       /* optional */
     }
     this.sessionId = "";
+    if (this.finals.length) return this.finals.join(" ").trim();
+    return this.pendingPartial.trim();
   }
 
   async dispose(): Promise<void> {
@@ -193,6 +211,16 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
     this.partialCbs.clear();
     this.finalCbs.clear();
     this.errorCbs.clear();
+  }
+
+  private async waitIdle(timeoutMs: number): Promise<void> {
+    const t0 = performance.now();
+    while (this.sending || this.outstanding > 0) {
+      if (performance.now() - t0 > timeoutMs) {
+        throw new Error("Local STT request timed out waiting to finish");
+      }
+      await new Promise((r) => window.setTimeout(r, 25));
+    }
   }
 
   private trackEnergy(input: Float32Array): void {
@@ -211,14 +239,12 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
   private async onInterval(): Promise<void> {
     if (!this.wantListen) return;
 
-    // Commit on silence after enough speech
     const now = performance.now();
-    const speechMs =
-      this.speechStartedAt != null ? now - this.speechStartedAt : 0;
-    const silenceMs =
-      this.silenceStartedAt != null ? now - this.silenceStartedAt : 0;
+    const speechMs = this.speechStartedAt != null ? now - this.speechStartedAt : 0;
+    const silenceMs = this.silenceStartedAt != null ? now - this.silenceStartedAt : 0;
 
     if (
+      this.autoCommitOnSilence &&
       this.speechStartedAt != null &&
       silenceMs >= this.silenceCommitMs &&
       speechMs >= LOCAL_STT_LIMITS.minSpeechMs
@@ -229,7 +255,6 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
       return;
     }
 
-    // Interim decode — only if we have new PCM and not currently sending
     if (this.pcmChunks.length) {
       await this.flushChunk(false);
     }
@@ -257,14 +282,18 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
   }
 
   private async flushChunk(isFinal: boolean): Promise<void> {
-    if (this.sending || !this.sessionId) return;
+    if (!this.sessionId) return;
     if (!this.pcmChunks.length && !isFinal) return;
+    if (this.sending) {
+      await this.waitIdle(20_000);
+      if (!this.sessionId) return;
+      if (!this.pcmChunks.length && !isFinal) return;
+    }
 
     const chunks = this.pcmChunks;
     this.pcmChunks = [];
     const total = chunks.reduce((n, c) => n + c.length, 0);
 
-    // Keep a local copy for energy continuity; server accumulates too
     const merged = new Float32Array(total);
     let off = 0;
     for (const c of chunks) {
@@ -275,6 +304,7 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
     const copy = merged.buffer.slice(merged.byteOffset, merged.byteOffset + merged.byteLength);
     const body = new Blob([copy], { type: "application/octet-stream" });
     this.sending = true;
+    this.outstanding += 1;
     const t0 = performance.now();
     try {
       const res = await fetch(
@@ -286,6 +316,7 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
             "X-Sample-Rate": String(LOCAL_STT_LIMITS.sampleRate),
           },
           body,
+          signal: AbortSignal.timeout(30_000),
         }
       );
       const httpMs = performance.now() - t0;
@@ -318,17 +349,16 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
         return;
       }
 
-      // Final utterance — only the delta vs last commit when possible
       let utterance = text;
       if (this.lastCommitted && text.startsWith(this.lastCommitted)) {
         utterance = text.slice(this.lastCommitted.length).trim();
       }
-      // If server resets buffer on final, text is just the utterance
       if (!utterance) utterance = text;
       if (utterance === this.lastCommitted) return;
 
       this.lastCommitted = text;
       this.pendingPartial = "";
+      this.finals.push(utterance);
       this.partialCbs.forEach((cb) => cb(utterance));
       this.finalCbs.forEach((cb) => cb(utterance));
       recordSttTiming("final-emit", performance.now() - t0, `${utterance.length} chars`);
@@ -339,6 +369,7 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
       );
     } finally {
       this.sending = false;
+      this.outstanding = Math.max(0, this.outstanding - 1);
     }
   }
 }

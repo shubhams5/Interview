@@ -6,6 +6,7 @@
 export type ProcessStatus =
   | "idle"
   | "listening"
+  | "finalizing"
   | "searching"
   | "streaming"
   | "complete"
@@ -46,9 +47,58 @@ export function createSession(): SessionState {
   };
 }
 
+/** Start a new listen turn — keep question/answer; reset live utterance. */
+export function applyBeginListen(state: SessionState): SessionState {
+  return {
+    ...state,
+    livePartial: "",
+    finalizedUtterance: "",
+    status: state.status === "searching" || state.status === "streaming" ? state.status : "listening",
+    error: undefined,
+  };
+}
+
+export function applyFinalizing(state: SessionState): SessionState {
+  return { ...state, status: "finalizing", error: undefined };
+}
+
 /** Partial never touches submittedQuestion / answer. */
 export function applyPartial(state: SessionState, text: string): SessionState {
   return { ...state, livePartial: text };
+}
+
+/**
+ * Join ordered STT segments. Drop adjacent exact duplicates; keep legitimate repeats.
+ * Prefer longer supersets over prefixes.
+ */
+export function combineUtteranceParts(parts: string[]): string {
+  const out: string[] = [];
+  for (const raw of parts) {
+    const t = raw.trim();
+    if (!t) continue;
+    const last = out[out.length - 1];
+    if (!last) {
+      out.push(t);
+      continue;
+    }
+    if (normalize(last) === normalize(t)) continue;
+    if (t.startsWith(last) && t.length > last.length) {
+      out[out.length - 1] = t;
+      continue;
+    }
+    if (last.startsWith(t)) continue;
+    out.push(t);
+  }
+  return out.join(" ").trim();
+}
+
+/** Manual Ask priority: edited draft → finalized → live. */
+export function resolveManualQuestion(
+  draft: string,
+  finalized: string,
+  live: string
+): string {
+  return draft.trim() || finalized.trim() || live.trim();
 }
 
 /**
@@ -154,6 +204,7 @@ function normalize(s: string): string {
 
 /** Display helper — never show Waiting if we still have an answer. */
 export function answerDisplayText(state: SessionState, listening: boolean): string {
+  if (state.status === "finalizing" && !state.answer) return "Finalizing transcript…";
   if (state.status === "searching" && !state.answer) return "Searching knowledge base…";
   if (state.answer) return state.answer;
   if (state.status === "streaming") return "…";

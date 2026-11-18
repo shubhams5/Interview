@@ -4,13 +4,17 @@
  */
 import {
   answerDisplayText,
+  applyBeginListen,
   applyClear,
   applyComplete,
   applyFinalUtterance,
+  applyFinalizing,
   applyPartial,
   applyStreaming,
   beginSubmit,
+  combineUtteranceParts,
   createSession,
+  resolveManualQuestion,
   shouldSubmitUtterance,
 } from "./lifecycle";
 
@@ -114,5 +118,43 @@ function assert(cond: unknown, msg: string): void {
 // shouldSubmit rejects tiny / duplicate
 assert(!shouldSubmitUtterance("hi", ""), "too short");
 assert(!shouldSubmitUtterance("What is X?", "What is X?"), "duplicate");
+
+// 11) combine drops adjacent dups, keeps legit repeats / supersets
+assert(
+  combineUtteranceParts(["What is a closure", "What is a closure"]) === "What is a closure",
+  "adjacent dup"
+);
+assert(
+  combineUtteranceParts(["What is", "What is a closure?"]) === "What is a closure?",
+  "superset replaces"
+);
+assert(
+  combineUtteranceParts(["say hello", "hello again"]) === "say hello hello again",
+  "legit repeat kept"
+);
+
+// 12) Manual Ask priority
+assert(
+  resolveManualQuestion(" edited ", "finalized", "live") === "edited",
+  "draft wins"
+);
+assert(
+  resolveManualQuestion("  ", "finalized Q", "live") === "finalized Q",
+  "finalized next"
+);
+assert(resolveManualQuestion("", "", "live partial") === "live partial", "live fallback");
+
+// 13) Begin listen keeps answer; finalizing status
+{
+  let s = beginSubmit(createSession(), "Old Q");
+  s = applyComplete(s, s.requestId, s.clearEpoch, { answer: "Old A" });
+  s = applyBeginListen(s);
+  assert(s.submittedQuestion === "Old Q", "q kept on listen");
+  assert(s.answer === "Old A", "answer kept on listen");
+  assert(s.finalizedUtterance === "", "utterance reset");
+  s = applyFinalizing(s);
+  assert(s.status === "finalizing", "finalizing");
+  assert(answerDisplayText(s, false) === "Old A", "answer visible while finalizing");
+}
 
 console.log("lifecycle.check: ok");

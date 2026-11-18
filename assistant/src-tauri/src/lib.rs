@@ -433,7 +433,7 @@ fn apply_initial_window(app: &AppHandle) {
         let _ = window.set_skip_taskbar(true);
         let _ = window.set_always_on_top(true);
         // Default teleprompter placement — frontend may refine from saved settings
-        let _ = position_teleprompter(window, 48.0, 720.0, 220.0, "center".into());
+        let _ = position_teleprompter(window, 48.0, 720.0, 280.0, "center".into());
     }
 }
 

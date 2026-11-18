@@ -17,14 +17,18 @@ import { formatTimings, nowMs, type PipelineTimings } from "./features/metrics/t
 import { retrievePipeline } from "./features/rag/pipeline";
 import {
   answerDisplayText,
+  applyBeginListen,
   applyClear,
   applyComplete,
   applyError,
   applyFinalUtterance,
+  applyFinalizing,
   applyPartial,
   applyStreaming,
   beginSubmit,
+  combineUtteranceParts,
   createSession,
+  resolveManualQuestion,
   shouldSubmitUtterance,
   type SessionState,
 } from "./features/session/lifecycle";
@@ -81,6 +85,7 @@ export default function App() {
   const [audioDevices, setAudioDevices] = useState<AudioDeviceInfo[]>([]);
   const [micLevel, setMicLevel] = useState(0);
   const [sysLevel, setSysLevel] = useState(0);
+  const [finalizing, setFinalizing] = useState(false);
 
   const speechRef = useRef<TranscriptionProvider | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -89,23 +94,31 @@ export default function App() {
   const answerScrollRef = useRef<HTMLDivElement | null>(null);
   const listeningRef = useRef(false);
   const toggleListenRef = useRef<() => Promise<void>>(async () => {});
+  const utterancePartsRef = useRef<string[]>([]);
+  const suppressAutoSubmitRef = useRef(false);
+  const submitLockRef = useRef(false);
+  const settingsRef = useRef(settings);
   const sessionRef = useRef(session);
   useEffect(() => {
     sessionRef.current = session;
   }, [session]);
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
 
   const compact = settings.displayMode === "compact" && !showSettings;
 
   const statusLabel = useMemo(() => {
     const parts: string[] = [];
-    if (listening) parts.push("Listening");
-    if (session.status === "searching") parts.push("Processing");
+    if (finalizing || session.status === "finalizing") parts.push("Finalizing");
+    else if (listening) parts.push("Listening");
+    if (session.status === "searching") parts.push("Searching");
     else if (session.status === "streaming") parts.push("Generating");
-    else if (session.status === "complete" && !listening) parts.push("Ready");
-    else if (session.status === "error" && !listening) parts.push("Error");
-    else if (!listening && session.status === "idle") parts.push("Idle");
+    else if (session.status === "complete" && !listening && !finalizing) parts.push("Ready");
+    else if (session.status === "error" && !listening && !finalizing) parts.push("Error");
+    else if (!listening && !finalizing && session.status === "idle") parts.push("Idle");
     return parts.join(" · ") || "Idle";
-  }, [listening, session.status]);
+  }, [listening, finalizing, session.status]);
 
   const refreshSetup = useCallback(async () => {
     const [items, stt, creds] = await Promise.all([
@@ -139,8 +152,13 @@ export default function App() {
 
   useEffect(() => {
     saveSettings(settings);
-    void applyWindowLayout(settings).catch(() => {});
   }, [settings]);
+
+  useEffect(() => {
+    void applyWindowLayout(settings).catch(() => {});
+    // Initial layout only — further geometry via Apply settings
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!inTauri) return;
@@ -164,6 +182,17 @@ export default function App() {
   const patchSettings = (partial: Partial<OverlaySettings>) =>
     setSettings((s) => ({ ...s, ...partial }));
 
+  const applySettings = useCallback(() => {
+    saveSettings(settings);
+    void applyWindowLayout(settings).catch((err) =>
+      setSession((s) => ({
+        ...s,
+        status: "error",
+        error: err instanceof Error ? err.message : String(err),
+      }))
+    );
+  }, [settings]);
+
   const onOpacityInput = (value: number) => {
     patchSettings({ opacity: value });
     void applyOverlayOpacity(value).catch(() => {});
@@ -176,6 +205,8 @@ export default function App() {
       window.clearTimeout(debounceRef.current);
       debounceRef.current = null;
     }
+    utterancePartsRef.current = [];
+    submitLockRef.current = false;
     setSession((s) => applyClear(s));
     setDraft("");
     setSources([]);
@@ -212,6 +243,8 @@ export default function App() {
     async (question: string, speechFinalizeMs?: number) => {
       const q = question.trim();
       if (!q) return;
+      if (submitLockRef.current) return;
+      submitLockRef.current = true;
 
       abortRef.current?.abort();
       const controller = new AbortController();
@@ -248,6 +281,7 @@ export default function App() {
             timingsLabel: formatTimings(timings),
           })
         );
+        submitLockRef.current = false;
         return;
       }
 
@@ -267,6 +301,7 @@ export default function App() {
             timingsLabel: formatTimings(timings),
           })
         );
+        submitLockRef.current = false;
         return;
       }
 
@@ -308,7 +343,10 @@ export default function App() {
           );
         }
       } catch (err) {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {
+          submitLockRef.current = false;
+          return;
+        }
         const soft = hits[0];
         const msg = err instanceof Error ? err.message : String(err);
         setSession((prev) =>
@@ -322,6 +360,8 @@ export default function App() {
             timingsLabel: formatTimings(timings),
           })
         );
+      } finally {
+        submitLockRef.current = false;
       }
     },
     [settings]
@@ -329,27 +369,93 @@ export default function App() {
 
   const scheduleSubmit = useCallback(
     (utterance: string) => {
+      if (suppressAutoSubmitRef.current) return;
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
       const marked = speechMarkRef.current;
       debounceRef.current = window.setTimeout(() => {
+        if (suppressAutoSubmitRef.current) return;
         const cleaned = utterance.trim();
         const current = sessionRef.current;
         if (!shouldSubmitUtterance(cleaned, current.submittedQuestion)) return;
         const speechFinalizeMs = marked != null ? nowMs() - marked : undefined;
         speechMarkRef.current = null;
         void runPipeline(cleaned, speechFinalizeMs);
-      }, settings.pauseMs);
+      }, settingsRef.current.pauseMs);
     },
-    [runPipeline, settings.pauseMs]
+    [runPipeline]
   );
 
   const toggleListen = useCallback(async () => {
-    if (listeningRef.current) {
-      await speechRef.current?.stop();
-      speechRef.current = null;
+    if (listeningRef.current || finalizing) {
+      if (finalizing) return;
+      const provider = speechRef.current;
       setListening(false);
-      setMicLevel(0);
-      setSysLevel(0);
+      listeningRef.current = false;
+      setFinalizing(true);
+      setSession((s) => applyFinalizing(s));
+      suppressAutoSubmitRef.current = true;
+      if (debounceRef.current) {
+        window.clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
+
+      try {
+        const fromProvider = provider ? await provider.finalizeStop() : "";
+        speechRef.current = null;
+        const live = sessionRef.current.livePartial;
+        const combined = combineUtteranceParts([
+          ...utterancePartsRef.current,
+          fromProvider,
+          live,
+        ]);
+        utterancePartsRef.current = [];
+        setMicLevel(0);
+        setSysLevel(0);
+        setFinalizing(false);
+
+        if (!combined.trim()) {
+          setSession((s) => ({
+            ...s,
+            livePartial: "",
+            status:
+              s.status === "finalizing"
+                ? s.answer
+                  ? "complete"
+                  : "idle"
+                : s.status,
+            error: undefined,
+          }));
+          return;
+        }
+
+        speechMarkRef.current = nowMs();
+        setSession((s) => applyFinalUtterance(s, combined));
+        setDraft(combined);
+        const current = sessionRef.current;
+        if (shouldSubmitUtterance(combined, current.submittedQuestion)) {
+          const speechFinalizeMs =
+            speechMarkRef.current != null ? nowMs() - speechMarkRef.current : undefined;
+          speechMarkRef.current = null;
+          void runPipeline(combined, speechFinalizeMs);
+        } else {
+          setSession((s) => ({
+            ...s,
+            status: s.answer ? "complete" : "idle",
+          }));
+        }
+      } catch (err) {
+        speechRef.current = null;
+        setFinalizing(false);
+        setMicLevel(0);
+        setSysLevel(0);
+        setSession((s) => ({
+          ...s,
+          status: "error",
+          error: err instanceof Error ? err.message : String(err),
+        }));
+      } finally {
+        suppressAutoSubmitRef.current = false;
+      }
       return;
     }
 
@@ -359,22 +465,31 @@ export default function App() {
         localSttUrl: settings.localSttUrl,
         audioInputMode: settings.audioInputMode,
         playbackDeviceId: settings.playbackDeviceId,
+        autoCommitOnSilence: settings.autoSubmitOnSilence,
       });
       await speechRef.current?.dispose();
       speechRef.current = provider;
+      utterancePartsRef.current = [];
+      suppressAutoSubmitRef.current = false;
 
       provider.onPartial((text) => {
         setSession((s) => applyPartial(s, text));
       });
       provider.onFinal((utterance) => {
+        const cleaned = utterance.trim();
+        if (!cleaned) return;
+        utterancePartsRef.current.push(cleaned);
         speechMarkRef.current = nowMs();
-        setSession((s) => applyFinalUtterance(s, utterance));
-        setDraft(utterance);
-        scheduleSubmit(utterance);
+        setSession((s) => applyFinalUtterance(s, cleaned));
+        setDraft(cleaned);
+        if (settingsRef.current.autoSubmitOnSilence) {
+          scheduleSubmit(cleaned);
+        }
       });
       provider.onError((error) => {
         setSession((s) => ({ ...s, status: "error", error: error.message }));
         setListening(false);
+        setFinalizing(false);
         setMicLevel(0);
         setSysLevel(0);
         void speechRef.current?.dispose();
@@ -389,6 +504,7 @@ export default function App() {
       }
 
       await provider.start();
+      setSession((s) => applyBeginListen(s));
       setListening(true);
       setSttStatus({
         kind: provider.id.includes("http") || provider.id.includes("multi") ? "local-http" : "web-speech",
@@ -403,10 +519,14 @@ export default function App() {
         error: err instanceof Error ? err.message : String(err),
       }));
       setListening(false);
+      setFinalizing(false);
     }
   }, [
+    finalizing,
+    runPipeline,
     scheduleSubmit,
     settings.audioInputMode,
+    settings.autoSubmitOnSilence,
     settings.localSttUrl,
     settings.playbackDeviceId,
     settings.sttProvider,
@@ -440,7 +560,11 @@ export default function App() {
             break;
           case "open-settings":
             setShowSettings(true);
-            patchSettings({ displayMode: "expanded" });
+            setSettings((s) => {
+              const next = { ...s, displayMode: "expanded" as const };
+              void applyWindowLayout(next).catch(() => {});
+              return next;
+            });
             break;
           case "scroll-up":
             scrollAnswer("up");
@@ -449,10 +573,18 @@ export default function App() {
             scrollAnswer("down");
             break;
           case "click-through-on":
-            setSettings((s) => ({ ...s, clickThrough: true }));
+            setSettings((s) => {
+              const next = { ...s, clickThrough: true };
+              void applyWindowLayout(next).catch(() => {});
+              return next;
+            });
             break;
           case "click-through-off":
-            setSettings((s) => ({ ...s, clickThrough: false }));
+            setSettings((s) => {
+              const next = { ...s, clickThrough: false };
+              void applyWindowLayout(next).catch(() => {});
+              return next;
+            });
             break;
           default:
             break;
@@ -475,8 +607,10 @@ export default function App() {
   }, [settings]);
 
   const onManualSubmit = () => {
-    const q = draft.trim() || session.finalizedUtterance.trim();
+    const q = resolveManualQuestion(draft, session.finalizedUtterance, session.livePartial);
     if (!q) return;
+    // Manual Ask may re-submit same question intentionally
+    submitLockRef.current = false;
     void runPipeline(q);
   };
 
@@ -518,7 +652,11 @@ export default function App() {
   };
 
   const answerText = answerDisplayText(session, listening);
-  const busy = session.status === "searching" || session.status === "streaming";
+  const busy =
+    session.status === "searching" ||
+    session.status === "streaming" ||
+    session.status === "finalizing" ||
+    finalizing;
 
   return (
     <div className={`overlay${compact ? " compact" : " expanded"}`} style={cssVars}>
@@ -536,8 +674,12 @@ export default function App() {
           <div className="status-line">
             <span
               className={`status-dot${listening ? " live" : ""}${busy ? " busy" : ""}${session.status === "error" ? " err" : ""}`}
+              title={listening ? "Recording" : finalizing ? "Finalizing" : statusLabel}
             />
-            <span className="status-text">{statusLabel}</span>
+            <span className="status-text">
+              {listening ? "● REC · " : ""}
+              {statusLabel}
+            </span>
           </div>
         </div>
         <div className="header-actions">
@@ -552,7 +694,11 @@ export default function App() {
               const opening = !showSettings;
               setShowSettings(opening);
               if (opening) {
-                patchSettings({ displayMode: "expanded" });
+                setSettings((s) => {
+                  const next = { ...s, displayMode: "expanded" as const };
+                  void applyWindowLayout(next).catch(() => {});
+                  return next;
+                });
                 void listAudioDevices().then(setAudioDevices).catch(() => undefined);
               }
             }}
@@ -699,11 +845,14 @@ export default function App() {
                 Display
                 <select
                   value={settings.displayMode}
-                  onChange={(e) =>
-                    patchSettings({
-                      displayMode: e.target.value as OverlaySettings["displayMode"],
-                    })
-                  }
+                  onChange={(e) => {
+                    const displayMode = e.target.value as OverlaySettings["displayMode"];
+                    setSettings((s) => {
+                      const next = { ...s, displayMode };
+                      void applyWindowLayout(next).catch(() => {});
+                      return next;
+                    });
+                  }}
                 >
                   <option value="compact">compact</option>
                   <option value="expanded">expanded</option>
@@ -741,6 +890,12 @@ export default function App() {
                 />
                 Click-through
               </label>
+              <div className="settings-row">
+                <button type="button" className="primary" onClick={applySettings}>
+                  Apply settings
+                </button>
+              </div>
+              <p className="hint">Size, position, always-on-top, taskbar, frameless, click-through apply on click.</p>
 
               <p className="label">Question draft</p>
               <textarea
@@ -879,6 +1034,21 @@ export default function App() {
               <label className="settings-row">
                 <input
                   type="checkbox"
+                  checked={settings.autoSubmitOnSilence}
+                  disabled={listening || finalizing}
+                  onChange={(e) =>
+                    patchSettings({ autoSubmitOnSilence: e.target.checked })
+                  }
+                />
+                Automatic submission on silence
+              </label>
+              <p className="hint">
+                ON: silence finalizes utterance and auto-asks; mic keeps running. OFF: speak until
+                Stop mic — then finalize + ask (no Ask click needed).
+              </p>
+              <label className="settings-row">
+                <input
+                  type="checkbox"
                   checked={settings.sendPersonalContextToLlm}
                   onChange={(e) =>
                     patchSettings({ sendPersonalContextToLlm: e.target.checked })
@@ -967,8 +1137,13 @@ export default function App() {
       </div>
 
       <footer className="overlay-footer">
-        <button type="button" className="primary" onClick={() => void toggleListen()}>
-          {listening ? "Stop mic" : "Start mic"}
+        <button
+          type="button"
+          className="primary"
+          disabled={finalizing}
+          onClick={() => void toggleListen()}
+        >
+          {finalizing ? "Finalizing…" : listening ? "Stop mic" : "Start mic"}
         </button>
         <button type="button" onClick={clearSession}>
           Clear

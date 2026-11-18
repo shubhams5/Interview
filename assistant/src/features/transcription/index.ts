@@ -18,6 +18,7 @@ export interface CreateProviderOptions {
   localSttUrl?: string;
   audioInputMode?: AudioInputMode;
   playbackDeviceId?: string;
+  autoCommitOnSilence?: boolean;
 }
 
 export async function resolveTranscriptionStatus(
@@ -75,11 +76,14 @@ export async function createTranscriptionProvider(
   const useLocalHttp =
     kind === "local-http" || (kind === "auto" && (await LocalHttpSttProvider.probe(url)));
 
+  const autoCommit = opts.autoCommitOnSilence ?? true;
+
   if (useLocalHttp && isTauriRuntime()) {
     return new MultiSourceSttProvider({
       baseUrl: url,
       mode,
       playbackDeviceId: opts.playbackDeviceId,
+      autoCommitOnSilence: autoCommit,
     });
   }
 
@@ -89,19 +93,23 @@ export async function createTranscriptionProvider(
         "System audio requires the desktop Tauri app on Windows. Use microphone mode in browser."
       );
     }
-    return new LocalHttpSttProvider({ baseUrl: url });
+    return new LocalHttpSttProvider({ baseUrl: url, autoCommitOnSilence: autoCommit });
   }
 
   if (kind === "web-speech") {
     if (!speechSupported()) {
       throw new Error("Web Speech API unsupported — use Chrome/Edge or local-http STT.");
     }
-    return new WebSpeechProvider();
+    const p = new WebSpeechProvider();
+    p.setAutoCommitOnSilence(autoCommit);
+    return p;
   }
 
   // auto fallback
   if (speechSupported() && !isTauriRuntime()) {
-    return new WebSpeechProvider();
+    const p = new WebSpeechProvider();
+    p.setAutoCommitOnSilence(autoCommit);
+    return p;
   }
   if (isTauriRuntime()) {
     throw new Error(

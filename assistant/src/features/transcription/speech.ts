@@ -31,9 +31,16 @@ export class WebSpeechProvider implements TranscriptionProvider {
   private mediaStream: MediaStream | null = null;
   private wantListen = false;
   private finals = "";
+  private lastInterim = "";
+  private uttered: string[] = [];
+  private autoCommitOnSilence = true;
   private partialCbs = new Set<(text: string) => void>();
   private finalCbs = new Set<(text: string) => void>();
   private errorCbs = new Set<(error: Error) => void>();
+
+  setAutoCommitOnSilence(enabled: boolean): void {
+    this.autoCommitOnSilence = enabled;
+  }
 
   onPartial(cb: (text: string) => void): Unsubscribe {
     this.partialCbs.add(cb);
@@ -57,6 +64,8 @@ export class WebSpeechProvider implements TranscriptionProvider {
     await this.stop();
     this.wantListen = true;
     this.finals = "";
+    this.lastInterim = "";
+    this.uttered = [];
 
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("getUserMedia missing — use Chrome/Edge or allow secure context.");
@@ -76,12 +85,23 @@ export class WebSpeechProvider implements TranscriptionProvider {
   }
 
   async stop(): Promise<void> {
+    await this.finalizeStop();
+  }
+
+  async finalizeStop(): Promise<string> {
     this.wantListen = false;
     this.teardownRecognition();
     if (this.mediaStream) {
       this.mediaStream.getTracks().forEach((t) => t.stop());
       this.mediaStream = null;
     }
+    const interim = this.lastInterim.trim();
+    if (interim) {
+      this.uttered.push(interim);
+      this.finalCbs.forEach((cb) => cb(interim));
+      this.lastInterim = "";
+    }
+    return this.uttered.join(" ").trim() || this.finals.trim();
   }
 
   async dispose(): Promise<void> {
@@ -108,11 +128,17 @@ export class WebSpeechProvider implements TranscriptionProvider {
         if (result.isFinal) chunk += text;
         else interim += text;
       }
+      this.lastInterim = interim.trim();
       if (chunk) {
         const utterance = chunk.trim();
         this.finals = `${this.finals} ${utterance}`.trim();
-        // Emit THIS utterance only — not full session (prevents question replacement)
-        this.finalCbs.forEach((cb) => cb(utterance));
+        this.uttered.push(utterance);
+        this.lastInterim = "";
+        // Continuous: emit finals for silence/segment commits. Stop-only: still
+        // record; App gates auto-submit via autoSubmitOnSilence.
+        if (this.autoCommitOnSilence) {
+          this.finalCbs.forEach((cb) => cb(utterance));
+        }
       }
       const display = [this.finals, interim.trim()].filter(Boolean).join(" ").trim();
       if (display) this.partialCbs.forEach((cb) => cb(display));

@@ -49,6 +49,11 @@ export interface OverlaySettings {
   displayMode: DisplayMode;
   /** Pause after final transcript before auto-submit */
   pauseMs: number;
+  /**
+   * When true: silence commits utterance and auto-submits while mic stays on.
+   * When false: keep listening until Stop mic, then finalize + submit once.
+   */
+  autoSubmitOnSilence: boolean;
   fastPathThreshold: number;
   hybridCacheThreshold: number;
   embeddingProvider: EmbeddingProviderId;

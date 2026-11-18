@@ -18,6 +18,8 @@ export interface MultiSourceOptions {
    * mic-only → mic; system-only → system; both → system (interviewer on call).
    */
   submitSource?: AudioSourceId;
+  /** When false, silence does not emit finals — only finalizeStop. */
+  autoCommitOnSilence?: boolean;
 }
 
 /**
@@ -48,9 +50,17 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
 
   private micLevel = 0;
   private sysLevel = 0;
+  private autoCommitOnSilence: boolean;
 
   constructor(opts: MultiSourceOptions) {
     this.opts = opts;
+    this.autoCommitOnSilence = opts.autoCommitOnSilence ?? true;
+  }
+
+  setAutoCommitOnSilence(enabled: boolean): void {
+    this.autoCommitOnSilence = enabled;
+    this.micSession?.setAutoCommitOnSilence(enabled);
+    this.sysSession?.setAutoCommitOnSilence(enabled);
   }
 
   get micRms(): number {
@@ -129,14 +139,20 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
     const mode = this.opts.mode;
 
     if (mode === "microphone" || mode === "both") {
-      this.micSession = new PcmHttpSession("mic", { baseUrl: url });
+      this.micSession = new PcmHttpSession("mic", {
+        baseUrl: url,
+        autoCommitOnSilence: this.autoCommitOnSilence,
+      });
       this.wireSession(this.micSession);
       await this.micSession.start();
       await this.startMicCapture();
     }
 
     if (mode === "system" || mode === "both") {
-      this.sysSession = new PcmHttpSession("system", { baseUrl: url });
+      this.sysSession = new PcmHttpSession("system", {
+        baseUrl: url,
+        autoCommitOnSilence: this.autoCommitOnSilence,
+      });
       this.wireSession(this.sysSession);
       await this.sysSession.start();
       await startSystemCapture(this.opts.playbackDeviceId || null);
@@ -149,6 +165,10 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
   }
 
   async stop(): Promise<void> {
+    await this.finalizeStop();
+  }
+
+  async finalizeStop(): Promise<string> {
     this.want = false;
     this.teardownMic();
     if (this.unlistenSys) {
@@ -156,12 +176,15 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
       this.unlistenSys = null;
     }
     await stopSystemCapture().catch(() => undefined);
-    await this.micSession?.stop();
-    await this.sysSession?.stop();
+    const submit = this.submitSource();
+    const micText = this.micSession ? await this.micSession.finalizeStop() : "";
+    const sysText = this.sysSession ? await this.sysSession.finalizeStop() : "";
     this.micSession = null;
     this.sysSession = null;
     this.micLevel = 0;
     this.sysLevel = 0;
+    if (submit === "system") return sysText.trim() || micText.trim();
+    return micText.trim() || sysText.trim();
   }
 
   async dispose(): Promise<void> {
