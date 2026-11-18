@@ -163,8 +163,43 @@ pub fn run() {
             apply_initial_opacity(app.handle());
             #[cfg(desktop)]
             {
-                app.handle()
-                    .plugin(tauri_plugin_global_shortcut::Builder::new().build())?;
+                use tauri_plugin_global_shortcut::{
+                    Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
+                };
+
+                let toggle_vis =
+                    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyA);
+                let toggle_click =
+                    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
+
+                app.handle().plugin(
+                    tauri_plugin_global_shortcut::Builder::new()
+                        .with_handler(move |app, shortcut, event| {
+                            if event.state != ShortcutState::Pressed {
+                                return;
+                            }
+                            let Some(window) = app.get_webview_window("main") else {
+                                return;
+                            };
+                            let vis = Shortcut::new(
+                                Some(Modifiers::CONTROL | Modifiers::SHIFT),
+                                Code::KeyA,
+                            );
+                            let click = Shortcut::new(
+                                Some(Modifiers::CONTROL | Modifiers::SHIFT),
+                                Code::Space,
+                            );
+                            if shortcut == &vis {
+                                let _ = toggle_overlay_visible(window);
+                            } else if shortcut == &click {
+                                let _ = toggle_click_through(window);
+                            }
+                        })
+                        .build(),
+                )?;
+
+                app.global_shortcut().register(toggle_vis)?;
+                app.global_shortcut().register(toggle_click)?;
             }
             Ok(())
         })

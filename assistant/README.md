@@ -106,13 +106,15 @@ npm run lint
 | OpenRouter 401 | Re-save key in Settings |
 | Click-through stuck | Ctrl+Shift+Space |
 | `Couldn't recognize … Tauri project` | `cd assistant` first |
+| Vite: cannot resolve `@tauri-apps/plugin-global-shortcut` | Fixed — shortcuts are Rust-only now. Pull latest; restart `tauri:dev`. |
+| `EBUSY … watch target\debug\…` | Harmless Windows file-lock noise during cargo build; ignore if build finishes. |
 
 ## Known limitations
 
 - Desktop STT requires the Python server + model download (not bundled)
 - PDF import not decoded (use `.txt`/`.md` or paste)
 - Embedding provider is local hashing, not a neural model (paraphrase help is limited)
-- Global shortcuts need desktop build with `tauri-plugin-global-shortcut`
+- Global shortcuts registered in Rust (`Ctrl+Shift+A` / `Ctrl+Shift+Space`); no JS shortcut package required
 - No TTS; text answers only
 - No undetectable / screen-share exclusion
 
