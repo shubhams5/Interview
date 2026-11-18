@@ -113,6 +113,14 @@ export function markIndexUpdated(): void {
   lastIndexUpdate = new Date().toISOString();
 }
 
+/** Invalidate retrieval indexes after KB mutation (import/edit/delete). */
+export function invalidateRetrievalIndexes(): void {
+  markIndexUpdated();
+  void import("../rag/pipeline")
+    .then((m) => m.resetEmbeddingIndex())
+    .catch(() => undefined);
+}
+
 export function getImportHistory(): ImportActivity[] {
   return [...importHistory];
 }
@@ -191,7 +199,7 @@ export function setRecordStatus(id: string, status: KbRecord["status"]): void {
   if (!r) return;
   r.status = status;
   itemsCache = null;
-  markIndexUpdated();
+  invalidateRetrievalIndexes();
 }
 
 export function updateRecord(
@@ -208,7 +216,7 @@ export function updateRecord(
   if (patch.aliases != null) r.aliases = patch.aliases;
   r.updatedAt = new Date().toISOString();
   itemsCache = null;
-  markIndexUpdated();
+  invalidateRetrievalIndexes();
   return true;
 }
 
@@ -217,7 +225,7 @@ export function deleteRecord(id: string): boolean {
   if (i < 0) return false;
   records.splice(i, 1);
   itemsCache = null;
-  markIndexUpdated();
+  invalidateRetrievalIndexes();
   return true;
 }
 
@@ -265,7 +273,7 @@ export function mergeImported(incoming: KbRecord[], replaceDuplicates = false): 
   itemsCache = null;
   report.ok = report.errors.length === 0 || report.added + report.updated > 0;
   if (report.added + report.updated > 0) {
-    markIndexUpdated();
+    invalidateRetrievalIndexes();
     importHistory.unshift({
       at: new Date().toISOString(),
       label: `Import +${report.added} / upd ${report.updated}`,

@@ -28,6 +28,8 @@ import {
 } from "./ingest";
 import type { ImportReport } from "./types";
 import {
+  getIndexStats,
+  rebuildIndexes,
   resetEmbeddingIndex,
   retrievePipeline,
   type RetrievalResult,
@@ -930,6 +932,12 @@ function ImportSection({ onImported }: { onImported: () => void }) {
   );
 }
 
+function routeLabel(r: RetrievalResult): string {
+  if (r.answerRoute === "direct-kb") return "Direct KB (no LLM)";
+  if (r.answerRoute === "llm-context") return "LLM + KB context";
+  return "LLM fallback (no weak KB citations)";
+}
+
 function RagSection({
   tick,
   onRebuilt,
@@ -940,7 +948,11 @@ function RagSection({
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<RetrievalResult | null>(null);
   const [msg, setMsg] = useState("");
-  const stats = useMemo(() => kbStats(), [tick]);
+  const items = useMemo(() => getKbItems(), [tick]);
+  const indexStats = useMemo(
+    () => getIndexStats(items, "ngram-hash"),
+    [tick, items]
+  );
 
   const runTest = () => {
     const q = query.trim();
@@ -952,43 +964,47 @@ function RagSection({
   };
 
   const rebuild = () => {
-    resetEmbeddingIndex();
-    // Force rebuild by touching pipeline once
-    retrievePipeline(getKbItems(), "__index_warmup__", {
-      embeddingProvider: "ngram-hash",
-    });
+    const st = rebuildIndexes(getKbItems(), "ngram-hash");
     markIndexUpdated();
-    setMsg("Keyword + BM25 + ngram-hash indexes rebuilt.");
+    setMsg(
+      `Rebuilt keyword=${st.keywordDocs} BM25=${st.bm25Docs} ngram=${st.ngramDocs} (${st.ngramVersion})`
+    );
     onRebuilt();
   };
 
   return (
     <div className="kb-section">
       <p className="hint">
-        Only implemented retrieval shown. External vector DBs / paid embedding
-        APIs: planned, not wired.
+        Implemented: exact, alias, keyword, BM25, character n-gram hash, RRF.
+        Neural embeddings / external vector DBs: not implemented.
       </p>
 
       <div className="kb-stat-grid">
-        <StatCard label="Keyword index" value="Ready" sub="fastPath tokenize" />
-        <StatCard label="BM25 index" value="Ready" sub="in-memory" />
+        <StatCard label="KB records" value={indexStats.kbTotal} />
+        <StatCard label="Active records" value={indexStats.kbActive} />
+        <StatCard label="Keyword docs" value={indexStats.keywordDocs} />
+        <StatCard label="BM25 docs" value={indexStats.bm25Docs} />
         <StatCard
-          label="Embedding model"
-          value="ngram-hash"
-          sub="local hash vectors — not a neural model"
+          label="N-gram docs"
+          value={indexStats.ngramDocs}
+          sub={indexStats.ngramVersion}
         />
         <StatCard
-          label="Vector index"
-          value="Local ngram"
-          sub="External/ANN: unavailable"
+          label="N-gram channel"
+          value="lexical hash"
+          sub="Not a neural embedding model"
         />
-        <StatCard label="Indexed docs" value={stats.active} />
         <StatCard
-          label="Last index update"
+          label="Neural embeddings"
+          value="Unavailable"
+          sub="Planned — not wired"
+        />
+        <StatCard
+          label="Last rebuild"
           value={
-            stats.lastIndexUpdate
-              ? new Date(stats.lastIndexUpdate).toLocaleString()
-              : "Session start / bundled"
+            indexStats.lastRebuild
+              ? new Date(indexStats.lastRebuild).toLocaleString()
+              : "Not yet"
           }
         />
       </div>
@@ -1010,8 +1026,9 @@ function RagSection({
                 return;
               resetKbFromV2();
               resetEmbeddingIndex();
+              rebuildIndexes(getKbItems(), "ngram-hash");
               markIndexUpdated();
-              setMsg("Reset to bundled KB.");
+              setMsg("Reset to bundled KB + indexes rebuilt.");
               onRebuilt();
             }}
           >
@@ -1023,6 +1040,9 @@ function RagSection({
 
       <div className="settings-section">
         <p className="label">Retrieval test</p>
+        <p className="hint">
+          Same pipeline + answer route as production Ask / mic submit.
+        </p>
         <label className="settings-row">
           Query
           <input
@@ -1042,37 +1062,61 @@ function RagSection({
         {result && (
           <>
             <p className="hint">
-              mode {result.mode} · confidence {result.confidence.toFixed(3)} (
-              {result.confidenceBand}) · {Math.round(result.retrievalMs)}ms
+              Original: {result.normalizedQuery?.original || query}
             </p>
             <p className="hint">
-              Path:{" "}
-              {result.cached
-                ? "Direct KB response (high / cache hit — no LLM)"
-                : result.confidenceBand === "medium"
-                  ? "LLM + KB context"
-                  : result.confidenceBand === "low" ||
-                      result.confidenceBand === "none"
-                    ? "LLM fallback (weak / no KB citations)"
-                    : "LLM + context"}
+              Normalized: {result.normalizedQuery?.canonical || "—"}
             </p>
+            <p className="hint">
+              Mode {result.mode} · confidence {result.confidence.toFixed(3)} (
+              {result.confidenceBand}) · top score{" "}
+              {result.hits[0]?.score.toFixed(3) ?? "—"} ·{" "}
+              {Math.round(result.retrievalMs)}ms
+            </p>
+            <p className="hint">
+              Answer route: {routeLabel(result)}
+              {result.answerRoute === "direct-kb" ? " · LLM not required" : " · LLM required"}
+            </p>
+            {result.likelyUnrelated && (
+              <p className="error">
+                Warning: top result likely unrelated — prefer LLM fallback.
+              </p>
+            )}
+            {result.log?.warnings?.map((w) => (
+              <p key={w} className="hint">
+                {w}
+              </p>
+            ))}
             {result.hits.length === 0 ? (
               <p className="hint">No hits.</p>
             ) : (
               <table className="kb-table">
                 <thead>
                   <tr>
-                    <th>Score</th>
+                    <th>Final</th>
+                    <th>Match</th>
+                    <th>kw/bm25/ng</th>
                     <th>Topic</th>
                     <th>Question</th>
+                    <th>Use</th>
                   </tr>
                 </thead>
                 <tbody>
                   {result.hits.map((h) => (
                     <tr key={h.id}>
                       <td>{h.score.toFixed(3)}</td>
+                      <td>{(h.matchTypes || []).join("+") || "—"}</td>
+                      <td>
+                        {(h.scores?.keyword ?? 0).toFixed(1)}/
+                        {(h.scores?.bm25 ?? 0).toFixed(2)}/
+                        {(h.scores?.ngram ?? 0).toFixed(2)}
+                      </td>
                       <td>{h.topic}</td>
-                      <td>{h.question.slice(0, 100)}</td>
+                      <td>
+                        {h.question.slice(0, 80)}
+                        {h.likelyUnrelated ? " ⚠" : ""}
+                      </td>
+                      <td>{h.contributedToAnswer ? "yes" : "no"}</td>
                     </tr>
                   ))}
                 </tbody>

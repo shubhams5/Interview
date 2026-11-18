@@ -1,15 +1,16 @@
 import type { KbRecord } from "./types";
+import {
+  fingerprintQuestion as ragFingerprint,
+  normalizeQuestion as ragNormalize,
+} from "../rag/queryNormalize";
 
+/** Shared with retrieval — deterministic, no LLM. */
 export function normalizeQuestion(q: string): string {
-  return q
-    .toLowerCase()
-    .replace(/[?.!,;:]+$/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return ragNormalize(q);
 }
 
 export function fingerprintQuestion(q: string): string {
-  return normalizeQuestion(q).replace(/[^a-z0-9+#.\s-]/g, "");
+  return ragFingerprint(q);
 }
 
 export function validateRecord(raw: unknown): { ok: true; record: KbRecord } | { ok: false; error: string } {

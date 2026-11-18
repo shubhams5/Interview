@@ -26,10 +26,28 @@ export interface KbItem {
   code?: string;
 }
 
+export type RetrievalMatchType =
+  | "exact"
+  | "alias"
+  | "keyword"
+  | "bm25"
+  | "ngram"
+  | "hybrid";
+
+export interface HitScoreBreakdown {
+  keyword?: number;
+  bm25?: number;
+  ngram?: number;
+  rrf?: number;
+  exact?: number;
+  alias?: number;
+}
+
 export interface RetrievedHit {
   id: string;
   question: string;
   answer: string;
+  /** Final ranking / calibrated confidence contribution (0–1 for hybrid path; legacy raw for exact). */
   score: number;
   topic: string;
   category: string;
@@ -38,6 +56,10 @@ export interface RetrievedHit {
   sourceLicense?: string;
   code?: string;
   followUps?: Array<{ question: string; answer: string }>;
+  matchTypes?: RetrievalMatchType[];
+  scores?: HitScoreBreakdown;
+  contributedToAnswer?: boolean;
+  likelyUnrelated?: boolean;
 }
 
 export interface OverlaySettings {

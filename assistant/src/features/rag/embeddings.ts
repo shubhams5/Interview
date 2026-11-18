@@ -1,26 +1,35 @@
-import type { KbItem } from "../../types";
-import { tokenize } from "./fastPath";
+/**
+ * Lexical character n-gram hash vectors — NOT neural semantic embeddings.
+ * Useful as a weak paraphrase / typo channel only.
+ */
 
-const CACHE_KEY = "interview-assistant:embed-cache-v1";
+import type { KbItem } from "../../types";
+import { canonicalizeEmbedText, tokenize } from "./queryNormalize";
+
+const CACHE_KEY = "interview-assistant:embed-cache-v2";
 const DIM = 256;
+export const NGRAM_INDEX_VERSION = "ngram-hash-v2";
 
 export type EmbeddingProviderId = "ngram-hash" | "none";
 
 export interface EmbeddingProvider {
   readonly id: EmbeddingProviderId;
   readonly label: string;
+  readonly version: string;
   embed(text: string): Float32Array;
 }
 
-/** Offline hashing n-gram embeddings — no model download. Helps paraphrase overlap weakly. */
+/** Offline hashing n-gram — lexical similarity only, not semantic understanding. */
 export class NgramHashEmbeddingProvider implements EmbeddingProvider {
   readonly id = "ngram-hash" as const;
-  readonly label = "Local n-gram hash (no download)";
+  readonly label = "Character n-gram hash (lexical, not neural)";
+  readonly version = NGRAM_INDEX_VERSION;
 
   embed(text: string): Float32Array {
     const vec = new Float32Array(DIM);
-    const tokens = tokenize(text);
-    const padded = tokens.length ? tokens : text.toLowerCase().split(/\s+/).filter(Boolean);
+    const prepared = canonicalizeEmbedText(text);
+    const tokens = tokenize(prepared);
+    const padded = tokens.length ? tokens : prepared.split(/\s+/).filter(Boolean);
     for (const tok of padded) {
       addHash(vec, tok, 1);
       if (tok.length >= 3) {
@@ -29,7 +38,6 @@ export class NgramHashEmbeddingProvider implements EmbeddingProvider {
         }
       }
     }
-    // bigrams
     for (let i = 0; i < padded.length - 1; i += 1) {
       addHash(vec, `${padded[i]}_${padded[i + 1]}`, 1.2);
     }
@@ -65,8 +73,8 @@ export function cosine(a: Float32Array, b: Float32Array): number {
 
 interface CacheFile {
   provider: string;
+  version: string;
   dim: number;
-  /** id -> number[] */
   vectors: Record<string, number[]>;
 }
 
@@ -74,6 +82,8 @@ export class EmbeddingIndex {
   private provider: EmbeddingProvider;
   private vectors = new Map<string, Float32Array>();
   private dirty = false;
+  private builtAt: string | null = null;
+  private kbFingerprint = "";
 
   constructor(provider: EmbeddingProvider) {
     this.provider = provider;
@@ -84,22 +94,60 @@ export class EmbeddingIndex {
     return this.provider.id;
   }
 
-  ensureKb(kb: KbItem[]): void {
-    let added = 0;
+  get version(): string {
+    return this.provider.version;
+  }
+
+  get size(): number {
+    return this.vectors.size;
+  }
+
+  get lastBuiltAt(): string | null {
+    return this.builtAt;
+  }
+
+  /**
+   * Atomic rebuild when KB membership or provider version changes.
+   * Never leaves a half-built index as the live map.
+   */
+  ensureKb(kb: KbItem[], force = false): void {
+    const fp = `${this.provider.version}:${kb.length}:${kb[0]?.id || ""}:${kb[kb.length - 1]?.id || ""}`;
+    const ids = new Set(kb.map((i) => i.id));
+    const stale =
+      force ||
+      this.kbFingerprint !== fp ||
+      this.vectors.size !== kb.length ||
+      [...this.vectors.keys()].some((id) => !ids.has(id));
+
+    if (!stale) {
+      // Fill any missing (shouldn't happen if fp matches)
+      let missing = 0;
+      for (const item of kb) {
+        if (this.vectors.has(item.id)) continue;
+        missing += 1;
+      }
+      if (!missing) return;
+    }
+
+    const next = new Map<string, Float32Array>();
     for (const item of kb) {
-      if (this.vectors.has(item.id)) continue;
+      const cached = !stale ? this.vectors.get(item.id) : undefined;
+      if (cached) {
+        next.set(item.id, cached);
+        continue;
+      }
       const text = `${item.question} ${(item.tags || []).join(" ")} ${item.topic} ${item.category}`;
-      this.vectors.set(item.id, this.provider.embed(text));
-      added += 1;
+      next.set(item.id, this.provider.embed(text));
     }
-    if (added) {
-      this.dirty = true;
-      this.persist();
-    }
+    this.vectors = next;
+    this.kbFingerprint = fp;
+    this.builtAt = new Date().toISOString();
+    this.dirty = true;
+    this.persist();
   }
 
   query(text: string, limit: number): Array<{ id: string; score: number }> {
-    const q = this.provider.embed(text);
+    const q = this.provider.embed(canonicalizeEmbedText(text));
     const scored: Array<{ id: string; score: number }> = [];
     for (const [id, vec] of this.vectors) {
       scored.push({ id, score: cosine(q, vec) });
@@ -108,12 +156,29 @@ export class EmbeddingIndex {
     return scored.slice(0, limit);
   }
 
+  clear(): void {
+    this.vectors = new Map();
+    this.kbFingerprint = "";
+    this.builtAt = null;
+    try {
+      localStorage.removeItem(CACHE_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+
   private loadCache(): void {
     try {
       const raw = localStorage.getItem(CACHE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw) as CacheFile;
-      if (parsed.provider !== this.provider.id || parsed.dim !== DIM) return;
+      if (
+        parsed.provider !== this.provider.id ||
+        parsed.version !== this.provider.version ||
+        parsed.dim !== DIM
+      ) {
+        return;
+      }
       for (const [id, arr] of Object.entries(parsed.vectors || {})) {
         this.vectors.set(id, Float32Array.from(arr));
       }
@@ -129,7 +194,12 @@ export class EmbeddingIndex {
       for (const [id, vec] of this.vectors) {
         vectors[id] = Array.from(vec);
       }
-      const payload: CacheFile = { provider: this.provider.id, dim: DIM, vectors };
+      const payload: CacheFile = {
+        provider: this.provider.id,
+        version: this.provider.version,
+        dim: DIM,
+        vectors,
+      };
       localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
       this.dirty = false;
     } catch {

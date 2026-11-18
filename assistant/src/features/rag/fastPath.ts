@@ -1,59 +1,48 @@
 import type { KbItem, RetrievedHit } from "../../types";
+import { morphVariants, normalizeQuery } from "./queryNormalize";
 
-const STOP = new Set([
-  "a",
-  "an",
-  "the",
-  "is",
-  "are",
-  "what",
-  "why",
-  "how",
-  "do",
-  "does",
-  "in",
-  "of",
-  "to",
-  "for",
-  "and",
-  "or",
-  "with",
-  "your",
-  "you",
-  "me",
-  "i",
-]);
-
-export function tokenize(text: string): string[] {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9+#.\s-]/g, " ")
-    .split(/\s+/)
-    .filter((t) => t.length > 1 && !STOP.has(t));
-}
+export { tokenize } from "./queryNormalize";
 
 export function scoreMatch(query: string, item: KbItem): number {
-  const qTokens = tokenize(query);
+  const nq = normalizeQuery(query);
+  const qTokens = nq.tokens;
   if (!qTokens.length) return 0;
 
   const question = item.question.toLowerCase();
-  const answer = item.answer.toLowerCase();
-  const hay = `${question} ${answer} ${item.topic} ${item.category} ${(item.tags || []).join(" ")}`.toLowerCase();
+  const qNorm = nq.normalized;
+  const qCanon = nq.canonical;
+  const topic = `${item.topic} ${item.category} ${(item.tags || []).join(" ")}`.toLowerCase();
+  // Prefer question/topic over answer body (answer bleed caused false hits)
+  const answer = item.answer.toLowerCase().slice(0, 800);
 
   let score = 0;
-  let hits = 0;
+  let questionHits = 0;
   for (const token of qTokens) {
-    if (question.includes(token)) {
-      score += 4;
-      hits += 1;
-    } else if (hay.includes(token)) {
-      score += 1;
-      hits += 1;
+    const variants = morphVariants(token);
+    let hitQ = false;
+    let hitTopic = false;
+    let hitA = false;
+    for (const v of variants) {
+      if (question.includes(v)) hitQ = true;
+      else if (topic.includes(v)) hitTopic = true;
+      else if (answer.includes(v)) hitA = true;
+    }
+    if (hitQ) {
+      score += 5;
+      questionHits += 1;
+    } else if (hitTopic) {
+      score += 2;
+    } else if (hitA) {
+      score += 0.5;
     }
   }
 
-  if (hits === qTokens.length) score += 3;
-  if (question.includes(query.trim().toLowerCase())) score += 10;
+  if (qTokens.length && questionHits === qTokens.length) score += 6;
+  if (qCanon && question.includes(qCanon)) score += 12;
+  if (qNorm && question.includes(qNorm)) score += 8;
+  // Whole content key equality after prefix strip
+  const itemCanon = normalizeQuery(item.question).canonical;
+  if (itemCanon && qCanon && itemCanon === qCanon) score += 20;
   return score;
 }
 

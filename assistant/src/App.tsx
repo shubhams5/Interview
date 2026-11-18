@@ -537,38 +537,34 @@ export default function App() {
         embeddingProvider: settings.embeddingProvider,
       });
       timings.retrievalMs = retrieved.retrievalMs || nowMs() - tRetrieve;
+      const route = retrieved.answerRoute;
       setSources(
-        retrieved.confidenceBand === "high" || retrieved.confidenceBand === "medium"
-          ? retrieved.hits
+        route === "direct-kb" || route === "llm-context"
+          ? retrieved.hits.filter((h) => h.contributedToAnswer !== false)
           : []
       );
 
-      // HIGH confidence cached: stored answer only — no LLM
-      if (retrieved.cached) {
+      // HIGH: verified KB answer only — no LLM
+      if (route === "direct-kb" && retrieved.cached) {
         const hit = retrieved.cached;
-        if (hit) {
-          timings.cachedAnswerMs = timings.retrievalMs;
-          setSession((prev) =>
-            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-              answer: hit.answer,
-              mode: "fast-path",
-              timingsLabel: formatTimings({
-                ...timings,
-                llmProvider: "kb",
-                llmModel: retrieved.mode,
-              }),
-            })
-          );
-          submitLockRef.current = false;
-          return;
-        }
+        timings.cachedAnswerMs = timings.retrievalMs;
+        setSession((prev) =>
+          applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+            answer: hit.answer,
+            mode: "fast-path",
+            timingsLabel: formatTimings({
+              ...timings,
+              llmProvider: "kb",
+              llmModel: `${retrieved.mode}/${retrieved.confidenceBand}`,
+            }),
+          })
+        );
+        submitLockRef.current = false;
+        return;
       }
 
-      // MEDIUM: pass hits as context; LOW/none: LLM may run with empty/weak context
-      const hits =
-        retrieved.confidenceBand === "low" || retrieved.confidenceBand === "none"
-          ? []
-          : retrieved.hits;
+      // MEDIUM: grounded LLM context; LOW/none: LLM fallback without weak citations
+      const hits = route === "llm-context" ? retrieved.hits.filter((h) => !h.likelyUnrelated) : [];
       const mode = settings.llmProviderMode;
       const needsOpenRouter =
         mode === "openrouter" ||

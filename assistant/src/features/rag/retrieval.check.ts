@@ -4,6 +4,7 @@
  */
 import type { KbItem } from "../../types";
 import { resetEmbeddingIndex, retrievePipeline } from "./pipeline";
+import { normalizeQuery } from "./queryNormalize";
 
 const sample: KbItem[] = [
   {
@@ -31,6 +32,14 @@ const sample: KbItem[] = [
     tags: ["js"],
   },
   {
+    id: "debounce",
+    topic: "JavaScript",
+    category: "Performance",
+    question: "What is debounce?",
+    answer: "Debounce delays invoking a function until after a wait period of quiet.",
+    tags: ["js", "debounce"],
+  },
+  {
     id: "promises",
     topic: "JavaScript",
     category: "Async",
@@ -46,6 +55,11 @@ function assert(cond: unknown, msg: string): void {
 
 resetEmbeddingIndex();
 
+assert(
+  normalizeQuery("What is closure?").canonical.includes("closure"),
+  "normalize strips prefix"
+);
+
 // 1) Exact
 {
   const r = retrievePipeline(sample, "Explain Event Loop.", {
@@ -56,6 +70,7 @@ resetEmbeddingIndex();
   assert(r.cached?.id === "event-loop", "exact caches");
   assert(r.mode === "exact", "mode exact");
   assert(r.confidenceBand === "high", "exact is high confidence");
+  assert(r.answerRoute === "direct-kb", "exact route direct");
 }
 
 // 2) Paraphrase
@@ -64,7 +79,7 @@ resetEmbeddingIndex();
     embeddingProvider: "ngram-hash",
     minKeywordScore: 2,
     hybridCacheThreshold: 0.5,
-    minSemanticScore: 0.2,
+    minNgramScore: 0.2,
   });
   assert(r.hits[0]?.id === "event-loop", `paraphrase top=${r.hits[0]?.id}`);
 }
@@ -74,7 +89,7 @@ resetEmbeddingIndex();
   const r = retrievePipeline(sample, "Why would I use useCallback in React?", {
     embeddingProvider: "ngram-hash",
     minKeywordScore: 2,
-    minSemanticScore: 0.2,
+    minNgramScore: 0.2,
   });
   assert(r.hits[0]?.id === "usecallback", `related top=${r.hits[0]?.id}`);
   assert(r.hits[0]?.id !== "event-loop", "not event-loop");
@@ -87,7 +102,6 @@ resetEmbeddingIndex();
     fastPathThreshold: 12,
     hybridCacheThreshold: 0.95,
   });
-  // May return hits but cached should be null or low confidence
   assert(r.cached == null || r.confidence < 0.95, "ambiguous avoids strong cache");
 }
 
@@ -96,17 +110,32 @@ resetEmbeddingIndex();
   const r = retrievePipeline(sample, "How does Kubernetes rolling update work with Istio?", {
     embeddingProvider: "ngram-hash",
     minKeywordScore: 3,
-    minSemanticScore: 0.55,
+    minNgramScore: 0.55,
   });
   assert(
     r.cached == null,
     `absent should not cache (got ${r.cached?.id} score=${r.cached?.score})`
   );
+  assert(r.answerRoute !== "direct-kb", "absent not direct-kb");
   const topId = r.hits[0]?.id;
   assert(
-    !topId || r.hits[0]!.score < 0.7,
-    `absent top score should be weak (got ${topId} ${r.hits[0]?.score})`
+    !topId || r.confidenceBand !== "high",
+    `absent must not be high confidence (got ${topId} ${r.confidence})`
   );
+}
+
+// 6) Closure / debounce paraphrases must rank correctly (regression)
+for (const [q, id] of [
+  ["closure", "closure"],
+  ["What is closure?", "closure"],
+  ["Explain closures.", "closure"],
+  ["debounce", "debounce"],
+  ["what is debounce", "debounce"],
+  ["What is debounce?", "debounce"],
+] as const) {
+  const r = retrievePipeline(sample, q, { embeddingProvider: "ngram-hash" });
+  assert(r.hits[0]?.id === id, `${q} → top=${r.hits[0]?.id} want ${id}`);
+  assert(r.mode !== "ngram" || (r.hits[0]?.scores?.keyword ?? 0) > 0, `${q} not ngram-only noise`);
 }
 
 console.log("retrieval.check: ok");
