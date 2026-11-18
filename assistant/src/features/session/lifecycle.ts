@@ -1,0 +1,162 @@
+/**
+ * Pure session/question lifecycle — keep transcript, question, answer separate.
+ * No React. Testable.
+ */
+
+export type ProcessStatus =
+  | "idle"
+  | "listening"
+  | "searching"
+  | "streaming"
+  | "complete"
+  | "error";
+
+export interface SessionState {
+  /** Live interim text (never overwrites submitted question) */
+  livePartial: string;
+  /** Growing session log of committed utterances */
+  sessionTranscript: string;
+  /** Last committed utterance (candidate for submit) */
+  finalizedUtterance: string;
+  /** Question currently tied to answer pipeline */
+  submittedQuestion: string;
+  previousQuestion: string;
+  answer: string;
+  status: ProcessStatus;
+  error?: string;
+  mode?: "fast-path" | "llm";
+  timingsLabel?: string;
+  /** Bumps on each new pipeline start */
+  requestId: number;
+  /** Bumps on Clear — reject stale async writes */
+  clearEpoch: number;
+}
+
+export function createSession(): SessionState {
+  return {
+    livePartial: "",
+    sessionTranscript: "",
+    finalizedUtterance: "",
+    submittedQuestion: "",
+    previousQuestion: "",
+    answer: "",
+    status: "idle",
+    requestId: 0,
+    clearEpoch: 0,
+  };
+}
+
+/** Partial never touches submittedQuestion / answer. */
+export function applyPartial(state: SessionState, text: string): SessionState {
+  return { ...state, livePartial: text };
+}
+
+/**
+ * Commit a finalized utterance into session transcript.
+ * Does not auto-submit — caller decides via shouldSubmitUtterance + beginSubmit.
+ */
+export function applyFinalUtterance(state: SessionState, utterance: string): SessionState {
+  const u = utterance.trim();
+  if (!u) return { ...state, livePartial: "" };
+  const sessionTranscript = state.sessionTranscript
+    ? `${state.sessionTranscript} ${u}`.trim()
+    : u;
+  return {
+    ...state,
+    livePartial: "",
+    finalizedUtterance: u,
+    sessionTranscript,
+  };
+}
+
+/** Heuristic: submit if looks like a question or is long enough and different from last submit. */
+export function shouldSubmitUtterance(
+  utterance: string,
+  lastSubmitted: string,
+  opts: { minChars?: number } = {}
+): boolean {
+  const u = utterance.trim();
+  const minChars = opts.minChars ?? 8;
+  if (u.length < minChars) return false;
+  if (normalize(u) === normalize(lastSubmitted)) return false;
+  // Prefer interrogatives / interview cues; still allow imperative explain prompts
+  if (/[?]/.test(u)) return true;
+  if (/^(what|why|how|when|where|who|which|explain|describe|tell|walk|compare|difference)\b/i.test(u)) {
+    return true;
+  }
+  // Multi-word statement after pause — allow (user can Clear if wrong)
+  return u.split(/\s+/).length >= 4;
+}
+
+export function beginSubmit(state: SessionState, question: string): SessionState {
+  const q = question.trim();
+  return {
+    ...state,
+    previousQuestion: state.submittedQuestion || state.previousQuestion,
+    submittedQuestion: q,
+    livePartial: state.livePartial, // keep live mic text
+    answer: "",
+    status: "searching",
+    error: undefined,
+    mode: undefined,
+    timingsLabel: undefined,
+    requestId: state.requestId + 1,
+  };
+}
+
+export function applyStreaming(
+  state: SessionState,
+  requestId: number,
+  clearEpoch: number,
+  answer: string,
+  extra?: Partial<SessionState>
+): SessionState {
+  if (requestId !== state.requestId || clearEpoch !== state.clearEpoch) return state;
+  return { ...state, status: "streaming", answer, mode: "llm", ...extra };
+}
+
+export function applyComplete(
+  state: SessionState,
+  requestId: number,
+  clearEpoch: number,
+  patch: Partial<SessionState>
+): SessionState {
+  if (requestId !== state.requestId || clearEpoch !== state.clearEpoch) return state;
+  return { ...state, status: "complete", ...patch };
+}
+
+export function applyError(
+  state: SessionState,
+  requestId: number,
+  clearEpoch: number,
+  patch: Partial<SessionState>
+): SessionState {
+  if (requestId !== state.requestId || clearEpoch !== state.clearEpoch) return state;
+  return { ...state, ...patch };
+}
+
+/**
+ * Clear UI content. Keeps listening flag to caller.
+ * Cancels conceptually via clearEpoch bump — caller must abort network.
+ */
+export function applyClear(state: SessionState): SessionState {
+  return {
+    ...createSession(),
+    clearEpoch: state.clearEpoch + 1,
+    requestId: state.requestId + 1,
+    status: "idle",
+  };
+}
+
+function normalize(s: string): string {
+  return s.toLowerCase().replace(/[?.!,;:]+$/g, "").replace(/\s+/g, " ").trim();
+}
+
+/** Display helper — never show Waiting if we still have an answer. */
+export function answerDisplayText(state: SessionState, listening: boolean): string {
+  if (state.status === "searching" && !state.answer) return "Searching knowledge base…";
+  if (state.answer) return state.answer;
+  if (state.status === "streaming") return "…";
+  if (listening) return "Listening…";
+  return "Waiting for a question…";
+}

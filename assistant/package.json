@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "check:fastpath": "npx --yes tsx src/features/rag/fastPath.check.ts",
     "check:retrieval": "npx --yes tsx src/features/rag/retrieval.check.ts",
-    "check:all": "npm run check:fastpath && npm run check:retrieval",
+    "check:lifecycle": "npx --yes tsx src/features/session/lifecycle.check.ts",
+    "check:all": "npm run check:fastpath && npm run check:retrieval && npm run check:lifecycle",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"

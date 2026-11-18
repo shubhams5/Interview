@@ -109,8 +109,10 @@ export class WebSpeechProvider implements TranscriptionProvider {
         else interim += text;
       }
       if (chunk) {
-        this.finals = `${this.finals} ${chunk}`.trim();
-        this.finalCbs.forEach((cb) => cb(this.finals));
+        const utterance = chunk.trim();
+        this.finals = `${this.finals} ${utterance}`.trim();
+        // Emit THIS utterance only — not full session (prevents question replacement)
+        this.finalCbs.forEach((cb) => cb(utterance));
       }
       const display = [this.finals, interim.trim()].filter(Boolean).join(" ").trim();
       if (display) this.partialCbs.forEach((cb) => cb(display));
