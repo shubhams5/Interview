@@ -1,0 +1,1051 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  extractTextFromFile,
+  personalContext,
+} from "../context/store";
+import type { ContextDocument } from "../context/types";
+import {
+  browseKb,
+  deleteRecord,
+  getImportHistory,
+  getKbItems,
+  kbStats,
+  listSources,
+  listTopics,
+  loadKbStore,
+  markIndexUpdated,
+  mergeImported,
+  resetKbFromV2,
+  setRecordStatus,
+  updateRecord,
+} from "./store";
+import type { KbRecord } from "./types";
+import {
+  fetchGithubFiles,
+  ingestLocalFile,
+  planGithubImport,
+  type GithubImportPlan,
+} from "./ingest";
+import {
+  resetEmbeddingIndex,
+  retrievePipeline,
+  type RetrievalResult,
+} from "../rag/pipeline";
+
+export type KbSection = "overview" | "browse" | "import" | "rag" | "personal";
+
+type ImportKind = "github" | "local";
+
+const PAGE_SIZE = 25;
+
+export function KnowledgeBasePage() {
+  const [section, setSection] = useState<KbSection>("overview");
+  const [ready, setReady] = useState(false);
+  const [tick, setTick] = useState(0);
+  const refresh = useCallback(() => setTick((n) => n + 1), []);
+
+  useEffect(() => {
+    void loadKbStore().then(() => {
+      setReady(true);
+      refresh();
+    });
+  }, [refresh]);
+
+  const stats = useMemo(() => kbStats(), [tick, ready]);
+
+  return (
+    <div className="kb-page">
+      <div className="kb-page-head">
+        <div>
+          <p className="label">Knowledge Base</p>
+          <p className="hint">
+            {ready
+              ? `${stats.active} active · ${stats.total} total · ${stats.topics.length} topics`
+              : "Loading…"}
+          </p>
+        </div>
+        <nav className="kb-tabs" aria-label="Knowledge Base sections">
+          {(
+            [
+              ["overview", "Overview"],
+              ["browse", "Browse Q&A"],
+              ["import", "Import"],
+              ["rag", "RAG & Indexes"],
+              ["personal", "Personal"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={section === id ? "kb-tab active" : "kb-tab"}
+              onClick={() => setSection(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      <div className="kb-page-body">
+        {!ready && <p className="hint">Loading knowledge base…</p>}
+        {ready && section === "overview" && (
+          <OverviewSection
+            stats={stats}
+            onGo={setSection}
+            onRefresh={refresh}
+          />
+        )}
+        {ready && section === "browse" && (
+          <BrowseSection tick={tick} onChanged={refresh} />
+        )}
+        {ready && section === "import" && (
+          <ImportSection onImported={refresh} />
+        )}
+        {ready && section === "rag" && (
+          <RagSection tick={tick} onRebuilt={refresh} />
+        )}
+        {ready && section === "personal" && <PersonalSection />}
+      </div>
+    </div>
+  );
+}
+
+function OverviewSection({
+  stats,
+  onGo,
+  onRefresh,
+}: {
+  stats: ReturnType<typeof kbStats>;
+  onGo: (s: KbSection) => void;
+  onRefresh: () => void;
+}) {
+  const history = getImportHistory();
+  return (
+    <div className="kb-section">
+      <p className="hint">Live counts from local KB store. No hardcoded stats.</p>
+      <div className="kb-stat-grid">
+        <StatCard label="Total records" value={stats.total} />
+        <StatCard label="Active" value={stats.active} />
+        <StatCard label="Disabled" value={stats.disabled} />
+        <StatCard label="Topics" value={stats.topics.length} />
+        <StatCard label="Imported sources" value={stats.sourceCount} />
+        <StatCard
+          label="Index"
+          value={stats.lastIndexUpdate ? "Updated" : "Bundled"}
+          sub={
+            stats.lastIndexUpdate
+              ? new Date(stats.lastIndexUpdate).toLocaleString()
+              : "No rebuild yet this session"
+          }
+        />
+      </div>
+
+      <div className="settings-section">
+        <p className="label">Quick links</p>
+        <div className="settings-row">
+          <button type="button" onClick={() => onGo("browse")}>
+            Browse Q&A
+          </button>
+          <button type="button" onClick={() => onGo("import")}>
+            Import sources
+          </button>
+          <button type="button" onClick={() => onGo("rag")}>
+            RAG & indexes
+          </button>
+          <button type="button" onClick={() => onGo("personal")}>
+            Personal context
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onRefresh();
+            }}
+          >
+            Refresh stats
+          </button>
+        </div>
+      </div>
+
+      <div className="settings-section">
+        <p className="label">Recent import activity</p>
+        {history.length === 0 ? (
+          <p className="hint">No imports this session.</p>
+        ) : (
+          <ul className="setup-list">
+            {history.slice(0, 8).map((h, i) => (
+              <li key={`${h.at}-${i}`}>
+                {new Date(h.at).toLocaleString()} — {h.label} · dup{" "}
+                {h.skippedDuplicate} · bad {h.skippedMalformed}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {stats.topics.length > 0 && (
+        <div className="settings-section">
+          <p className="label">Topics (active counts)</p>
+          <ul className="setup-list">
+            {stats.topics.slice(0, 20).map(([t, n]) => (
+              <li key={t}>
+                {t}: {n}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  sub,
+}: {
+  label: string;
+  value: string | number;
+  sub?: string;
+}) {
+  return (
+    <div className="kb-stat-card">
+      <span className="kb-stat-value">{value}</span>
+      <span className="kb-stat-label">{label}</span>
+      {sub && <span className="hint">{sub}</span>}
+    </div>
+  );
+}
+
+function BrowseSection({
+  tick,
+  onChanged,
+}: {
+  tick: number;
+  onChanged: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [topic, setTopic] = useState("");
+  const [difficulty, setDifficulty] = useState("");
+  const [source, setSource] = useState("");
+  const [status, setStatus] = useState<
+    "all" | "active" | "disabled" | "draft" | "needs_licence_review"
+  >("all");
+  const [page, setPage] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editQ, setEditQ] = useState("");
+  const [editA, setEditA] = useState("");
+  const [msg, setMsg] = useState("");
+
+  const topics = useMemo(() => listTopics(), [tick]);
+  const sources = useMemo(() => listSources(), [tick]);
+
+  const { records, total } = useMemo(
+    () =>
+      browseKb({
+        query,
+        topic: topic || undefined,
+        difficulty: difficulty || undefined,
+        source: source || undefined,
+        status,
+        limit: PAGE_SIZE,
+        offset: page * PAGE_SIZE,
+      }),
+    [query, topic, difficulty, source, status, page, tick]
+  );
+
+  const selected = useMemo(
+    () => records.find((r) => r.id === selectedId) || null,
+    [records, selectedId]
+  );
+
+  useEffect(() => {
+    if (selected) {
+      setEditQ(selected.question);
+      setEditA(selected.answer);
+    }
+  }, [selected]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [query, topic, difficulty, source, status]);
+
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  return (
+    <div className="kb-section">
+      <div className="kb-filters">
+        <label className="settings-row">
+          Search
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="question, answer, topic, tags…"
+          />
+        </label>
+        <label className="settings-row">
+          Topic
+          <select value={topic} onChange={(e) => setTopic(e.target.value)}>
+            <option value="">All</option>
+            {topics.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="settings-row">
+          Difficulty
+          <select
+            value={difficulty}
+            onChange={(e) => setDifficulty(e.target.value)}
+          >
+            <option value="">All</option>
+            <option value="basic">basic</option>
+            <option value="intermediate">intermediate</option>
+            <option value="advanced">advanced</option>
+          </select>
+        </label>
+        <label className="settings-row">
+          Source
+          <select value={source} onChange={(e) => setSource(e.target.value)}>
+            <option value="">All</option>
+            {sources.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="settings-row">
+          Status
+          <select
+            value={status}
+            onChange={(e) =>
+              setStatus(e.target.value as typeof status)
+            }
+          >
+            <option value="all">All</option>
+            <option value="active">Active</option>
+            <option value="disabled">Disabled</option>
+            <option value="draft">Draft</option>
+            <option value="needs_licence_review">Needs licence review</option>
+          </select>
+        </label>
+      </div>
+
+      <p className="hint">
+        {total} match{total === 1 ? "" : "es"} · page {page + 1}/{pageCount}
+      </p>
+
+      <div className="kb-browse-layout">
+        <div className="kb-table-wrap">
+          {records.length === 0 ? (
+            <p className="hint">No records match filters.</p>
+          ) : (
+            <table className="kb-table">
+              <thead>
+                <tr>
+                  <th>Topic</th>
+                  <th>Question</th>
+                  <th>Diff</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {records.map((r) => (
+                  <tr
+                    key={r.id}
+                    className={selectedId === r.id ? "selected" : ""}
+                    onClick={() => setSelectedId(r.id)}
+                  >
+                    <td>{r.topic}</td>
+                    <td>{r.question.slice(0, 90)}</td>
+                    <td>{r.difficulty || "—"}</td>
+                    <td>{r.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <div className="settings-row">
+            <button
+              type="button"
+              disabled={page <= 0}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+            >
+              Prev
+            </button>
+            <button
+              type="button"
+              disabled={page + 1 >= pageCount}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+
+        <div className="kb-detail">
+          {!selected ? (
+            <p className="hint">Select a record for details.</p>
+          ) : (
+            <>
+              <p className="label">Detail</p>
+              <p className="hint">
+                id {selected.id}
+                {selected.source?.license
+                  ? ` · licence ${selected.source.license}`
+                  : ""}
+                {selected.source?.repository || selected.source?.title
+                  ? ` · ${selected.source.repository || selected.source.title}`
+                  : ""}
+              </p>
+              <label className="settings-row">
+                Question
+                <textarea
+                  className="draft-input"
+                  rows={2}
+                  value={editQ}
+                  onChange={(e) => setEditQ(e.target.value)}
+                />
+              </label>
+              <label className="settings-row">
+                Answer
+                <textarea
+                  className="draft-input"
+                  rows={6}
+                  value={editA}
+                  onChange={(e) => setEditA(e.target.value)}
+                />
+              </label>
+              {(selected.tags?.length || 0) > 0 && (
+                <p className="hint">Tags: {selected.tags!.join(", ")}</p>
+              )}
+              {(selected.aliases?.length || 0) > 0 && (
+                <p className="hint">Aliases: {selected.aliases!.join(", ")}</p>
+              )}
+              {(selected.followUps?.length || 0) > 0 && (
+                <div>
+                  <p className="label">Follow-ups</p>
+                  <ul className="setup-list">
+                    {selected.followUps!.map((f, i) => (
+                      <li key={i}>
+                        Q: {f.question.slice(0, 80)}
+                        <br />
+                        A: {f.answer.slice(0, 120)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {(selected.codeExamples?.length || 0) > 0 && (
+                <div>
+                  <p className="label">Code examples</p>
+                  {selected.codeExamples!.map((c, i) => (
+                    <pre key={i} className="kb-code">
+                      {c.caption ? `// ${c.caption}\n` : ""}
+                      {c.code.slice(0, 800)}
+                    </pre>
+                  ))}
+                </div>
+              )}
+              <div className="settings-row">
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    updateRecord(selected.id, {
+                      question: editQ,
+                      answer: editA,
+                    });
+                    setMsg("Saved.");
+                    onChanged();
+                  }}
+                >
+                  Save edits
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next =
+                      selected.status === "active" ? "disabled" : "active";
+                    setRecordStatus(selected.id, next);
+                    setMsg(`Status → ${next}`);
+                    onChanged();
+                  }}
+                >
+                  {selected.status === "active" ? "Disable" : "Enable"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        `Delete record?\n${selected.question.slice(0, 120)}`
+                      )
+                    )
+                      return;
+                    deleteRecord(selected.id);
+                    setSelectedId(null);
+                    setMsg("Deleted.");
+                    onChanged();
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+              {msg && <p className="hint">{msg}</p>}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ImportSection({ onImported }: { onImported: () => void }) {
+  const [kind, setKind] = useState<ImportKind>("local");
+  const [step, setStep] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const [ghUrl, setGhUrl] = useState("");
+  const [ghPlan, setGhPlan] = useState<GithubImportPlan | null>(null);
+  const [ghSelected, setGhSelected] = useState<string[]>([]);
+  const [ghApprove, setGhApprove] = useState(false);
+  const [preview, setPreview] = useState<KbRecord[] | null>(null);
+  const [result, setResult] = useState<string | null>(null);
+
+  const resetFlow = () => {
+    setStep(1);
+    setGhPlan(null);
+    setGhSelected([]);
+    setGhApprove(false);
+    setPreview(null);
+    setResult(null);
+    setMsg("");
+    setErr("");
+  };
+
+  const onPickLocal = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".md,.markdown,.txt,.json,.jsonl";
+    input.multiple = true;
+    input.onchange = async () => {
+      const files = input.files ? [...input.files] : [];
+      if (!files.length) return;
+      setBusy(true);
+      setErr("");
+      setResult(null);
+      try {
+        const all: KbRecord[] = [];
+        const notes: string[] = [];
+        for (const file of files) {
+          const report = await ingestLocalFile(file);
+          if (!report.ok && report.preview.length === 0) {
+            notes.push(`${file.name}: ${report.errors.join("; ") || "failed"}`);
+            continue;
+          }
+          all.push(...report.preview);
+          notes.push(
+            `${file.name}: ${report.preview.length} extracted` +
+              (report.errors.length ? ` (${report.errors[0]})` : "")
+          );
+        }
+        if (!all.length) {
+          setErr(notes.join(" · ") || "No records extracted");
+          setStep(2);
+          return;
+        }
+        setPreview(all);
+        setMsg(notes.join(" · "));
+        setStep(6);
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : String(e));
+      } finally {
+        setBusy(false);
+      }
+    };
+    input.click();
+  };
+
+  const onInspectGithub = async () => {
+    setBusy(true);
+    setErr("");
+    setResult(null);
+    try {
+      const plan = await planGithubImport(ghUrl);
+      setGhPlan(plan);
+      setGhSelected(plan.files.slice(0, 10).map((f) => f.path));
+      setGhApprove(false);
+      setMsg(plan.detail);
+      setStep(3);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onFetchGithub = async () => {
+    if (!ghPlan) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const recs = await fetchGithubFiles(ghPlan, ghSelected, ghApprove);
+      setPreview(recs);
+      setMsg(`Fetched ${recs.length} records — review before merge`);
+      setStep(6);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onConfirm = () => {
+    if (!preview?.length) return;
+    const rep = mergeImported(preview, false);
+    setPreview(null);
+    setResult(
+      `Imported: +${rep.added} · updated ${rep.updated} · dup ${rep.skippedDuplicate} · bad ${rep.skippedMalformed}` +
+        (rep.needsLicenceReview
+          ? ` · licence review ${rep.needsLicenceReview}`
+          : "")
+    );
+    setMsg("");
+    setStep(9);
+    onImported();
+  };
+
+  return (
+    <div className="kb-section">
+      <p className="hint">
+        Step {step}/9 · Choose source, inspect, review licence, preview, then
+        confirm. Restricted content never imports silently.
+      </p>
+
+      <div className="settings-section">
+        <p className="label">1. Import type</p>
+        <div className="settings-row">
+          <button
+            type="button"
+            className={kind === "local" ? "primary" : undefined}
+            onClick={() => {
+              setKind("local");
+              resetFlow();
+            }}
+          >
+            Local file
+          </button>
+          <button
+            type="button"
+            className={kind === "github" ? "primary" : undefined}
+            onClick={() => {
+              setKind("github");
+              resetFlow();
+            }}
+          >
+            GitHub
+          </button>
+        </div>
+      </div>
+
+      {kind === "local" && (
+        <div className="settings-section">
+          <p className="label">2. Select files</p>
+          <div className="settings-row">
+            <button type="button" disabled={busy} onClick={onPickLocal}>
+              {busy ? "Reading…" : "Choose .md / .txt / .json / .jsonl"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {kind === "github" && (
+        <>
+          <div className="settings-section">
+            <p className="label">2. Repository URL</p>
+            <label className="settings-row">
+              URL
+              <input
+                value={ghUrl}
+                onChange={(e) => setGhUrl(e.target.value)}
+                placeholder="https://github.com/org/repo"
+              />
+            </label>
+            <div className="settings-row">
+              <button
+                type="button"
+                disabled={busy || !ghUrl.trim()}
+                onClick={() => void onInspectGithub()}
+              >
+                {busy ? "Inspecting…" : "3. Inspect repository"}
+              </button>
+            </div>
+          </div>
+
+          {ghPlan && (
+            <>
+              <div className="settings-section">
+                <p className="label">3–4. Files</p>
+                <p className="hint">
+                  {ghPlan.owner}/{ghPlan.repo}@{ghPlan.branch} · licence{" "}
+                  {ghPlan.license || "unknown"} · {ghPlan.files.length} text
+                  files
+                </p>
+                <ul className="setup-list kb-file-list">
+                  {ghPlan.files.map((f) => (
+                    <li key={f.path}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={ghSelected.includes(f.path)}
+                          onChange={(e) => {
+                            setGhSelected((prev) =>
+                              e.target.checked
+                                ? [...prev, f.path]
+                                : prev.filter((p) => p !== f.path)
+                            );
+                          }}
+                        />{" "}
+                        {f.path}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="settings-section">
+                <p className="label">5. Licence</p>
+                {ghPlan.requiresApproval ? (
+                  <label className="settings-row">
+                    <input
+                      type="checkbox"
+                      checked={ghApprove}
+                      onChange={(e) => setGhApprove(e.target.checked)}
+                    />
+                    I approve import despite unverified licence (local only)
+                  </label>
+                ) : (
+                  <p className="hint">Licence verified — OK for local import.</p>
+                )}
+                <div className="settings-row">
+                  <button
+                    type="button"
+                    disabled={
+                      busy ||
+                      ghSelected.length === 0 ||
+                      (ghPlan.requiresApproval && !ghApprove)
+                    }
+                    onClick={() => void onFetchGithub()}
+                  >
+                    {busy ? "Fetching…" : "6. Fetch & preview"}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </>
+      )}
+
+      {preview && preview.length > 0 && (
+        <div className="settings-section">
+          <p className="label">6–8. Preview & confirm</p>
+          <p className="hint">
+            {preview.length} records ready · showing first{" "}
+            {Math.min(12, preview.length)}
+          </p>
+          <ul className="setup-list">
+            {preview.slice(0, 12).map((r) => (
+              <li key={r.id}>
+                <strong>{r.topic}</strong> — {r.question.slice(0, 90)}
+                {r.status === "needs_licence_review" ? " · needs licence review" : ""}
+              </li>
+            ))}
+          </ul>
+          <div className="settings-row">
+            <button type="button" className="primary" onClick={onConfirm}>
+              8. Confirm import
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPreview(null);
+                setStep(kind === "github" ? 4 : 2);
+              }}
+            >
+              Cancel preview
+            </button>
+          </div>
+        </div>
+      )}
+
+      {result && (
+        <div className="settings-section">
+          <p className="label">9. Result</p>
+          <p className="hint ok-msg">{result}</p>
+          <button type="button" onClick={resetFlow}>
+            New import
+          </button>
+        </div>
+      )}
+
+      {msg && <p className="hint">{msg}</p>}
+      {err && <p className="error">{err}</p>}
+      {busy && <p className="hint">Working…</p>}
+    </div>
+  );
+}
+
+function RagSection({
+  tick,
+  onRebuilt,
+}: {
+  tick: number;
+  onRebuilt: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [result, setResult] = useState<RetrievalResult | null>(null);
+  const [msg, setMsg] = useState("");
+  const stats = useMemo(() => kbStats(), [tick]);
+
+  const runTest = () => {
+    const q = query.trim();
+    if (!q) return;
+    const r = retrievePipeline(getKbItems(), q, {
+      embeddingProvider: "ngram-hash",
+    });
+    setResult(r);
+  };
+
+  const rebuild = () => {
+    resetEmbeddingIndex();
+    // Force rebuild by touching pipeline once
+    retrievePipeline(getKbItems(), "__index_warmup__", {
+      embeddingProvider: "ngram-hash",
+    });
+    markIndexUpdated();
+    setMsg("Keyword + BM25 + ngram-hash indexes rebuilt.");
+    onRebuilt();
+  };
+
+  return (
+    <div className="kb-section">
+      <p className="hint">
+        Only implemented retrieval shown. External vector DBs / paid embedding
+        APIs: planned, not wired.
+      </p>
+
+      <div className="kb-stat-grid">
+        <StatCard label="Keyword index" value="Ready" sub="fastPath tokenize" />
+        <StatCard label="BM25 index" value="Ready" sub="in-memory" />
+        <StatCard
+          label="Embedding model"
+          value="ngram-hash"
+          sub="local hash vectors — not a neural model"
+        />
+        <StatCard
+          label="Vector index"
+          value="Local ngram"
+          sub="External/ANN: unavailable"
+        />
+        <StatCard label="Indexed docs" value={stats.active} />
+        <StatCard
+          label="Last index update"
+          value={
+            stats.lastIndexUpdate
+              ? new Date(stats.lastIndexUpdate).toLocaleString()
+              : "Session start / bundled"
+          }
+        />
+      </div>
+
+      <div className="settings-section">
+        <p className="label">Rebuild</p>
+        <div className="settings-row">
+          <button type="button" onClick={rebuild}>
+            Rebuild indexes
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (
+                !window.confirm(
+                  "Reset KB to bundled v2 migration? Session imports lost."
+                )
+              )
+                return;
+              resetKbFromV2();
+              resetEmbeddingIndex();
+              markIndexUpdated();
+              setMsg("Reset to bundled KB.");
+              onRebuilt();
+            }}
+          >
+            Reset to bundled KB
+          </button>
+        </div>
+        {msg && <p className="hint">{msg}</p>}
+      </div>
+
+      <div className="settings-section">
+        <p className="label">Retrieval test</p>
+        <label className="settings-row">
+          Query
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Ask like an interviewer…"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") runTest();
+            }}
+          />
+        </label>
+        <div className="settings-row">
+          <button type="button" className="primary" onClick={runTest}>
+            Run retrieval
+          </button>
+        </div>
+        {result && (
+          <>
+            <p className="hint">
+              mode {result.mode} · confidence {result.confidence.toFixed(3)} (
+              {result.confidenceBand}) · {Math.round(result.retrievalMs)}ms
+            </p>
+            <p className="hint">
+              Path:{" "}
+              {result.cached
+                ? "Direct KB response (high / cache hit — no LLM)"
+                : result.confidenceBand === "medium"
+                  ? "LLM + KB context"
+                  : result.confidenceBand === "low" ||
+                      result.confidenceBand === "none"
+                    ? "LLM fallback (weak / no KB citations)"
+                    : "LLM + context"}
+            </p>
+            {result.hits.length === 0 ? (
+              <p className="hint">No hits.</p>
+            ) : (
+              <table className="kb-table">
+                <thead>
+                  <tr>
+                    <th>Score</th>
+                    <th>Topic</th>
+                    <th>Question</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.hits.map((h) => (
+                    <tr key={h.id}>
+                      <td>{h.score.toFixed(3)}</td>
+                      <td>{h.topic}</td>
+                      <td>{h.question.slice(0, 100)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PersonalSection() {
+  const [docs, setDocs] = useState<ContextDocument[]>(() =>
+    personalContext.list()
+  );
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+
+  const reload = () => setDocs(personalContext.list());
+
+  const importResume = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".txt,.md,.csv,text/plain";
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      setErr("");
+      try {
+        const { text, note } = await extractTextFromFile(file);
+        if (note) {
+          setErr(note);
+          return;
+        }
+        personalContext.addText({
+          kind: "resume",
+          title: file.name,
+          text,
+          sourceName: file.name,
+        });
+        reload();
+        setMsg(`Imported ${file.name}`);
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : String(e));
+      }
+    };
+    input.click();
+  };
+
+  const summary = personalContext.getSummary();
+
+  return (
+    <div className="kb-section">
+      <p className="hint">
+        Personal context stays separate from technical Q&A. Local only — never
+        auto-uploaded. LLM send controlled in Settings.
+      </p>
+      <div className="settings-row">
+        <button type="button" onClick={importResume}>
+          Import resume (.txt / .md)
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            personalContext.clear();
+            reload();
+            setMsg("Cleared personal context.");
+          }}
+        >
+          Clear context
+        </button>
+      </div>
+      {msg && <p className="hint">{msg}</p>}
+      {err && <p className="error">{err}</p>}
+
+      {docs.length === 0 ? (
+        <p className="hint">No personal documents imported.</p>
+      ) : (
+        <ul className="setup-list">
+          {docs.map((d) => (
+            <li key={d.id}>
+              <strong>{d.kind}</strong> — {d.title} · {d.charCount} chars ·{" "}
+              {new Date(d.importedAt).toLocaleString()}
+              <button
+                type="button"
+                onClick={() => {
+                  personalContext.remove(d.id);
+                  reload();
+                }}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {summary.text && (
+        <div className="settings-section">
+          <p className="label">Summary preview (truncated)</p>
+          <pre className="kb-code">{summary.text.slice(0, 1200)}</pre>
+        </div>
+      )}
+    </div>
+  );
+}

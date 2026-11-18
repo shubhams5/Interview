@@ -94,6 +94,36 @@ body,
   background: var(--surface);
 }
 
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  flex-shrink: 0;
+}
+
+.app-nav-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.app-nav-btn:hover {
+  color: var(--text-primary);
+  background: var(--control-bg);
+}
+
+.app-nav-btn.active {
+  color: var(--text-primary);
+  border-color: var(--border);
+  background: var(--surface-elevated);
+}
+
 .drag-handle {
   display: flex;
   align-items: center;
@@ -183,6 +213,39 @@ body,
   gap: 4px;
   padding: 6px 8px;
   flex-shrink: 0;
+}
+
+.provider-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 220px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.provider-switch-label {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.provider-switch select {
+  max-width: 110px;
+  border: 1px solid var(--border);
+  background: var(--control-bg);
+  color: var(--text-primary);
+  border-radius: 6px;
+  padding: 2px 4px;
+  font: inherit;
+}
+
+.provider-model {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  color: var(--text-secondary);
 }
 
 /* —— Body —— */
@@ -552,6 +615,175 @@ button:disabled {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px;
+}
+
+/* —— Knowledge Base page —— */
+.section-kb {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kb-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.kb-page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.kb-tab {
+  border: 1px solid var(--border);
+  background: var(--control-bg);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.kb-tab.active {
+  color: var(--text-primary);
+  background: var(--surface-elevated);
+}
+
+.kb-page-body {
+  min-height: 0;
+}
+
+.kb-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kb-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.kb-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-elevated);
+}
+
+.kb-stat-value {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.kb-stat-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.kb-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kb-browse-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .kb-browse-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .app-nav-btn {
+    padding: 4px 6px;
+    font-size: 0.7rem;
+  }
+}
+
+.kb-table-wrap {
+  min-width: 0;
+  overflow: auto;
+}
+
+.kb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.kb-table th,
+.kb-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.kb-table th {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.kb-table tbody tr {
+  cursor: pointer;
+}
+
+.kb-table tbody tr:hover {
+  background: var(--control-bg);
+}
+
+.kb-table tbody tr.selected {
+  background: var(--surface-elevated);
+}
+
+.kb-detail {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-elevated);
+}
+
+.kb-code {
+  margin: 0 0 8px;
+  padding: 8px;
+  max-height: 160px;
+  overflow: auto;
+  font-size: 0.7rem;
+  white-space: pre-wrap;
+  background: var(--control-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.kb-file-list {
+  max-height: 180px;
+  overflow: auto;
+}
+
+.ok-msg {
+  color: var(--success);
 }
 
 @media (max-height: 220px) {

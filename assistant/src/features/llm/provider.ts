@@ -49,7 +49,7 @@ export interface ProviderStreamMeta {
   tokensPerSec: number | null;
 }
 
-function openRouterDefaults() {
+export function openRouterDefaults() {
   const model =
     (import.meta.env.VITE_OPENROUTER_MODEL as string | undefined)?.trim() ||
     "openai/gpt-4o-mini";
@@ -57,6 +57,34 @@ function openRouterDefaults() {
     (import.meta.env.VITE_OPENROUTER_FALLBACK_MODEL as string | undefined)?.trim() ||
     "openai/gpt-4o-mini";
   return { model, fallback };
+}
+
+/** Compact UI: OpenRouter | Ollama only (no cross-provider fallback). */
+export type LlmProviderChoice = "openrouter" | "ollama";
+
+export function toProviderChoice(mode: LlmProviderMode): LlmProviderChoice {
+  if (mode === "ollama" || mode === "ollama-then-openrouter") return "ollama";
+  return "openrouter";
+}
+
+export function describeActiveLlm(input: {
+  mode: LlmProviderMode;
+  primaryModel?: string;
+  ollamaModel?: string;
+}): { choice: LlmProviderChoice; providerLabel: string; model: string } {
+  const choice = toProviderChoice(input.mode);
+  if (choice === "ollama") {
+    return {
+      choice,
+      providerLabel: "Ollama",
+      model: input.ollamaModel?.trim() || OLLAMA_DEFAULTS.model,
+    };
+  }
+  return {
+    choice,
+    providerLabel: "OpenRouter",
+    model: input.primaryModel?.trim() || openRouterDefaults().model,
+  };
 }
 
 async function* streamOpenRouterOnce(

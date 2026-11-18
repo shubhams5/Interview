@@ -1,14 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
-import { ingestLocalFile, planGithubImport, fetchGithubFiles } from "./features/kb/ingest";
-import { getKbItems, kbStats, loadKbStore, mergeImported, searchKb } from "./features/kb/store";
-import type { GithubImportPlan } from "./features/kb/ingest";
-import type { KbRecord } from "./features/kb/types";
-import {
-  extractTextFromFile,
-  personalContext,
-} from "./features/context/store";
-import type { ContextDocKind, ContextDocument } from "./features/context/types";
+import { KnowledgeBasePage } from "./features/kb/KnowledgeBasePage";
+import { getKbItems, loadKbStore } from "./features/kb/store";
+import { personalContext } from "./features/context/store";
 import {
   clearOpenRouterKey,
   credentialStatus,
@@ -22,7 +16,10 @@ import {
   testOllamaConnection,
 } from "./features/llm/ollama";
 import {
+  describeActiveLlm,
   streamAnswerProvider,
+  toProviderChoice,
+  type LlmProviderChoice,
   type LlmProviderMode,
 } from "./features/llm/provider";
 import {
@@ -113,9 +110,9 @@ export default function App() {
   const [setupItems, setSetupItems] = useState<SetupItem[]>([]);
   const [sttStatus, setSttStatus] = useState<TranscriptionStatus | null>(null);
   const [credMeta, setCredMeta] = useState<CredentialSource | null>(null);
-  const [showSettings, setShowSettings] = useState(false);
+  type AppPage = "assistant" | "knowledge" | "settings";
+  const [appPage, setAppPage] = useState<AppPage>("assistant");
   const [showDiagnostics, setShowDiagnostics] = useState(false);
-  const [ctxDocs, setCtxDocs] = useState<ContextDocument[]>(() => personalContext.list());
   const [shortcutHint, setShortcutHint] = useState<string | null>(() =>
     inTauri ? null : shortcutHintText()
   );
@@ -146,16 +143,6 @@ export default function App() {
   const [ollamaStatus, setOllamaStatus] = useState<string>("");
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
   const [ollamaTesting, setOllamaTesting] = useState(false);
-  const [kbReady, setKbReady] = useState(false);
-  const [kbQuery, setKbQuery] = useState("");
-  const [kbHits, setKbHits] = useState<KbRecord[]>([]);
-  const [kbImportMsg, setKbImportMsg] = useState("");
-  const [ghPlan, setGhPlan] = useState<GithubImportPlan | null>(null);
-  const [ghUrl, setGhUrl] = useState("");
-  const [ghSelected, setGhSelected] = useState<string[]>([]);
-  const [ghApproveLicence, setGhApproveLicence] = useState(false);
-  const [pendingImport, setPendingImport] = useState<KbRecord[] | null>(null);
-
   const speechRef = useRef<TranscriptionProvider | null>(null);
   const providerKeyRef = useRef("");
   const micTestRef = useRef<MicTestHandle | null>(null);
@@ -182,7 +169,8 @@ export default function App() {
     settingsRef.current = settings;
   }, [settings]);
 
-  const compact = settings.displayMode === "compact" && !showSettings;
+  const panelOpen = appPage !== "assistant";
+  const compact = settings.displayMode === "compact" && !panelOpen;
 
   const statusLabel = useMemo(() => {
     const parts: string[] = [];
@@ -258,10 +246,7 @@ export default function App() {
   useEffect(() => {
     mark("app_start");
     applyThemeToDom(settings.themePreference);
-    void loadKbStore().then(() => {
-      setKbReady(true);
-      setKbHits(searchKb("", 15));
-    });
+    void loadKbStore();
     return subscribeAudioPrep(setAudioPrep);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -330,12 +315,22 @@ export default function App() {
     sysPumpRef.current.stop();
   }, []);
 
+  const expandPanel = useCallback(async () => {
+    const nextDraft = draftSettings ?? { ...settings, displayMode: "expanded" as const };
+    if (!draftSettings) setDraftSettings(nextDraft);
+    try {
+      await setClickThrough(false);
+      await applyWindowLayout(nextDraft, { settingsOpen: true, forceInteractive: true });
+    } catch {
+      /* best-effort */
+    }
+  }, [draftSettings, settings]);
+
   const openSettings = useCallback(async () => {
     setApplyMsg(null);
     const nextDraft = { ...settings, displayMode: "expanded" as const };
     setDraftSettings(nextDraft);
-    setShowSettings(true);
-    // Click-through makes Apply unclickable (WS_EX_TRANSPARENT) — force interactive
+    setAppPage("settings");
     try {
       await setClickThrough(false);
       await applyWindowLayout(nextDraft, { settingsOpen: true, forceInteractive: true });
@@ -348,10 +343,27 @@ export default function App() {
     void listAudioDevices().then(setAudioDevices).catch(() => undefined);
   }, [settings]);
 
+  const openKnowledge = useCallback(async () => {
+    setAppPage("knowledge");
+    await expandPanel();
+  }, [expandPanel]);
+
+  const goAssistant = useCallback(async () => {
+    await stopLevelTests();
+    setAppPage("assistant");
+    setDraftSettings(null);
+    setApplyMsg(null);
+    try {
+      await applyWindowLayout(settings, { settingsOpen: false, forceInteractive: false });
+    } catch {
+      /* restore best-effort */
+    }
+  }, [settings, stopLevelTests]);
+
   const closeSettings = useCallback(
     async (commit: boolean) => {
       await stopLevelTests();
-      setShowSettings(false);
+      setAppPage("assistant");
       setDraftSettings(null);
       setApplyMsg(null);
       const live = commit ? { ...settings } : settings;
@@ -403,7 +415,7 @@ export default function App() {
   }, [closeSettings]);
 
   const onOpacityInput = (value: number) => {
-    if (showSettings) {
+    if (appPage === "settings") {
       patchForm({ opacity: value });
     } else {
       patchSettings({ opacity: value });
@@ -441,6 +453,44 @@ export default function App() {
         : prev
     );
   }, []);
+
+  const activeLlm = useMemo(
+    () =>
+      describeActiveLlm({
+        mode: settings.llmProviderMode,
+        primaryModel: settings.primaryModel,
+        ollamaModel: settings.ollamaModel,
+      }),
+    [settings.llmProviderMode, settings.primaryModel, settings.ollamaModel]
+  );
+
+  /** Immediate persist; cancels in-flight LLM. No silent cross-provider fallback. */
+  const switchLlmProvider = useCallback(
+    (choice: LlmProviderChoice) => {
+      const mode: LlmProviderMode = choice;
+      if (toProviderChoice(settings.llmProviderMode) === choice && settings.llmProviderMode === mode) {
+        return;
+      }
+      abortRef.current?.abort();
+      abortRef.current = null;
+      submitLockRef.current = false;
+      setSession((prev) =>
+        prev.status === "streaming" || prev.status === "searching"
+          ? {
+              ...prev,
+              status: prev.answer ? "complete" : "idle",
+              error: `Switched to ${choice === "ollama" ? "Ollama" : "OpenRouter"} — request cancelled`,
+              requestId: prev.requestId + 1,
+            }
+          : { ...prev, error: undefined }
+      );
+      const next = { ...settings, llmProviderMode: mode };
+      setSettings(next);
+      saveSettings(next);
+      setDraftSettings((d) => (d ? { ...d, llmProviderMode: mode } : d));
+    },
+    [settings]
+  );
 
   const scrollAnswer = useCallback((dir: "up" | "down" | "top") => {
     const el = answerScrollRef.current;
@@ -929,24 +979,6 @@ export default function App() {
     void refreshSetup();
   };
 
-  const onImportContext = async (kind: ContextDocKind) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ".txt,.md,.csv,text/plain";
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const { text, note } = await extractTextFromFile(file);
-      if (note) {
-        setSession((s) => ({ ...s, status: "error", error: note }));
-        return;
-      }
-      personalContext.addText({ kind, title: file.name, text, sourceName: file.name });
-      setCtxDocs(personalContext.list());
-    };
-    input.click();
-  };
-
   const cssVars = {
     ["--overlay-alpha" as string]: String(settings.opacity),
     ["--answer-font" as string]: `${settings.fontSizePx}px`,
@@ -962,7 +994,7 @@ export default function App() {
 
   return (
     <div
-      className={`overlay${compact ? " compact" : " expanded"}${showSettings ? " settings-open" : ""}`}
+      className={`overlay${compact ? " compact" : " expanded"}${panelOpen ? " settings-open" : ""}`}
       style={cssVars}
     >
       <header className="overlay-header">
@@ -990,21 +1022,58 @@ export default function App() {
             </span>
           </div>
         </div>
+        <nav className="app-nav" aria-label="Main">
+          <button
+            type="button"
+            className={appPage === "assistant" ? "app-nav-btn active" : "app-nav-btn"}
+            onClick={() => {
+              if (appPage !== "assistant") void goAssistant();
+            }}
+          >
+            Assistant
+          </button>
+          <button
+            type="button"
+            className={appPage === "knowledge" ? "app-nav-btn active" : "app-nav-btn"}
+            onClick={() => {
+              if (appPage !== "knowledge") void openKnowledge();
+            }}
+          >
+            Knowledge Base
+          </button>
+          <button
+            type="button"
+            className={appPage === "settings" ? "app-nav-btn active" : "app-nav-btn"}
+            onClick={() => {
+              if (appPage !== "settings") void openSettings();
+              else void closeSettings(false);
+            }}
+          >
+            Settings
+          </button>
+        </nav>
         <div className="header-actions">
+          <label className="provider-switch" title="AI provider for next question">
+            <span className="provider-switch-label">AI</span>
+            <select
+              value={activeLlm.choice}
+              onChange={(e) =>
+                switchLlmProvider(e.target.value as LlmProviderChoice)
+              }
+              aria-label="AI provider"
+            >
+              <option value="openrouter">OpenRouter</option>
+              <option value="ollama">Ollama</option>
+            </select>
+            <span className="provider-model" title={activeLlm.model}>
+              {activeLlm.model}
+            </span>
+          </label>
           {busy && (
             <button type="button" onClick={cancelGeneration}>
               Cancel
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              if (showSettings) void closeSettings(false);
-              else void openSettings();
-            }}
-          >
-            {showSettings ? "Close" : "Settings"}
-          </button>
           {inTauri && (
             <button type="button" onClick={() => void setOverlayVisible(false)}>
               Hide
@@ -1014,58 +1083,72 @@ export default function App() {
       </header>
 
       <div className="overlay-body">
-        <section className="section section-answer">
-          <div className="label-row">
-            <p className="label">Answer</p>
-            <button type="button" onClick={() => scrollAnswer("top")} title="Scroll to top">
-              Top
-            </button>
-          </div>
-          <div className="scroll-box answer-scroll" ref={answerScrollRef}>
-            <p className="a-text">{answerText}</p>
-          </div>
-          {!compact && sources.length > 0 && (
-            <p className="sources">
-              Sources:{" "}
-              {sources
-                .slice(0, 3)
-                .map((s) => {
-                  const title = s.sourceTitle || s.topic;
-                  const bit = s.sourceUrl ? `${title}` : title;
-                  return `${bit} (${s.score})`;
-                })
-                .join(" · ")}
-            </p>
-          )}
-          {!compact && session.timingsLabel && (
-            <p className="timings">{session.timingsLabel}</p>
-          )}
-        </section>
+        {appPage === "assistant" && (
+          <>
+            <section className="section section-answer">
+              <div className="label-row">
+                <p className="label">Answer</p>
+                <button type="button" onClick={() => scrollAnswer("top")} title="Scroll to top">
+                  Top
+                </button>
+              </div>
+              <div className="scroll-box answer-scroll" ref={answerScrollRef}>
+                <p className="a-text">{answerText}</p>
+              </div>
+              {!compact && sources.length > 0 && (
+                <p className="sources">
+                  Sources:{" "}
+                  {sources
+                    .slice(0, 3)
+                    .map((s) => {
+                      const title = s.sourceTitle || s.topic;
+                      const bit = s.sourceUrl ? `${title}` : title;
+                      return `${bit} (${s.score})`;
+                    })
+                    .join(" · ")}
+                </p>
+              )}
+              {!compact && session.timingsLabel && (
+                <p className="timings">{session.timingsLabel}</p>
+              )}
+            </section>
 
-        {(session.livePartial || listening) && (
-          <section className="section section-live">
-            <p className="label">Live</p>
-            <div className="scroll-box">
-              <p className="live-text">{session.livePartial || "Speak now…"}</p>
+            {(session.livePartial || listening) && (
+              <section className="section section-live">
+                <p className="label">Live</p>
+                <div className="scroll-box">
+                  <p className="live-text">{session.livePartial || "Speak now…"}</p>
+                </div>
+              </section>
+            )}
+
+            {session.submittedQuestion && (
+              <section className="section section-question">
+                <p className="label">Question</p>
+                <div className="scroll-box">
+                  <p className="q-text">{session.submittedQuestion}</p>
+                </div>
+              </section>
+            )}
+
+            {externalContextWarn && (
+              <p className="warn">Personal context included in OpenRouter request.</p>
+            )}
+            {session.error && <p className="error">{session.error}</p>}
+          </>
+        )}
+
+        {appPage === "knowledge" && (
+          <section className="section section-kb">
+            <div className="settings-shell">
+              <div className="settings-scroll">
+                <KnowledgeBasePage />
+              </div>
             </div>
           </section>
         )}
 
-        {session.submittedQuestion && (
-          <section className="section section-question">
-            <p className="label">Question</p>
-            <div className="scroll-box">
-              <p className="q-text">{session.submittedQuestion}</p>
-            </div>
-          </section>
-        )}
-
-        {externalContextWarn && (
-          <p className="warn">Personal context included in OpenRouter request.</p>
-        )}
-        {session.error && <p className="error">{session.error}</p>}
-
-        {showSettings && (
+        {appPage === "settings" && (
           <section className="section section-settings">
             <div className="settings-shell">
               <div className="settings-scroll">
@@ -1430,24 +1513,20 @@ export default function App() {
 
                 <div className="settings-section">
                   <p className="label">AI provider</p>
+                  <p className="hint">
+                    Active: {activeLlm.providerLabel} · {activeLlm.model}. Header switch
+                    applies immediately (cancels in-flight). No silent provider swap.
+                  </p>
                   <label className="settings-row">
                     Provider
                     <select
-                      value={form.llmProviderMode}
+                      value={toProviderChoice(form.llmProviderMode)}
                       onChange={(e) =>
-                        patchForm({
-                          llmProviderMode: e.target.value as LlmProviderMode,
-                        })
+                        switchLlmProvider(e.target.value as LlmProviderChoice)
                       }
                     >
-                      <option value="ollama">Ollama</option>
-                      <option value="openrouter">OpenRouter</option>
-                      <option value="ollama-then-openrouter">
-                        Ollama → OpenRouter fallback
-                      </option>
-                      <option value="openrouter-then-ollama">
-                        OpenRouter → Ollama fallback
-                      </option>
+                      <option value="openrouter">OpenRouter (preferred)</option>
+                      <option value="ollama">Ollama (local)</option>
                     </select>
                   </label>
                   <label className="settings-row">
@@ -1470,8 +1549,46 @@ export default function App() {
                     </select>
                   </label>
                   <p className="hint">
-                    Default Quick suits this CPU (~9 tok/s on qwen2.5:3b). Fallback never silent —
-                    shown in timings.
+                    Default Quick. Cross-provider fallback modes removed from UI — pick one
+                    provider; errors surface if that provider is down.
+                  </p>
+
+                  <p className="label">OpenRouter</p>
+                  <div className="settings-row">
+                    <button type="button" onClick={() => void onSaveKey()}>
+                      Save API key
+                    </button>
+                    <button type="button" onClick={() => void onClearKey()}>
+                      Clear key
+                    </button>
+                    <span className="hint">
+                      {credMeta
+                        ? `Key: ${credMeta.hasKey ? credMeta.source : "none"}`
+                        : ""}
+                    </span>
+                  </div>
+                  <label className="settings-row">
+                    Model
+                    <input
+                      value={form.primaryModel}
+                      onChange={(e) => patchForm({ primaryModel: e.target.value })}
+                      placeholder="openai/gpt-4o-mini"
+                    />
+                  </label>
+                  <label className="settings-row">
+                    Fallback model (same provider)
+                    <input
+                      value={form.fallbackModel}
+                      onChange={(e) => patchForm({ fallbackModel: e.target.value })}
+                      placeholder="openai/gpt-4o-mini"
+                    />
+                  </label>
+                  <p className="hint">
+                    OpenRouter uses saved key + model above. Empty model →{" "}
+                    {activeLlm.choice === "openrouter"
+                      ? activeLlm.model
+                      : "openai/gpt-4o-mini"}
+                    .
                   </p>
 
                   <p className="label">Ollama (local)</p>
@@ -1480,7 +1597,7 @@ export default function App() {
                     <input
                       value={form.ollamaBaseUrl}
                       onChange={(e) => patchForm({ ollamaBaseUrl: e.target.value })}
-                      placeholder="http://127.0.0.1:11434"
+                      placeholder="http://127.0.0.1:11434/v1"
                     />
                   </label>
                   <label className="settings-row">
@@ -1543,40 +1660,10 @@ export default function App() {
                   </div>
                   {ollamaStatus && <p className="hint">{ollamaStatus}</p>}
                   <p className="hint">
-                    Uses existing Docker `jobcopilot_ollama` @ 11434. Does not pull models or
-                    create containers. Prefer qwen2.5:3b on this laptop.
+                    OpenAI-compatible stream at /v1. Default model qwen2.5:3b. Does not pull
+                    models or start containers.
                   </p>
 
-                  <p className="label">OpenRouter</p>
-                  <div className="settings-row">
-                    <button type="button" onClick={() => void onSaveKey()}>
-                      Save API key
-                    </button>
-                    <button type="button" onClick={() => void onClearKey()}>
-                      Clear key
-                    </button>
-                    <span className="hint">
-                      {credMeta
-                        ? `Key: ${credMeta.hasKey ? credMeta.source : "none"}`
-                        : ""}
-                    </span>
-                  </div>
-                  <label className="settings-row">
-                    Primary model
-                    <input
-                      value={form.primaryModel}
-                      onChange={(e) => patchForm({ primaryModel: e.target.value })}
-                      placeholder="openai/gpt-4o-mini"
-                    />
-                  </label>
-                  <label className="settings-row">
-                    Fallback model
-                    <input
-                      value={form.fallbackModel}
-                      onChange={(e) => patchForm({ fallbackModel: e.target.value })}
-                      placeholder="openai/gpt-4o-mini"
-                    />
-                  </label>
                   <label className="settings-row">
                     <input
                       type="checkbox"
@@ -1587,201 +1674,9 @@ export default function App() {
                     />
                     Send personal context to LLM
                   </label>
-                </div>
-
-                <div className="settings-section">
-                  <p className="label">Knowledge base</p>
                   <p className="hint">
-                    {kbReady
-                      ? `${kbStats().active} active / ${kbStats().total} total · ${kbStats().topics.length} topics`
-                      : "Loading KB…"}
+                    Manage resume / personal docs under Knowledge Base → Personal.
                   </p>
-                  <label className="settings-row">
-                    Search KB
-                    <input
-                      value={kbQuery}
-                      onChange={(e) => {
-                        setKbQuery(e.target.value);
-                        setKbHits(searchKb(e.target.value, 15));
-                      }}
-                      placeholder="topic or question…"
-                    />
-                  </label>
-                  <ul className="setup-list">
-                    {kbHits.slice(0, 8).map((r) => (
-                      <li key={r.id}>
-                        <strong>{r.topic}</strong> — {r.question.slice(0, 80)}
-                        {r.source?.license ? ` · ${r.source.license}` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="settings-row">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const input = document.createElement("input");
-                        input.type = "file";
-                        input.accept = ".md,.markdown,.txt,.json,.jsonl";
-                        input.onchange = async () => {
-                          const file = input.files?.[0];
-                          if (!file) return;
-                          const report = await ingestLocalFile(file);
-                          if (!report.ok) {
-                            setKbImportMsg(report.errors.join("; ") || "Import failed");
-                            return;
-                          }
-                          setPendingImport(report.preview);
-                          setKbImportMsg(
-                            `Preview ${report.preview.length} records from ${file.name}. Confirm merge.`
-                          );
-                        };
-                        input.click();
-                      }}
-                    >
-                      Import file
-                    </button>
-                    {pendingImport && (
-                      <button
-                        type="button"
-                        className="primary"
-                        onClick={() => {
-                          const rep = mergeImported(pendingImport, false);
-                          setPendingImport(null);
-                          setKbHits(searchKb(kbQuery, 15));
-                          setKbImportMsg(
-                            `Merged: +${rep.added} · dup ${rep.skippedDuplicate} · bad ${rep.skippedMalformed}`
-                          );
-                        }}
-                      >
-                        Confirm import
-                      </button>
-                    )}
-                  </div>
-                  <label className="settings-row">
-                    GitHub repo URL
-                    <input
-                      value={ghUrl}
-                      onChange={(e) => setGhUrl(e.target.value)}
-                      placeholder="https://github.com/org/repo"
-                    />
-                  </label>
-                  <div className="settings-row">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void (async () => {
-                          try {
-                            const plan = await planGithubImport(ghUrl);
-                            setGhPlan(plan);
-                            setGhSelected(plan.files.slice(0, 10).map((f) => f.path));
-                            setKbImportMsg(plan.detail);
-                          } catch (err) {
-                            setKbImportMsg(err instanceof Error ? err.message : String(err));
-                          }
-                        })();
-                      }}
-                    >
-                      Inspect GitHub
-                    </button>
-                  </div>
-                  {ghPlan && (
-                    <>
-                      <p className="hint">
-                        {ghPlan.owner}/{ghPlan.repo}@{ghPlan.branch} · licence{" "}
-                        {ghPlan.license || "unknown"} · {ghPlan.files.length} text files
-                      </p>
-                      {ghPlan.requiresApproval && (
-                        <label className="settings-row">
-                          <input
-                            type="checkbox"
-                            checked={ghApproveLicence}
-                            onChange={(e) => setGhApproveLicence(e.target.checked)}
-                          />
-                          I approve import despite unverified licence (local only)
-                        </label>
-                      )}
-                      <div className="settings-row">
-                        <button
-                          type="button"
-                          disabled={ghPlan.requiresApproval && !ghApproveLicence}
-                          onClick={() => {
-                            void (async () => {
-                              try {
-                                const recs = await fetchGithubFiles(
-                                  ghPlan,
-                                  ghSelected,
-                                  ghApproveLicence
-                                );
-                                setPendingImport(recs);
-                                setKbImportMsg(`Fetched ${recs.length} records — confirm merge`);
-                              } catch (err) {
-                                setKbImportMsg(
-                                  err instanceof Error ? err.message : String(err)
-                                );
-                              }
-                            })();
-                          }}
-                        >
-                          Fetch selected files
-                        </button>
-                      </div>
-                      <ul className="setup-list">
-                        {ghPlan.files.slice(0, 12).map((f) => (
-                          <li key={f.path}>
-                            <label>
-                              <input
-                                type="checkbox"
-                                checked={ghSelected.includes(f.path)}
-                                onChange={(e) => {
-                                  setGhSelected((prev) =>
-                                    e.target.checked
-                                      ? [...prev, f.path]
-                                      : prev.filter((p) => p !== f.path)
-                                  );
-                                }}
-                              />{" "}
-                              {f.path}
-                            </label>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                  {kbImportMsg && <p className="hint">{kbImportMsg}</p>}
-
-                  <p className="label">Personal context</p>
-                  <div className="settings-row">
-                    <button type="button" onClick={() => void onImportContext("resume")}>
-                      Import resume .txt
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        personalContext.clear();
-                        setCtxDocs([]);
-                      }}
-                    >
-                      Clear context
-                    </button>
-                  </div>
-                  {ctxDocs.length > 0 && (
-                    <ul className="setup-list">
-                      {ctxDocs.map((d) => (
-                        <li key={d.id}>
-                          {d.kind}: {d.title}{" "}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              personalContext.remove(d.id);
-                              setCtxDocs(personalContext.list());
-                            }}
-                          >
-                            Remove
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
                 </div>
 
                 <div className="settings-section">

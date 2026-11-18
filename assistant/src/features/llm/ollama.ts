@@ -9,7 +9,8 @@ import { mergeSignals, streamOpenAiCompat } from "./openaiCompat";
 import type { PersonalContextSummary } from "../context/types";
 
 export const OLLAMA_DEFAULTS = {
-  baseUrl: "http://127.0.0.1:11434",
+  /** Root or /v1 both OK — openaiBase() normalizes to …/v1 for streaming. */
+  baseUrl: "http://127.0.0.1:11434/v1",
   openaiPath: "/v1",
   model: "qwen2.5:3b",
   apiKey: "ollama",
