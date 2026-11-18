@@ -353,13 +353,18 @@ pub fn start_capture(
         drop(stream);
     });
 
-    ready_rx
-        .recv_timeout(Duration::from_secs(5))
-        .map_err(|_| "WASAPI loopback start timed out".to_string())?
-        .map_err(|e| {
+    match ready_rx.recv_timeout(Duration::from_secs(5)) {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => {
             let _ = handle.join();
-            e
-        })?;
+            return Err(e);
+        }
+        Err(_) => {
+            state.emit_stop.store(true, Ordering::SeqCst);
+            let _ = handle.join();
+            return Err("WASAPI loopback start timed out".to_string());
+        }
+    }
 
     *state.worker.lock().map_err(|e| e.to_string())? = Some(handle);
     *state.device_name.lock().map_err(|e| e.to_string())? = Some(device_name.clone());
