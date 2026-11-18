@@ -26,18 +26,18 @@ export class LlmError extends Error {
 export function classifyHttpError(status: number, body: string): LlmError {
   const snippet = body.slice(0, 200);
   if (status === 401) {
-    return new LlmError(`OpenRouter auth failed (401). Check API key. ${snippet}`, "auth", 401);
+    return new LlmError(`Auth failed (401). Check API key. ${snippet}`, "auth", 401);
   }
   if (status === 403) {
-    return new LlmError(`OpenRouter forbidden (403). ${snippet}`, "forbidden", 403);
+    return new LlmError(`Forbidden (403). ${snippet}`, "forbidden", 403);
   }
   if (status === 429) {
-    return new LlmError(`OpenRouter rate limited (429). ${snippet}`, "rate_limit", 429);
+    return new LlmError(`Rate limited (429). ${snippet}`, "rate_limit", 429);
   }
   if (status >= 500) {
-    return new LlmError(`OpenRouter server error (${status}). ${snippet}`, "server", status);
+    return new LlmError(`Server error (${status}). ${snippet}`, "server", status);
   }
-  return new LlmError(`OpenRouter ${status}: ${snippet}`, "unknown", status);
+  return new LlmError(`HTTP ${status}: ${snippet}`, "unknown", status);
 }
 
 export function classifyCaught(err: unknown, signal?: AbortSignal): LlmError {

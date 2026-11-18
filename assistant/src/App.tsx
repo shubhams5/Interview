@@ -12,7 +12,16 @@ import {
   saveOpenRouterKey,
   type CredentialSource,
 } from "./features/llm/credentials";
-import { streamAnswerTimed } from "./features/llm/openRouter";
+import { ANSWER_LENGTH_LIMITS, type AnswerLengthMode } from "./features/llm/messages";
+import {
+  listOllamaModels,
+  OLLAMA_DEFAULTS,
+  testOllamaConnection,
+} from "./features/llm/ollama";
+import {
+  streamAnswerProvider,
+  type LlmProviderMode,
+} from "./features/llm/provider";
 import {
   beginListenCycle,
   endListenCycleFromMarks,
@@ -133,6 +142,9 @@ export default function App() {
   const [applying, setApplying] = useState(false);
   const [testingMic, setTestingMic] = useState(false);
   const [testingSys, setTestingSys] = useState(false);
+  const [ollamaStatus, setOllamaStatus] = useState<string>("");
+  const [ollamaModels, setOllamaModels] = useState<string[]>([]);
+  const [ollamaTesting, setOllamaTesting] = useState(false);
 
   const speechRef = useRef<TranscriptionProvider | null>(null);
   const providerKeyRef = useRef("");
@@ -427,7 +439,11 @@ export default function App() {
   }, []);
 
   const runPipeline = useCallback(
-    async (question: string, speechFinalizeMs?: number) => {
+    async (
+      question: string,
+      speechFinalizeMs?: number,
+      answerLengthOverride?: AnswerLengthMode
+    ) => {
       const q = question.trim();
       if (!q) return;
       if (submitLockRef.current) return;
@@ -473,9 +489,18 @@ export default function App() {
       }
 
       const hits = retrieved.hits;
-      const keyOk = hasOpenRouterKey() || (await credentialStatus()).hasKey;
+      const mode = settings.llmProviderMode;
+      const needsOpenRouter =
+        mode === "openrouter" ||
+        mode === "openrouter-then-ollama" ||
+        mode === "ollama-then-openrouter";
+      const keyOk =
+        !needsOpenRouter ||
+        mode === "ollama-then-openrouter" ||
+        hasOpenRouterKey() ||
+        (await credentialStatus()).hasKey;
 
-      if (!keyOk) {
+      if (mode === "openrouter" && !keyOk) {
         const soft = hits[0];
         setSession((prev) =>
           applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
@@ -499,19 +524,28 @@ export default function App() {
 
       try {
         let assembled = "";
-        for await (const token of streamAnswerTimed(
+        for await (const token of streamAnswerProvider(
           {
             question: q,
             context: hits,
             personalContext: personal,
             includePersonalContext: includePersonal,
             signal: controller.signal,
-            model: settings.primaryModel || undefined,
-            fallbackModel: settings.fallbackModel || undefined,
+            mode: settings.llmProviderMode,
+            answerLength: answerLengthOverride ?? settings.answerLengthMode,
+            openRouterModel: settings.primaryModel || undefined,
+            openRouterFallbackModel: settings.fallbackModel || undefined,
+            ollamaBaseUrl: settings.ollamaBaseUrl || OLLAMA_DEFAULTS.baseUrl,
+            ollamaModel: settings.ollamaModel || OLLAMA_DEFAULTS.model,
+            ollamaKeepAlive: settings.ollamaKeepAlive || OLLAMA_DEFAULTS.keepAlive,
           },
           (meta) => {
             if (meta.timeToFirstTokenMs != null) timings.llmTtftMs = meta.timeToFirstTokenMs;
             if (meta.totalMs != null) timings.llmTotalMs = meta.totalMs;
+            if (meta.provider) timings.llmProvider = meta.provider;
+            if (meta.modelUsed) timings.llmModel = meta.modelUsed;
+            if (meta.tokensPerSec != null) timings.llmTokPerSec = meta.tokensPerSec;
+            if (meta.usedFallback) timings.llmFallback = true;
           }
         )) {
           assembled += token;
@@ -841,6 +875,15 @@ export default function App() {
     // Manual Ask may re-submit same question intentionally
     submitLockRef.current = false;
     void runPipeline(q);
+  };
+
+  const onAskDetailed = () => {
+    const q =
+      resolveManualQuestion(draft, session.finalizedUtterance, session.livePartial) ||
+      session.submittedQuestion;
+    if (!q.trim()) return;
+    submitLockRef.current = false;
+    void runPipeline(q, undefined, "detailed");
   };
 
   const onSaveKey = async () => {
@@ -1353,6 +1396,124 @@ export default function App() {
 
                 <div className="settings-section">
                   <p className="label">AI provider</p>
+                  <label className="settings-row">
+                    Provider
+                    <select
+                      value={form.llmProviderMode}
+                      onChange={(e) =>
+                        patchForm({
+                          llmProviderMode: e.target.value as LlmProviderMode,
+                        })
+                      }
+                    >
+                      <option value="ollama">Ollama</option>
+                      <option value="openrouter">OpenRouter</option>
+                      <option value="ollama-then-openrouter">
+                        Ollama → OpenRouter fallback
+                      </option>
+                      <option value="openrouter-then-ollama">
+                        OpenRouter → Ollama fallback
+                      </option>
+                    </select>
+                  </label>
+                  <label className="settings-row">
+                    Answer length
+                    <select
+                      value={form.answerLengthMode}
+                      onChange={(e) =>
+                        patchForm({
+                          answerLengthMode: e.target.value as AnswerLengthMode,
+                        })
+                      }
+                    >
+                      {(Object.keys(ANSWER_LENGTH_LIMITS) as AnswerLengthMode[]).map(
+                        (k) => (
+                          <option key={k} value={k}>
+                            {ANSWER_LENGTH_LIMITS[k].label} ({ANSWER_LENGTH_LIMITS[k].hint})
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </label>
+                  <p className="hint">
+                    Default Quick suits this CPU (~9 tok/s on qwen2.5:3b). Fallback never silent —
+                    shown in timings.
+                  </p>
+
+                  <p className="label">Ollama (local)</p>
+                  <label className="settings-row">
+                    Base URL
+                    <input
+                      value={form.ollamaBaseUrl}
+                      onChange={(e) => patchForm({ ollamaBaseUrl: e.target.value })}
+                      placeholder="http://127.0.0.1:11434"
+                    />
+                  </label>
+                  <label className="settings-row">
+                    Model
+                    <select
+                      value={form.ollamaModel}
+                      onChange={(e) => patchForm({ ollamaModel: e.target.value })}
+                    >
+                      {!ollamaModels.includes(form.ollamaModel) && (
+                        <option value={form.ollamaModel}>{form.ollamaModel}</option>
+                      )}
+                      {ollamaModels.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                      <option value="qwen2.5:3b">qwen2.5:3b</option>
+                      <option value="qwen2.5:7b-instruct">qwen2.5:7b-instruct</option>
+                    </select>
+                  </label>
+                  <label className="settings-row">
+                    Keep-alive
+                    <input
+                      value={form.ollamaKeepAlive}
+                      onChange={(e) => patchForm({ ollamaKeepAlive: e.target.value })}
+                      placeholder="30m"
+                    />
+                  </label>
+                  <div className="settings-row">
+                    <button
+                      type="button"
+                      disabled={ollamaTesting}
+                      onClick={() => {
+                        void (async () => {
+                          setOllamaTesting(true);
+                          setOllamaStatus("Testing…");
+                          const st = await testOllamaConnection(form.ollamaBaseUrl);
+                          setOllamaStatus(st.detail);
+                          setOllamaModels(st.models);
+                          setOllamaTesting(false);
+                        })();
+                      }}
+                    >
+                      {ollamaTesting ? "Testing…" : "Test Ollama"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={ollamaTesting}
+                      onClick={() => {
+                        void listOllamaModels(form.ollamaBaseUrl).then((ms) => {
+                          setOllamaModels(ms);
+                          setOllamaStatus(
+                            ms.length ? `Models: ${ms.join(", ")}` : "No models listed"
+                          );
+                        });
+                      }}
+                    >
+                      Refresh models
+                    </button>
+                  </div>
+                  {ollamaStatus && <p className="hint">{ollamaStatus}</p>}
+                  <p className="hint">
+                    Uses existing Docker `jobcopilot_ollama` @ 11434. Does not pull models or
+                    create containers. Prefer qwen2.5:3b on this laptop.
+                  </p>
+
+                  <p className="label">OpenRouter</p>
                   <div className="settings-row">
                     <button type="button" onClick={() => void onSaveKey()}>
                       Save API key
@@ -1367,6 +1528,22 @@ export default function App() {
                     </span>
                   </div>
                   <label className="settings-row">
+                    Primary model
+                    <input
+                      value={form.primaryModel}
+                      onChange={(e) => patchForm({ primaryModel: e.target.value })}
+                      placeholder="openai/gpt-4o-mini"
+                    />
+                  </label>
+                  <label className="settings-row">
+                    Fallback model
+                    <input
+                      value={form.fallbackModel}
+                      onChange={(e) => patchForm({ fallbackModel: e.target.value })}
+                      placeholder="openai/gpt-4o-mini"
+                    />
+                  </label>
+                  <label className="settings-row">
                     <input
                       type="checkbox"
                       checked={form.sendPersonalContextToLlm}
@@ -1374,7 +1551,7 @@ export default function App() {
                         patchForm({ sendPersonalContextToLlm: e.target.checked })
                       }
                     />
-                    Send personal context to OpenRouter
+                    Send personal context to LLM
                   </label>
                 </div>
 
@@ -1538,6 +1715,15 @@ export default function App() {
         {!compact && (
           <button type="button" onClick={onManualSubmit}>
             Ask
+          </button>
+        )}
+        {!compact && (
+          <button
+            type="button"
+            title="Re-ask with Detailed length (~180–250 tokens)"
+            onClick={onAskDetailed}
+          >
+            More detail
           </button>
         )}
         <button type="button" onClick={() => scrollAnswer("up")}>

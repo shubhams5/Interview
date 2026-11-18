@@ -12,6 +12,7 @@
     "check:retrieval": "npx --yes tsx src/features/rag/retrieval.check.ts",
     "check:lifecycle": "npx --yes tsx src/features/session/lifecycle.check.ts",
     "check:all": "npm run check:fastpath && npm run check:retrieval && npm run check:lifecycle",
+    "bench:ollama": "node scripts/llm_benchmark.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"

@@ -58,6 +58,28 @@ python scripts/local_stt_server.py --preload
 
 App launch prepares audio async (devices, mic permission warm, AudioContext, STT `/health`+`/warmup`). Start Mic activates capture only — no repeated health probes when cache warm. First PCM flush at 200 ms, then 600 ms.
 
+## LLM providers
+
+Settings → **AI provider**:
+
+| Mode | Behavior |
+|---|---|
+| Ollama | Local OpenAI-compatible `http://127.0.0.1:11434/v1` (default `qwen2.5:3b`) |
+| OpenRouter | Existing cloud path + keyring key |
+| Ollama → OpenRouter | Explicit fallback only if Ollama yields no tokens |
+| OpenRouter → Ollama | Explicit fallback only if OpenRouter yields no tokens |
+
+Answer length: Quick (default, ~80 tok) / Balanced / Detailed. Footer **More detail** re-asks at Detailed.
+
+Uses existing Docker `jobcopilot_ollama` — does not create containers or pull models.
+
+```bash
+npm run bench:ollama
+# node scripts/llm_benchmark.mjs --model qwen2.5:3b --rounds 3
+```
+
+On i5-10310U expect ~9 tok/s (3B) / ~4 tok/s (7B) — not assumed faster than OpenRouter.
+
 ### Actual utterance / audio limits (local-http)
 
 | Limit | Value |

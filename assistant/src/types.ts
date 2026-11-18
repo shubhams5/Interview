@@ -1,4 +1,6 @@
 import type { AudioInputMode } from "./features/audio/types";
+import type { AnswerLengthMode } from "./features/llm/messages";
+import type { LlmProviderMode } from "./features/llm/provider";
 import type { EmbeddingProviderId } from "./features/rag/embeddings";
 import type { TranscriptionProviderKind } from "./features/transcription/types";
 
@@ -62,6 +64,12 @@ export interface OverlaySettings {
   localSttUrl: string;
   primaryModel: string;
   fallbackModel: string;
+  /** OpenRouter / Ollama / explicit fallback chains */
+  llmProviderMode: LlmProviderMode;
+  ollamaBaseUrl: string;
+  ollamaModel: string;
+  ollamaKeepAlive: string;
+  answerLengthMode: AnswerLengthMode;
   /** When true, personal context appended to LLM prompts — UI must disclose */
   sendPersonalContextToLlm: boolean;
   /** Desktop audio capture mode (WASAPI loopback for system) */
