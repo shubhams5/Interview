@@ -341,7 +341,7 @@ fn build_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn register_shortcuts(app: &AppHandle) -> tauri::Result<()> {
+fn register_shortcuts(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     use tauri_plugin_global_shortcut::{
         Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
     };
@@ -387,20 +387,22 @@ fn register_shortcuts(app: &AppHandle) -> tauri::Result<()> {
             .build(),
     )?;
 
-    app.global_shortcut()
-        .register(Shortcut::new(Some(mods), Code::KeyA))?;
-    app.global_shortcut()
-        .register(Shortcut::new(Some(mods), Code::Space))?;
-    app.global_shortcut()
-        .register(Shortcut::new(Some(mods), Code::KeyL))?;
-    app.global_shortcut()
-        .register(Shortcut::new(Some(mods), Code::Comma))?;
-    app.global_shortcut()
-        .register(Shortcut::new(Some(mods), Code::ArrowUp))?;
-    app.global_shortcut()
-        .register(Shortcut::new(Some(mods), Code::ArrowDown))?;
-    app.global_shortcut()
-        .register(Shortcut::new(Some(mods), Code::KeyQ))?;
+    // global_shortcut::Error is not Into<tauri::Error> — map manually
+    let gs = app.global_shortcut();
+    gs.register(Shortcut::new(Some(mods), Code::KeyA))
+        .map_err(|e| e.to_string())?;
+    gs.register(Shortcut::new(Some(mods), Code::Space))
+        .map_err(|e| e.to_string())?;
+    gs.register(Shortcut::new(Some(mods), Code::KeyL))
+        .map_err(|e| e.to_string())?;
+    gs.register(Shortcut::new(Some(mods), Code::Comma))
+        .map_err(|e| e.to_string())?;
+    gs.register(Shortcut::new(Some(mods), Code::ArrowUp))
+        .map_err(|e| e.to_string())?;
+    gs.register(Shortcut::new(Some(mods), Code::ArrowDown))
+        .map_err(|e| e.to_string())?;
+    gs.register(Shortcut::new(Some(mods), Code::KeyQ))
+        .map_err(|e| e.to_string())?;
 
     Ok(())
 }
@@ -441,7 +443,8 @@ pub fn run() {
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 if !ALLOW_EXIT.load(Ordering::SeqCst) {
-                    api.prevent_default();
+                    // Tauri 2: prevent_close (not prevent_default)
+                    api.prevent_close();
                     let _ = window.hide();
                 }
             }
