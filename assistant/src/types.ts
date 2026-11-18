@@ -9,6 +9,9 @@ export type AnswerStatus =
   | "complete"
   | "error";
 
+export type HorizontalAlign = "left" | "center" | "right";
+export type DisplayMode = "compact" | "expanded";
+
 export interface KbItem {
   id: string;
   topic: string;
@@ -32,6 +35,17 @@ export interface OverlaySettings {
   opacity: number;
   alwaysOnTop: boolean;
   clickThrough: boolean;
+  skipTaskbar: boolean;
+  frameless: boolean;
+  /** Pixels from top of work area (sits below webcam) */
+  topOffset: number;
+  windowWidth: number;
+  windowHeight: number;
+  horizontalAlign: HorizontalAlign;
+  fontSizePx: number;
+  lineHeight: number;
+  answerMaxHeightPx: number;
+  displayMode: DisplayMode;
   /** Pause after final transcript before auto-submit */
   pauseMs: number;
   fastPathThreshold: number;
@@ -54,3 +68,14 @@ export interface AnswerState {
   mode?: "fast-path" | "llm";
   timingsLabel?: string;
 }
+
+/** Documented defaults — registered in Rust (not freely remapped at runtime). */
+export const DEFAULT_SHORTCUTS = {
+  toggleWindow: "Ctrl+Shift+A",
+  toggleClickThrough: "Ctrl+Shift+Space",
+  toggleListen: "Ctrl+Shift+L",
+  openSettings: "Ctrl+Shift+,",
+  scrollUp: "Ctrl+Shift+↑",
+  scrollDown: "Ctrl+Shift+↓",
+  exit: "Ctrl+Shift+Q",
+} as const;

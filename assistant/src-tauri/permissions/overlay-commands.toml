@@ -1,6 +1,6 @@
 [[permission]]
 identifier = "allow-overlay-commands"
-description = "Allow overlay window and secret store commands"
+description = "Allow overlay window, tray helpers, and secret store commands"
 commands.allow = [
   "set_window_opacity",
   "set_always_on_top",
@@ -8,6 +8,10 @@ commands.allow = [
   "toggle_click_through",
   "set_overlay_visible",
   "toggle_overlay_visible",
+  "set_skip_taskbar",
+  "set_decorations",
+  "position_teleprompter",
+  "app_quit",
   "secret_set",
   "secret_get",
   "secret_delete"

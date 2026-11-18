@@ -1,25 +1,17 @@
-# Tauri shell
+# Tauri shell — teleprompter + tray
 
-Config: `tauri.conf.json`. Run from **`assistant/`**, not repo root.
+Run from `assistant/`:
 
 ```bash
-cd assistant
-npm install
 npm run tauri:dev
 ```
 
-## Mic
+## Features (Rust)
 
-WebView2 Web Speech fails with `network`. Use `scripts/local_stt_server.py` or browser `npm run dev`.
+- System tray (`tray-icon` feature): Open / Hide / Listen / Settings / Exit
+- Close → hide (process + tray stay alive)
+- `skipTaskbar`, always-on-top, frameless, opacity, click-through
+- `position_teleprompter` clamps to monitor work area
+- Global shortcuts emit `assistant-command` for listen/scroll/settings
 
-## Secrets
-
-`secret_set` / `secret_get` / `secret_delete` use OS keyring (`com.interview.assistant`).
-
-## Overlay
-
-- Opacity: `set_window_opacity` (Win32 layered)
-- Always on top / click-through / show-hide commands
-- Global shortcuts registered from frontend plugin
-
-No screen-capture exclusion / stealth behavior.
+No screen-capture stealth.

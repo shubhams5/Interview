@@ -1,14 +1,81 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 use tauri::webview::{PermissionKind, PermissionResponse};
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewWindow, WindowEvent,
+};
 
 static CLICK_THROUGH: AtomicBool = AtomicBool::new(false);
+static ALLOW_EXIT: AtomicBool = AtomicBool::new(false);
+static TRAY_BUILT: AtomicBool = AtomicBool::new(false);
+/// Last opacity alpha 0–255. Win32 style changes (click-through / show) drop LWA_ALPHA — restore this.
+static CURRENT_ALPHA: AtomicU8 = AtomicU8::new(230); // ~0.9
+
+const TRAY_ID: &str = "main";
+const CMD_EVENT: &str = "assistant-command";
+
+fn emit_cmd(app: &AppHandle, action: &str) {
+    let _ = app.emit(CMD_EVENT, action);
+}
+
+/// Re-apply stored layered alpha after WS_EX_* changes (otherwise opacity jumps to fully opaque).
+fn reapply_opacity(window: &WebviewWindow) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GetWindowLongPtrW, SetLayeredWindowAttributes, SetWindowLongPtrW, GWL_EXSTYLE,
+            LWA_ALPHA, WS_EX_LAYERED,
+        };
+        let Ok(hwnd_raw) = window.hwnd() else {
+            return;
+        };
+        let hwnd = hwnd_raw.0 as windows_sys::Win32::Foundation::HWND;
+        let alpha = CURRENT_ALPHA.load(Ordering::SeqCst);
+        unsafe {
+            let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
+            let _ = SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA);
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = window;
+    }
+}
+
+fn show_main(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+        reapply_opacity(&window);
+    }
+}
+
+fn hide_main(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+    }
+}
+
+fn quit_app(app: &AppHandle) {
+    ALLOW_EXIT.store(true, Ordering::SeqCst);
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        let _ = tray.set_visible(false);
+    }
+    // Stop click-through so OS not left with transparent ghost
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = set_click_through(window, false);
+    }
+    app.exit(0);
+}
 
 /// Fade whole HWND (title bar + webview). CSS alpha cannot punch through WebView2.
 #[tauri::command]
 fn set_window_opacity(window: WebviewWindow, opacity: f64) -> Result<(), String> {
     let clamped = opacity.clamp(0.25, 1.0);
+    let alpha = (clamped * 255.0).round() as u8;
+    CURRENT_ALPHA.store(alpha, Ordering::SeqCst);
 
     #[cfg(windows)]
     {
@@ -19,7 +86,6 @@ fn set_window_opacity(window: WebviewWindow, opacity: f64) -> Result<(), String>
 
         let hwnd = window.hwnd().map_err(|e| e.to_string())?;
         let hwnd = hwnd.0 as windows_sys::Win32::Foundation::HWND;
-        let alpha = (clamped * 255.0).round() as u8;
         unsafe {
             let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
             SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
@@ -32,8 +98,7 @@ fn set_window_opacity(window: WebviewWindow, opacity: f64) -> Result<(), String>
 
     #[cfg(not(windows))]
     {
-        let _ = (window, clamped);
-        // ponytail: Windows-first overlay. macOS/Linux opacity later if needed.
+        let _ = window;
         Ok(())
     }
 }
@@ -45,7 +110,6 @@ fn set_always_on_top(window: WebviewWindow, enabled: bool) -> Result<(), String>
         .map_err(|e| e.to_string())
 }
 
-/// Click-through via WS_EX_TRANSPARENT + layered. Escape: Ctrl+Shift+Space.
 #[tauri::command]
 fn set_click_through(window: WebviewWindow, enabled: bool) -> Result<(), String> {
     CLICK_THROUGH.store(enabled, Ordering::SeqCst);
@@ -69,6 +133,8 @@ fn set_click_through(window: WebviewWindow, enabled: bool) -> Result<(), String>
             SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex);
         }
         let _ = window.set_ignore_cursor_events(enabled);
+        // Changing WS_EX_* clears layered alpha — restore user opacity
+        reapply_opacity(&window);
         return Ok(());
     }
 
@@ -81,9 +147,17 @@ fn set_click_through(window: WebviewWindow, enabled: bool) -> Result<(), String>
 }
 
 #[tauri::command]
-fn toggle_click_through(window: WebviewWindow) -> Result<bool, String> {
+fn toggle_click_through(app: AppHandle, window: WebviewWindow) -> Result<bool, String> {
     let next = !CLICK_THROUGH.load(Ordering::SeqCst);
     set_click_through(window, next)?;
+    emit_cmd(
+        &app,
+        if next {
+            "click-through-on"
+        } else {
+            "click-through-off"
+        },
+    );
     Ok(next)
 }
 
@@ -91,7 +165,9 @@ fn toggle_click_through(window: WebviewWindow) -> Result<bool, String> {
 fn set_overlay_visible(window: WebviewWindow, visible: bool) -> Result<(), String> {
     if visible {
         window.show().map_err(|e| e.to_string())?;
+        let _ = window.unminimize();
         window.set_focus().map_err(|e| e.to_string())?;
+        reapply_opacity(&window);
     } else {
         window.hide().map_err(|e| e.to_string())?;
     }
@@ -101,8 +177,69 @@ fn set_overlay_visible(window: WebviewWindow, visible: bool) -> Result<(), Strin
 #[tauri::command]
 fn toggle_overlay_visible(window: WebviewWindow) -> Result<bool, String> {
     let visible = window.is_visible().map_err(|e| e.to_string())?;
-    set_overlay_visible(window, !visible)?;
+    set_overlay_visible(window.clone(), !visible)?;
     Ok(!visible)
+}
+
+#[tauri::command]
+fn set_skip_taskbar(window: WebviewWindow, skip: bool) -> Result<(), String> {
+    window.set_skip_taskbar(skip).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn set_decorations(window: WebviewWindow, decorations: bool) -> Result<(), String> {
+    window
+        .set_decorations(decorations)
+        .map_err(|e| e.to_string())
+}
+
+/// Place teleprompter on primary/current monitor. Clamps inside work area.
+#[tauri::command]
+fn position_teleprompter(
+    window: WebviewWindow,
+    top_offset: f64,
+    width: f64,
+    height: f64,
+    align: String,
+) -> Result<(), String> {
+    let monitor = window
+        .current_monitor()
+        .map_err(|e| e.to_string())?
+        .or_else(|| window.primary_monitor().ok().flatten())
+        .ok_or_else(|| "No monitor available".to_string())?;
+
+    let scale = monitor.scale_factor();
+    let work = monitor.work_area();
+    let work_w = work.size.width as f64 / scale;
+    let work_h = work.size.height as f64 / scale;
+    let origin_x = work.position.x as f64 / scale;
+    let origin_y = work.position.y as f64 / scale;
+
+    let w = width.clamp(280.0, work_w.max(280.0));
+    let h = height.clamp(120.0, work_h.max(120.0));
+    let margin = 8.0;
+
+    let x = match align.as_str() {
+        "left" => origin_x + margin,
+        "right" => origin_x + work_w - w - margin,
+        _ => origin_x + ((work_w - w) / 2.0).max(margin),
+    };
+    let max_y = (origin_y + work_h - h).max(origin_y);
+    let y = (origin_y + top_offset.max(0.0)).clamp(origin_y, max_y);
+
+    window
+        .set_size(LogicalSize::new(w, h))
+        .map_err(|e| e.to_string())?;
+    window
+        .set_position(LogicalPosition::new(x, y))
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn app_quit(app: AppHandle) -> Result<(), String> {
+    quit_app(&app);
+    Ok(())
 }
 
 #[tauri::command]
@@ -134,9 +271,147 @@ fn secret_delete(account: String) -> Result<(), String> {
     }
 }
 
-fn apply_initial_opacity(app: &AppHandle) {
+fn build_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    if TRAY_BUILT.swap(true, Ordering::SeqCst) {
+        return Ok(());
+    }
+    if app.tray_by_id(TRAY_ID).is_some() {
+        return Ok(());
+    }
+
+    use tauri::menu::{Menu, MenuItem};
+    use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+
+    let open_i = MenuItem::with_id(app, "open", "Open Teleprompter", true, None::<&str>)?;
+    let hide_i = MenuItem::with_id(app, "hide", "Hide Window", true, None::<&str>)?;
+    let start_i = MenuItem::with_id(app, "start_listen", "Start Listening", true, None::<&str>)?;
+    let stop_i = MenuItem::with_id(app, "stop_listen", "Stop Listening", true, None::<&str>)?;
+    let settings_i = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
+    let exit_i = MenuItem::with_id(app, "exit", "Exit", true, None::<&str>)?;
+
+    let menu = Menu::with_items(
+        app,
+        &[&open_i, &hide_i, &start_i, &stop_i, &settings_i, &exit_i],
+    )?;
+
+    let icon = app
+        .default_window_icon()
+        .cloned()
+        .ok_or("missing default window icon for tray")?;
+
+    let _tray = TrayIconBuilder::with_id(TRAY_ID)
+        .icon(icon)
+        .tooltip("Interview Assistant — teleprompter")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "open" => {
+                show_main(app);
+                emit_cmd(app, "open");
+            }
+            "hide" => {
+                hide_main(app);
+            }
+            "start_listen" => {
+                show_main(app);
+                emit_cmd(app, "start-listen");
+            }
+            "stop_listen" => {
+                emit_cmd(app, "stop-listen");
+            }
+            "settings" => {
+                show_main(app);
+                emit_cmd(app, "open-settings");
+            }
+            "exit" => quit_app(app),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                show_main(tray.app_handle());
+            }
+        })
+        .build(app)?;
+
+    Ok(())
+}
+
+fn register_shortcuts(app: &AppHandle) -> tauri::Result<()> {
+    use tauri_plugin_global_shortcut::{
+        Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
+    };
+
+    let mods = Modifiers::CONTROL | Modifiers::SHIFT;
+
+    app.plugin(
+        tauri_plugin_global_shortcut::Builder::new()
+            .with_handler(move |app, shortcut, event| {
+                if event.state != ShortcutState::Pressed {
+                    return;
+                }
+                let mods = Modifiers::CONTROL | Modifiers::SHIFT;
+                let vis = Shortcut::new(Some(mods), Code::KeyA);
+                let click = Shortcut::new(Some(mods), Code::Space);
+                let listen = Shortcut::new(Some(mods), Code::KeyL);
+                let settings = Shortcut::new(Some(mods), Code::Comma);
+                let scroll_up = Shortcut::new(Some(mods), Code::ArrowUp);
+                let scroll_down = Shortcut::new(Some(mods), Code::ArrowDown);
+                let exit = Shortcut::new(Some(mods), Code::KeyQ);
+
+                if shortcut == &vis {
+                    if let Some(window) = app.get_webview_window("main") {
+                        let _ = toggle_overlay_visible(window);
+                    }
+                } else if shortcut == &click {
+                    if let Some(window) = app.get_webview_window("main") {
+                        let _ = toggle_click_through(app.clone(), window);
+                    }
+                } else if shortcut == &listen {
+                    emit_cmd(app, "toggle-listen");
+                } else if shortcut == &settings {
+                    show_main(app);
+                    emit_cmd(app, "open-settings");
+                } else if shortcut == &scroll_up {
+                    emit_cmd(app, "scroll-up");
+                } else if shortcut == &scroll_down {
+                    emit_cmd(app, "scroll-down");
+                } else if shortcut == &exit {
+                    quit_app(app);
+                }
+            })
+            .build(),
+    )?;
+
+    app.global_shortcut()
+        .register(Shortcut::new(Some(mods), Code::KeyA))?;
+    app.global_shortcut()
+        .register(Shortcut::new(Some(mods), Code::Space))?;
+    app.global_shortcut()
+        .register(Shortcut::new(Some(mods), Code::KeyL))?;
+    app.global_shortcut()
+        .register(Shortcut::new(Some(mods), Code::Comma))?;
+    app.global_shortcut()
+        .register(Shortcut::new(Some(mods), Code::ArrowUp))?;
+    app.global_shortcut()
+        .register(Shortcut::new(Some(mods), Code::ArrowDown))?;
+    app.global_shortcut()
+        .register(Shortcut::new(Some(mods), Code::KeyQ))?;
+
+    Ok(())
+}
+
+fn apply_initial_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
-        let _ = set_window_opacity(window, 0.9);
+        let _ = set_window_opacity(window.clone(), 0.9);
+        let _ = window.set_skip_taskbar(true);
+        let _ = window.set_always_on_top(true);
+        // Default teleprompter placement — frontend may refine from saved settings
+        let _ = position_teleprompter(window, 48.0, 720.0, 220.0, "center".into());
     }
 }
 
@@ -151,6 +426,10 @@ pub fn run() {
             toggle_click_through,
             set_overlay_visible,
             toggle_overlay_visible,
+            set_skip_taskbar,
+            set_decorations,
+            position_teleprompter,
+            app_quit,
             secret_set,
             secret_get,
             secret_delete
@@ -159,47 +438,20 @@ pub fn run() {
             PermissionKind::Microphone => PermissionResponse::Allow,
             _ => PermissionResponse::Default,
         })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if !ALLOW_EXIT.load(Ordering::SeqCst) {
+                    api.prevent_default();
+                    let _ = window.hide();
+                }
+            }
+        })
         .setup(|app| {
-            apply_initial_opacity(app.handle());
+            apply_initial_window(app.handle());
             #[cfg(desktop)]
             {
-                use tauri_plugin_global_shortcut::{
-                    Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
-                };
-
-                let toggle_vis =
-                    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyA);
-                let toggle_click =
-                    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
-
-                app.handle().plugin(
-                    tauri_plugin_global_shortcut::Builder::new()
-                        .with_handler(move |app, shortcut, event| {
-                            if event.state != ShortcutState::Pressed {
-                                return;
-                            }
-                            let Some(window) = app.get_webview_window("main") else {
-                                return;
-                            };
-                            let vis = Shortcut::new(
-                                Some(Modifiers::CONTROL | Modifiers::SHIFT),
-                                Code::KeyA,
-                            );
-                            let click = Shortcut::new(
-                                Some(Modifiers::CONTROL | Modifiers::SHIFT),
-                                Code::Space,
-                            );
-                            if shortcut == &vis {
-                                let _ = toggle_overlay_visible(window);
-                            } else if shortcut == &click {
-                                let _ = toggle_click_through(window);
-                            }
-                        })
-                        .build(),
-                )?;
-
-                app.global_shortcut().register(toggle_vis)?;
-                app.global_shortcut().register(toggle_click)?;
+                build_tray(app.handle())?;
+                register_shortcuts(app.handle())?;
             }
             Ok(())
         })

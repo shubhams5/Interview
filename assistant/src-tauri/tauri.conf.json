@@ -14,16 +14,18 @@
       {
         "label": "main",
         "title": "Interview Assistant",
-        "width": 520,
-        "height": 680,
-        "minWidth": 360,
-        "minHeight": 420,
+        "width": 720,
+        "height": 220,
+        "minWidth": 320,
+        "minHeight": 140,
         "resizable": true,
         "decorations": false,
         "transparent": false,
         "alwaysOnTop": true,
-        "shadow": true
-
+        "skipTaskbar": true,
+        "shadow": true,
+        "visible": true,
+        "focus": true
       }
     ],
     "security": {

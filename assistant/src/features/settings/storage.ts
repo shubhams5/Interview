@@ -2,10 +2,20 @@ import type { OverlaySettings } from "../../types";
 
 const KEY = "interview-assistant:overlay";
 
-const defaults: OverlaySettings = {
+export const defaults: OverlaySettings = {
   opacity: 0.9,
   alwaysOnTop: true,
   clickThrough: false,
+  skipTaskbar: true,
+  frameless: true,
+  topOffset: 48,
+  windowWidth: 720,
+  windowHeight: 220,
+  horizontalAlign: "center",
+  fontSizePx: 18,
+  lineHeight: 1.45,
+  answerMaxHeightPx: 160,
+  displayMode: "compact",
   pauseMs: 900,
   fastPathThreshold: 12,
   hybridCacheThreshold: 0.72,

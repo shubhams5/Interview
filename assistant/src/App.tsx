@@ -29,12 +29,20 @@ import {
   type TranscriptionStatus,
 } from "./features/transcription";
 import {
+  applyWindowLayout,
+  applyWindowPosition,
+  appQuit,
   registerOverlayShortcuts,
-  setAlwaysOnTop,
-  setClickThrough,
+  setOverlayVisible,
+  shortcutHintText,
 } from "./features/window/overlay";
-import { applyOverlayOpacity } from "./features/window/opacity";
-import type { AnswerState, KbItem, OverlaySettings } from "./types";
+import {
+  DEFAULT_SHORTCUTS,
+  type AnswerState,
+  type HorizontalAlign,
+  type KbItem,
+  type OverlaySettings,
+} from "./types";
 
 const kb = kbRaw as KbItem[];
 const inTauri = isTauriRuntime();
@@ -57,20 +65,26 @@ export default function App() {
   const [credMeta, setCredMeta] = useState<CredentialSource | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [ctxDocs, setCtxDocs] = useState<ContextDocument[]>(() => personalContext.list());
-  const [shortcutHint, setShortcutHint] = useState<string | null>(null);
+  const [shortcutHint, setShortcutHint] = useState<string | null>(() =>
+    inTauri ? null : shortcutHintText()
+  );
   const [externalContextWarn, setExternalContextWarn] = useState(false);
 
   const speechRef = useRef<TranscriptionProvider | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<number | null>(null);
   const speechMarkRef = useRef<number | null>(null);
+  const answerScrollRef = useRef<HTMLDivElement | null>(null);
+  const listeningRef = useRef(false);
+  const toggleListenRef = useRef<() => Promise<void>>(async () => {});
 
+  const compact = settings.displayMode === "compact" && !showSettings;
   const statusLabel = useMemo(() => {
     const parts: string[] = [];
     if (listening) parts.push("Listening");
-    if (state.status === "searching") parts.push("Retrieving");
+    if (state.status === "searching") parts.push("Processing");
     else if (state.status === "streaming") parts.push("Generating");
-    else if (state.status === "complete" && !listening) parts.push("Complete");
+    else if (state.status === "complete" && !listening) parts.push("Ready");
     else if (state.status === "error" && !listening) parts.push("Error");
     else if (!listening && state.status === "idle") parts.push("Idle");
     return parts.join(" · ") || "Idle";
@@ -107,15 +121,21 @@ export default function App() {
 
   useEffect(() => {
     saveSettings(settings);
-    void applyOverlayOpacity(settings.opacity).catch(() => {});
-    void setAlwaysOnTop(settings.alwaysOnTop).catch(() => {});
-    void setClickThrough(settings.clickThrough).catch(() => {});
+    // Layout applies opacity last (click-through would otherwise wipe Win32 alpha)
+    void applyWindowLayout(settings).catch(() => {});
   }, [settings]);
 
   useEffect(() => {
     if (!inTauri) return;
     void registerOverlayShortcuts().then(setShortcutHint);
   }, []);
+
+  // Keep latest answer scrolled into view while streaming
+  useEffect(() => {
+    const el = answerScrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [state.answer, state.status]);
 
   useEffect(() => {
     return () => {
@@ -140,6 +160,12 @@ export default function App() {
         ? { ...prev, status: prev.answer ? "complete" : "idle", error: "Cancelled" }
         : prev
     );
+  }, []);
+
+  const scrollAnswer = useCallback((dir: "up" | "down") => {
+    const el = answerScrollRef.current;
+    if (!el) return;
+    el.scrollBy({ top: dir === "up" ? -80 : 80, behavior: "smooth" });
   }, []);
 
   const runPipeline = useCallback(
@@ -284,7 +310,7 @@ export default function App() {
   );
 
   const toggleListen = useCallback(async () => {
-    if (listening) {
+    if (listeningRef.current) {
       await speechRef.current?.stop();
       speechRef.current = null;
       setListening(false);
@@ -310,7 +336,6 @@ export default function App() {
         setListening(false);
         void speechRef.current?.dispose();
         speechRef.current = null;
-        // No silent provider switch
       });
 
       await provider.start();
@@ -329,12 +354,76 @@ export default function App() {
       }));
       setListening(false);
     }
-  }, [finalizeQuestion, listening, settings.localSttUrl, settings.sttProvider]);
+  }, [finalizeQuestion, settings.localSttUrl, settings.sttProvider]);
+
+  useEffect(() => {
+    listeningRef.current = listening;
+  }, [listening]);
+
+  useEffect(() => {
+    toggleListenRef.current = toggleListen;
+  }, [toggleListen]);
+
+  // Tray / global shortcut bridge — hide must NOT stop transcription
+  useEffect(() => {
+    if (!inTauri) return;
+    const unlistenRef: { current: (() => void) | null } = { current: null };
+    let cancelled = false;
+    void (async () => {
+      const { listen } = await import("@tauri-apps/api/event");
+      if (cancelled) return;
+      unlistenRef.current = await listen<string>("assistant-command", (event) => {
+        const action = event.payload;
+        switch (action) {
+          case "start-listen":
+            if (!listeningRef.current) void toggleListenRef.current();
+            break;
+          case "stop-listen":
+            if (listeningRef.current) void toggleListenRef.current();
+            break;
+          case "toggle-listen":
+            void toggleListenRef.current();
+            break;
+          case "open-settings":
+            setShowSettings(true);
+            setSettings((s) => ({ ...s, displayMode: "expanded" }));
+            break;
+          case "scroll-up":
+            scrollAnswer("up");
+            break;
+          case "scroll-down":
+            scrollAnswer("down");
+            break;
+          case "click-through-on":
+            setSettings((s) => ({ ...s, clickThrough: true }));
+            break;
+          case "click-through-off":
+            setSettings((s) => ({ ...s, clickThrough: false }));
+            break;
+          default:
+            break;
+        }
+      });
+    })();
+    return () => {
+      cancelled = true;
+      unlistenRef.current?.();
+    };
+  }, [scrollAnswer]);
+
+  // Reposition only on display change — full layout would fight shortcut click-through
+  useEffect(() => {
+    if (!inTauri) return;
+    const onResize = () => {
+      void applyWindowPosition(settings).catch(() => {});
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [settings]);
 
   const onManualSubmit = () => {
     const q = draft.trim();
     if (!q) return;
-    // Keep transcript; do not clear partial
     void runPipeline(q);
   };
 
@@ -382,20 +471,30 @@ export default function App() {
     setCtxDocs(personalContext.list());
   };
 
+  const patch = (partialSettings: Partial<OverlaySettings>) =>
+    setSettings((s) => ({ ...s, ...partialSettings }));
+
+  const cssVars = {
+    ["--overlay-alpha" as string]: String(settings.opacity),
+    ["--answer-font" as string]: `${settings.fontSizePx}px`,
+    ["--answer-leading" as string]: String(settings.lineHeight),
+    ["--answer-max-h" as string]: `${settings.answerMaxHeightPx}px`,
+  };
+
   return (
-    <div
-      className="overlay"
-      style={
-        inTauri ? undefined : { ["--overlay-alpha" as string]: String(settings.opacity) }
-      }
-    >
-      <header className="overlay-header" data-tauri-drag-region>
-        <div>
-          <span
-            className={`status-dot${listening ? " live" : ""}${state.status === "error" ? " err" : ""}`}
-          />
-          {statusLabel}
-          {state.mode ? ` · ${state.mode}` : ""}
+    <div className={`overlay${compact ? " compact" : " expanded"}`} style={cssVars}>
+      <header className="overlay-header">
+        <div className="drag-region" data-tauri-drag-region title="Drag to move">
+          <span className="drag-grip" aria-hidden>
+            ⋮⋮
+          </span>
+          <div className="status-line">
+            <span
+              className={`status-dot${listening ? " live" : ""}${state.status === "searching" || state.status === "streaming" ? " busy" : ""}${state.status === "error" ? " err" : ""}`}
+            />
+            <span className="status-text">{statusLabel}</span>
+            {state.mode ? <span className="mode-pill">{state.mode}</span> : null}
+          </div>
         </div>
         <div className="header-actions">
           {(state.status === "streaming" || state.status === "searching") && (
@@ -403,9 +502,30 @@ export default function App() {
               Cancel
             </button>
           )}
-          <button type="button" onClick={() => setShowSettings((v) => !v)}>
+          <button
+            type="button"
+            onClick={() =>
+              patch({
+                displayMode: settings.displayMode === "compact" ? "expanded" : "compact",
+              })
+            }
+          >
+            {settings.displayMode === "compact" ? "Expand" : "Compact"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowSettings((v) => !v);
+              if (!showSettings) patch({ displayMode: "expanded" });
+            }}
+          >
             Settings
           </button>
+          {inTauri && (
+            <button type="button" onClick={() => void setOverlayVisible(false)}>
+              Hide
+            </button>
+          )}
           <button type="button" onClick={clearAnswer}>
             Clear
           </button>
@@ -413,23 +533,209 @@ export default function App() {
       </header>
 
       <div className="overlay-body">
-        <div className="setup-panel">
-          <p className="label">Setup · STT: {sttStatus?.label ?? "…"}</p>
-          {sttStatus && <p className="hint">{sttStatus.detail}</p>}
-          <ul className="setup-list">
-            {setupItems.map((item) => (
-              <li key={item.id} className={item.ok ? "ok" : "missing"}>
-                <strong>{item.ok ? "OK" : "MISSING"}</strong> — {item.title}
-                {!item.ok && <span className="setup-fix"> {item.fix}</span>}
-              </li>
-            ))}
-          </ul>
-          {shortcutHint && <p className="hint">{shortcutHint}</p>}
+        {/* Prompter answer — primary surface */}
+        <div className="prompter-answer">
+          <p className="label">Answer</p>
+          <div
+            className="answer-scroll"
+            ref={answerScrollRef}
+            style={{ maxHeight: settings.answerMaxHeightPx }}
+          >
+            <p className="a-text">
+              {state.status === "searching"
+                ? "Searching knowledge base…"
+                : state.answer || (listening ? "Listening…" : "Waiting for a question…")}
+            </p>
+          </div>
+          {!compact && state.sources.length > 0 && (
+            <p className="sources">
+              Sources:{" "}
+              {state.sources
+                .slice(0, 3)
+                .map((s) => `${s.topic} (${s.score})`)
+                .join(" · ")}
+            </p>
+          )}
+          {!compact && state.timingsLabel && <p className="timings">{state.timingsLabel}</p>}
         </div>
+
+        {/* Compact context strip */}
+        <div className="context-strip">
+          {(partial || listening) && (
+            <div className="transcript mini">
+              <span className="label">Live</span>
+              <span className="q-text">{partial || "Speak now…"}</span>
+            </div>
+          )}
+          {state.question && (
+            <div className="transcript mini">
+              <span className="label">Q</span>
+              <span className="q-text">{state.question}</span>
+            </div>
+          )}
+        </div>
+
+        {state.error && <p className="error">{state.error}</p>}
+        {externalContextWarn && (
+          <p className="warn">Personal context included in OpenRouter request this answer.</p>
+        )}
+
+        {!compact && (
+          <>
+            <div className="setup-panel">
+              <p className="label">Setup · STT: {sttStatus?.label ?? "…"}</p>
+              {sttStatus && <p className="hint">{sttStatus.detail}</p>}
+              <ul className="setup-list">
+                {setupItems.map((item) => (
+                  <li key={item.id} className={item.ok ? "ok" : "missing"}>
+                    <strong>{item.ok ? "OK" : "MISSING"}</strong> — {item.title}
+                    {!item.ok && <span className="setup-fix"> {item.fix}</span>}
+                  </li>
+                ))}
+              </ul>
+              {shortcutHint && <p className="hint">{shortcutHint}</p>}
+            </div>
+
+            <div className="draft-block">
+              <p className="label">Question (edit + submit)</p>
+              <textarea
+                className="draft-input"
+                rows={2}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="Type or speak a question…"
+              />
+              <div className="draft-actions">
+                <button type="button" className="primary" onClick={onManualSubmit}>
+                  Ask
+                </button>
+              </div>
+            </div>
+          </>
+        )}
 
         {showSettings && (
           <div className="settings-panel">
-            <p className="label">Settings</p>
+            <p className="label">Teleprompter</p>
+            <label className="settings-row">
+              Top offset (px)
+              <input
+                type="number"
+                min={0}
+                max={800}
+                value={settings.topOffset}
+                onChange={(e) => patch({ topOffset: Number(e.target.value) })}
+              />
+            </label>
+            <label className="settings-row">
+              Width
+              <input
+                type="number"
+                min={320}
+                max={2000}
+                value={settings.windowWidth}
+                onChange={(e) => patch({ windowWidth: Number(e.target.value) })}
+              />
+            </label>
+            <label className="settings-row">
+              Height (compact)
+              <input
+                type="number"
+                min={140}
+                max={1200}
+                value={settings.windowHeight}
+                onChange={(e) => patch({ windowHeight: Number(e.target.value) })}
+              />
+            </label>
+            <label className="settings-row">
+              Align
+              <select
+                value={settings.horizontalAlign}
+                onChange={(e) =>
+                  patch({ horizontalAlign: e.target.value as HorizontalAlign })
+                }
+              >
+                <option value="left">left</option>
+                <option value="center">center</option>
+                <option value="right">right</option>
+              </select>
+            </label>
+            <label className="settings-row">
+              Font size
+              <input
+                type="number"
+                min={12}
+                max={42}
+                value={settings.fontSizePx}
+                onChange={(e) => patch({ fontSizePx: Number(e.target.value) })}
+              />
+            </label>
+            <label className="settings-row">
+              Line height
+              <input
+                type="number"
+                min={1}
+                max={2.5}
+                step={0.05}
+                value={settings.lineHeight}
+                onChange={(e) => patch({ lineHeight: Number(e.target.value) })}
+              />
+            </label>
+            <label className="settings-row">
+              Answer max height
+              <input
+                type="number"
+                min={60}
+                max={800}
+                value={settings.answerMaxHeightPx}
+                onChange={(e) => patch({ answerMaxHeightPx: Number(e.target.value) })}
+              />
+            </label>
+            <label className="settings-row">
+              Opacity
+              <input
+                type="range"
+                min={0.25}
+                max={1}
+                step={0.05}
+                value={settings.opacity}
+                onChange={(e) => patch({ opacity: Number(e.target.value) })}
+              />
+            </label>
+            <label className="settings-row">
+              <input
+                type="checkbox"
+                checked={settings.alwaysOnTop}
+                onChange={(e) => patch({ alwaysOnTop: e.target.checked })}
+              />
+              Always on top
+            </label>
+            <label className="settings-row">
+              <input
+                type="checkbox"
+                checked={settings.skipTaskbar}
+                onChange={(e) => patch({ skipTaskbar: e.target.checked })}
+              />
+              Hide from taskbar (tray remains)
+            </label>
+            <label className="settings-row">
+              <input
+                type="checkbox"
+                checked={settings.frameless}
+                onChange={(e) => patch({ frameless: e.target.checked })}
+              />
+              Frameless window
+            </label>
+            <label className="settings-row">
+              <input
+                type="checkbox"
+                checked={settings.clickThrough}
+                onChange={(e) => patch({ clickThrough: e.target.checked })}
+              />
+              Click-through ({DEFAULT_SHORTCUTS.toggleClickThrough} restores)
+            </label>
+
+            <p className="label">API / STT</p>
             <div className="settings-row">
               <button type="button" onClick={() => void onSaveKey()}>
                 Save API key
@@ -448,10 +754,7 @@ export default function App() {
               <select
                 value={settings.sttProvider}
                 onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    sttProvider: e.target.value as OverlaySettings["sttProvider"],
-                  })
+                  patch({ sttProvider: e.target.value as OverlaySettings["sttProvider"] })
                 }
               >
                 <option value="auto">auto</option>
@@ -463,7 +766,7 @@ export default function App() {
               Local STT URL
               <input
                 value={settings.localSttUrl}
-                onChange={(e) => setSettings({ ...settings, localSttUrl: e.target.value })}
+                onChange={(e) => patch({ localSttUrl: e.target.value })}
               />
             </label>
             <label className="settings-row">
@@ -471,7 +774,7 @@ export default function App() {
               <input
                 placeholder="openai/gpt-4o-mini"
                 value={settings.primaryModel}
-                onChange={(e) => setSettings({ ...settings, primaryModel: e.target.value })}
+                onChange={(e) => patch({ primaryModel: e.target.value })}
               />
             </label>
             <label className="settings-row">
@@ -479,32 +782,14 @@ export default function App() {
               <input
                 placeholder="openai/gpt-4o-mini"
                 value={settings.fallbackModel}
-                onChange={(e) => setSettings({ ...settings, fallbackModel: e.target.value })}
+                onChange={(e) => patch({ fallbackModel: e.target.value })}
               />
-            </label>
-            <label className="settings-row">
-              <input
-                type="checkbox"
-                checked={settings.alwaysOnTop}
-                onChange={(e) => setSettings({ ...settings, alwaysOnTop: e.target.checked })}
-              />
-              Always on top
-            </label>
-            <label className="settings-row">
-              <input
-                type="checkbox"
-                checked={settings.clickThrough}
-                onChange={(e) => setSettings({ ...settings, clickThrough: e.target.checked })}
-              />
-              Click-through (Ctrl+Shift+Space restores)
             </label>
             <label className="settings-row">
               <input
                 type="checkbox"
                 checked={settings.sendPersonalContextToLlm}
-                onChange={(e) =>
-                  setSettings({ ...settings, sendPersonalContextToLlm: e.target.checked })
-                }
+                onChange={(e) => patch({ sendPersonalContextToLlm: e.target.checked })}
               />
               Send personal context to OpenRouter (external)
             </label>
@@ -543,69 +828,27 @@ export default function App() {
                 ))}
               </ul>
             )}
-          </div>
-        )}
 
-        {externalContextWarn && (
-          <p className="warn">Personal context included in OpenRouter request this answer.</p>
-        )}
-
-        {(partial || listening) && (
-          <div className="transcript">
-            <p className="label">Live transcript</p>
-            <p className="q-text">{partial || "Speak now…"}</p>
-          </div>
-        )}
-
-        <div className="draft-block">
-          <p className="label">Question (edit + submit)</p>
-          <textarea
-            className="draft-input"
-            rows={2}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="Type or speak a question…"
-          />
-          <div className="draft-actions">
-            <button type="button" className="primary" onClick={onManualSubmit}>
-              Ask
-            </button>
-          </div>
-        </div>
-
-        {state.question && (
-          <div className="transcript">
-            <p className="label">Submitted</p>
-            <p className="q-text">{state.question}</p>
-          </div>
-        )}
-
-        {(state.answer || state.status === "streaming" || state.status === "searching") && (
-          <div className="answer-block">
-            <p className="label">Answer</p>
-            <p className="a-text">
-              {state.status === "searching" ? "Searching knowledge base…" : state.answer || "…"}
+            <p className="label">Shortcuts (fixed defaults)</p>
+            <ul className="setup-list">
+              {Object.entries(DEFAULT_SHORTCUTS).map(([k, v]) => (
+                <li key={k}>
+                  <strong>{v}</strong> — {k}
+                </li>
+              ))}
+            </ul>
+            <p className="hint">
+              No stealth / screen-share invisibility. Window is a normal always-on-top overlay;
+              capture tools can still see it.
             </p>
-            {state.sources.length > 0 && (
-              <p className="sources">
-                Sources:{" "}
-                {state.sources
-                  .slice(0, 3)
-                  .map((s) => `${s.id.slice(0, 24)}…/${s.topic} (${s.score})`)
-                  .join(" · ")}
-              </p>
+            {inTauri && (
+              <div className="settings-row">
+                <button type="button" className="danger-btn" onClick={() => void appQuit()}>
+                  Exit app
+                </button>
+              </div>
             )}
-            {state.timingsLabel && <p className="timings">{state.timingsLabel}</p>}
           </div>
-        )}
-
-        {state.error && <p className="error">{state.error}</p>}
-
-        {!state.question && !listening && (
-          <p className="hint">
-            Mic: browser Web Speech or local STT server. Desktop WebView2 STT not used. Text answers
-            only — no TTS.
-          </p>
         )}
       </div>
 
@@ -613,20 +856,21 @@ export default function App() {
         <button type="button" className="primary" onClick={() => void toggleListen()}>
           {listening ? "Stop mic" : "Start mic"}
         </button>
-        <button type="button" onClick={onManualSubmit}>
-          Ask
+        {!compact && (
+          <button type="button" onClick={onManualSubmit}>
+            Ask
+          </button>
+        )}
+        <button type="button" onClick={() => scrollAnswer("up")} title={DEFAULT_SHORTCUTS.scrollUp}>
+          ↑
         </button>
-        <label className="opacity-ctrl">
-          Opacity
-          <input
-            type="range"
-            min={0.25}
-            max={1}
-            step={0.05}
-            value={settings.opacity}
-            onChange={(e) => setSettings({ ...settings, opacity: Number(e.target.value) })}
-          />
-        </label>
+        <button
+          type="button"
+          onClick={() => scrollAnswer("down")}
+          title={DEFAULT_SHORTCUTS.scrollDown}
+        >
+          ↓
+        </button>
       </footer>
     </div>
   );
