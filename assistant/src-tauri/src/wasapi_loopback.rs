@@ -6,12 +6,16 @@
 //! cpal WASAPI host sets `AUDCLNT_STREAMFLAGS_LOOPBACK` when an *input* stream
 //! is opened on a *render* (playback) device. That is system audio, not mic.
 //!
+//! `cpal::Stream` is !Send — owned only on a dedicated capture thread so
+//! LoopbackManager stays Send+Sync for Tauri state.
+//!
 //! Output to STT: mono f32 @ 16_000 Hz.
 
 #![cfg(windows)]
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
 use std::time::Duration;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -48,6 +52,7 @@ pub struct SystemCaptureStatus {
     pub level_rms: f32,
 }
 
+/// Send+Sync Tauri state. Stream lives on `worker` thread only.
 pub struct LoopbackManager {
     running: AtomicBool,
     buffer: Arc<Mutex<Vec<f32>>>,
@@ -55,8 +60,8 @@ pub struct LoopbackManager {
     device_name: Mutex<Option<String>>,
     source_sr: AtomicU32,
     source_ch: AtomicU32,
-    stream: Mutex<Option<cpal::Stream>>,
     emit_stop: Arc<AtomicBool>,
+    worker: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl Default for LoopbackManager {
@@ -68,8 +73,8 @@ impl Default for LoopbackManager {
             device_name: Mutex::new(None),
             source_sr: AtomicU32::new(0),
             source_ch: AtomicU32::new(0),
-            stream: Mutex::new(None),
             emit_stop: Arc::new(AtomicBool::new(true)),
+            worker: Mutex::new(None),
         }
     }
 }
@@ -78,8 +83,10 @@ impl LoopbackManager {
     pub fn stop(&self) {
         self.running.store(false, Ordering::SeqCst);
         self.emit_stop.store(true, Ordering::SeqCst);
-        if let Ok(mut slot) = self.stream.lock() {
-            *slot = None;
+        if let Ok(mut slot) = self.worker.lock() {
+            if let Some(handle) = slot.take() {
+                let _ = handle.join();
+            }
         }
         if let Ok(mut name) = self.device_name.lock() {
             *name = None;
@@ -202,6 +209,58 @@ pub fn list_devices() -> Result<Vec<AudioDeviceInfo>, String> {
     Ok(out)
 }
 
+fn build_loopback_stream(
+    device: &cpal::Device,
+    stream_config: &StreamConfig,
+    sample_format: SampleFormat,
+    channels: usize,
+    sample_rate: u32,
+    buf: Arc<Mutex<Vec<f32>>>,
+    level: Arc<AtomicU32>,
+) -> Result<cpal::Stream, String> {
+    let err_fn = |e| eprintln!("[wasapi-loopback] stream error: {e}");
+    match sample_format {
+        SampleFormat::F32 => device
+            .build_input_stream(
+                stream_config,
+                move |data: &[f32], _| {
+                    let mono = to_mono_16k(data, channels, sample_rate);
+                    push_samples(&buf, &level, &mono);
+                },
+                err_fn,
+                None,
+            )
+            .map_err(|e| format!("build_input_stream f32 loopback: {e}")),
+        SampleFormat::I16 => device
+            .build_input_stream(
+                stream_config,
+                move |data: &[i16], _| {
+                    let f: Vec<f32> = data.iter().map(|s| (*s).to_sample::<f32>()).collect();
+                    let mono = to_mono_16k(&f, channels, sample_rate);
+                    push_samples(&buf, &level, &mono);
+                },
+                err_fn,
+                None,
+            )
+            .map_err(|e| format!("build_input_stream i16 loopback: {e}")),
+        SampleFormat::U16 => device
+            .build_input_stream(
+                stream_config,
+                move |data: &[u16], _| {
+                    let f: Vec<f32> = data.iter().map(|s| (*s).to_sample::<f32>()).collect();
+                    let mono = to_mono_16k(&f, channels, sample_rate);
+                    push_samples(&buf, &level, &mono);
+                },
+                err_fn,
+                None,
+            )
+            .map_err(|e| format!("build_input_stream u16 loopback: {e}")),
+        other => Err(format!(
+            "Unsupported loopback sample format: {other:?}. Need f32/i16/u16."
+        )),
+    }
+}
+
 pub fn start_capture(
     app: AppHandle,
     state: &LoopbackManager,
@@ -209,96 +268,67 @@ pub fn start_capture(
 ) -> Result<SystemCaptureStatus, String> {
     state.stop();
 
-    let device = find_output_device(device_id.as_deref())?;
-    let device_name = device.name().unwrap_or_else(|_| "Playback device".into());
-    let config = device
-        .default_output_config()
-        .map_err(|e| format!("default_output_config (render endpoint): {e}"))?;
-
-    let sample_format = config.sample_format();
-    let channels = config.channels() as usize;
-    let sample_rate = config.sample_rate().0;
-    let stream_config = StreamConfig {
-        channels: config.channels(),
-        sample_rate: config.sample_rate(),
-        buffer_size: cpal::BufferSize::Default,
+    let (device_name, sample_format, channels, sample_rate, stream_config) = {
+        let device = find_output_device(device_id.as_deref())?;
+        let device_name = device.name().unwrap_or_else(|_| "Playback device".into());
+        let config = device
+            .default_output_config()
+            .map_err(|e| format!("default_output_config (render endpoint): {e}"))?;
+        let stream_config = StreamConfig {
+            channels: config.channels(),
+            sample_rate: config.sample_rate(),
+            buffer_size: cpal::BufferSize::Default,
+        };
+        (
+            device_name,
+            config.sample_format(),
+            config.channels() as usize,
+            config.sample_rate().0,
+            stream_config,
+        )
     };
 
     let buf = state.buffer.clone();
     let level = state.level_bits.clone();
-    let err_fn = |e| eprintln!("[wasapi-loopback] stream error: {e}");
-
-    let stream = match sample_format {
-        SampleFormat::F32 => {
-            let buf = buf.clone();
-            let level = level.clone();
-            device
-                .build_input_stream(
-                    &stream_config,
-                    move |data: &[f32], _| {
-                        let mono = to_mono_16k(data, channels, sample_rate);
-                        push_samples(&buf, &level, &mono);
-                    },
-                    err_fn,
-                    None,
-                )
-                .map_err(|e| format!("build_input_stream f32 loopback: {e}"))?
-        }
-        SampleFormat::I16 => {
-            let buf = buf.clone();
-            let level = level.clone();
-            device
-                .build_input_stream(
-                    &stream_config,
-                    move |data: &[i16], _| {
-                        let f: Vec<f32> = data.iter().map(|s| (*s).to_sample::<f32>()).collect();
-                        let mono = to_mono_16k(&f, channels, sample_rate);
-                        push_samples(&buf, &level, &mono);
-                    },
-                    err_fn,
-                    None,
-                )
-                .map_err(|e| format!("build_input_stream i16 loopback: {e}"))?
-        }
-        SampleFormat::U16 => {
-            let buf = buf.clone();
-            let level = level.clone();
-            device
-                .build_input_stream(
-                    &stream_config,
-                    move |data: &[u16], _| {
-                        let f: Vec<f32> = data.iter().map(|s| (*s).to_sample::<f32>()).collect();
-                        let mono = to_mono_16k(&f, channels, sample_rate);
-                        push_samples(&buf, &level, &mono);
-                    },
-                    err_fn,
-                    None,
-                )
-                .map_err(|e| format!("build_input_stream u16 loopback: {e}"))?
-        }
-        other => {
-            return Err(format!(
-                "Unsupported loopback sample format: {other:?}. Need f32/i16/u16."
-            ));
-        }
-    };
-
-    stream
-        .play()
-        .map_err(|e| format!("loopback stream play: {e}"))?;
-
-    *state.stream.lock().map_err(|e| e.to_string())? = Some(stream);
-    *state.device_name.lock().map_err(|e| e.to_string())? = Some(device_name.clone());
-    state.source_sr.store(sample_rate, Ordering::SeqCst);
-    state.source_ch.store(channels as u32, Ordering::SeqCst);
-    state.running.store(true, Ordering::SeqCst);
-    state.emit_stop.store(false, Ordering::SeqCst);
-
-    let buf = state.buffer.clone();
     let stop = state.emit_stop.clone();
     let name_for_emit = device_name.clone();
-    let app2 = app;
-    std::thread::spawn(move || {
+
+    // Probe build on this thread so caller gets a real error; then move stream
+    // construction onto the worker so Stream never crosses threads.
+    // Device/config are Send; Stream is not.
+    let (ready_tx, ready_rx) = std::sync::mpsc::channel::<Result<(), String>>();
+
+    stop.store(false, Ordering::SeqCst);
+    let handle = std::thread::spawn(move || {
+        let device = match find_output_device(device_id.as_deref()) {
+            Ok(d) => d,
+            Err(e) => {
+                let _ = ready_tx.send(Err(e));
+                return;
+            }
+        };
+        let stream = match build_loopback_stream(
+            &device,
+            &stream_config,
+            sample_format,
+            channels,
+            sample_rate,
+            buf.clone(),
+            level,
+        ) {
+            Ok(s) => s,
+            Err(e) => {
+                let _ = ready_tx.send(Err(e));
+                return;
+            }
+        };
+        if let Err(e) = stream.play() {
+            let _ = ready_tx.send(Err(format!("loopback stream play: {e}")));
+            return;
+        }
+        let _ = ready_tx.send(Ok(()));
+
+        // Stream stays on this thread until stop. Emit PCM chunks to UI/STT.
         while !stop.load(Ordering::SeqCst) {
             std::thread::sleep(Duration::from_millis(100));
             let chunk: Vec<f32> = {
@@ -318,9 +348,24 @@ pub fn start_capture(
                 rms: r,
                 device_name: name_for_emit.clone(),
             };
-            let _ = app2.emit(AUDIO_EVENT, payload);
+            let _ = app.emit(AUDIO_EVENT, payload);
         }
+        drop(stream);
     });
+
+    ready_rx
+        .recv_timeout(Duration::from_secs(5))
+        .map_err(|_| "WASAPI loopback start timed out".to_string())?
+        .map_err(|e| {
+            let _ = handle.join();
+            e
+        })?;
+
+    *state.worker.lock().map_err(|e| e.to_string())? = Some(handle);
+    *state.device_name.lock().map_err(|e| e.to_string())? = Some(device_name.clone());
+    state.source_sr.store(sample_rate, Ordering::SeqCst);
+    state.source_ch.store(channels as u32, Ordering::SeqCst);
+    state.running.store(true, Ordering::SeqCst);
 
     Ok(SystemCaptureStatus {
         running: true,
