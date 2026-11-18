@@ -55,6 +55,7 @@ resetEmbeddingIndex();
   assert(r.exact?.id === "event-loop", "exact match event-loop");
   assert(r.cached?.id === "event-loop", "exact caches");
   assert(r.mode === "exact", "mode exact");
+  assert(r.confidenceBand === "high", "exact is high confidence");
 }
 
 // 2) Paraphrase

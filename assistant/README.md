@@ -58,6 +58,21 @@ python scripts/local_stt_server.py --preload
 
 App launch prepares audio async (devices, mic permission warm, AudioContext, STT `/health`+`/warmup`). Start Mic activates capture only — no repeated health probes when cache warm. First PCM flush at 200 ms, then 600 ms.
 
+## Knowledge base (JSONL v3)
+
+Canonical file: `data/kb/records.jsonl` (also copied to `assistant/public/kb/records.jsonl`).
+
+```bash
+npm run kb:migrate          # questions.v2.json → records.jsonl (v2 kept)
+npm run check:ingest
+npm run check:kb-eval
+```
+
+Hybrid retrieval: exact → alias → BM25 + keyword + n-gram semantic → RRF → confidence bands.
+HIGH confidence returns stored answer (no LLM). MEDIUM uses hits as LLM context. LOW skips weak KB citations.
+
+Settings → **Knowledge base**: search, file import (md/json/jsonl/txt), GitHub inspect with licence gate.
+
 ## LLM providers
 
 Settings → **AI provider**:

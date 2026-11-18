@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import kbRaw from "../../data/questions.v2.json";
 import "./App.css";
+import { ingestLocalFile, planGithubImport, fetchGithubFiles } from "./features/kb/ingest";
+import { getKbItems, kbStats, loadKbStore, mergeImported, searchKb } from "./features/kb/store";
+import type { GithubImportPlan } from "./features/kb/ingest";
+import type { KbRecord } from "./features/kb/types";
 import {
   extractTextFromFile,
   personalContext,
@@ -94,13 +97,11 @@ import {
 import { applyOverlayOpacity } from "./features/window/opacity";
 import type {
   HorizontalAlign,
-  KbItem,
   OverlaySettings,
   RetrievedHit,
   ThemePreference,
 } from "./types";
 
-const kb = kbRaw as KbItem[];
 const inTauri = isTauriRuntime();
 
 export default function App() {
@@ -145,6 +146,15 @@ export default function App() {
   const [ollamaStatus, setOllamaStatus] = useState<string>("");
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
   const [ollamaTesting, setOllamaTesting] = useState(false);
+  const [kbReady, setKbReady] = useState(false);
+  const [kbQuery, setKbQuery] = useState("");
+  const [kbHits, setKbHits] = useState<KbRecord[]>([]);
+  const [kbImportMsg, setKbImportMsg] = useState("");
+  const [ghPlan, setGhPlan] = useState<GithubImportPlan | null>(null);
+  const [ghUrl, setGhUrl] = useState("");
+  const [ghSelected, setGhSelected] = useState<string[]>([]);
+  const [ghApproveLicence, setGhApproveLicence] = useState(false);
+  const [pendingImport, setPendingImport] = useState<KbRecord[] | null>(null);
 
   const speechRef = useRef<TranscriptionProvider | null>(null);
   const providerKeyRef = useRef("");
@@ -248,6 +258,10 @@ export default function App() {
   useEffect(() => {
     mark("app_start");
     applyThemeToDom(settings.themePreference);
+    void loadKbStore().then(() => {
+      setKbReady(true);
+      setKbHits(searchKb("", 15));
+    });
     return subscribeAudioPrep(setAudioPrep);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -467,28 +481,44 @@ export default function App() {
       if (speechFinalizeMs != null) timings.speechFinalizeMs = speechFinalizeMs;
 
       const tRetrieve = nowMs();
-      const retrieved = retrievePipeline(kb, q, {
+      const retrieved = retrievePipeline(getKbItems(), q, {
         fastPathThreshold: settings.fastPathThreshold,
         hybridCacheThreshold: settings.hybridCacheThreshold,
         embeddingProvider: settings.embeddingProvider,
       });
       timings.retrievalMs = retrieved.retrievalMs || nowMs() - tRetrieve;
-      setSources(retrieved.hits);
+      setSources(
+        retrieved.confidenceBand === "high" || retrieved.confidenceBand === "medium"
+          ? retrieved.hits
+          : []
+      );
 
+      // HIGH confidence cached: stored answer only — no LLM
       if (retrieved.cached) {
-        timings.cachedAnswerMs = timings.retrievalMs;
-        setSession((prev) =>
-          applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-            answer: retrieved.cached!.answer,
-            mode: "fast-path",
-            timingsLabel: formatTimings(timings),
-          })
-        );
-        submitLockRef.current = false;
-        return;
+        const hit = retrieved.cached;
+        if (hit) {
+          timings.cachedAnswerMs = timings.retrievalMs;
+          setSession((prev) =>
+            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+              answer: hit.answer,
+              mode: "fast-path",
+              timingsLabel: formatTimings({
+                ...timings,
+                llmProvider: "kb",
+                llmModel: retrieved.mode,
+              }),
+            })
+          );
+          submitLockRef.current = false;
+          return;
+        }
       }
 
-      const hits = retrieved.hits;
+      // MEDIUM: pass hits as context; LOW/none: LLM may run with empty/weak context
+      const hits =
+        retrieved.confidenceBand === "low" || retrieved.confidenceBand === "none"
+          ? []
+          : retrieved.hits;
       const mode = settings.llmProviderMode;
       const needsOpenRouter =
         mode === "openrouter" ||
@@ -999,7 +1029,11 @@ export default function App() {
               Sources:{" "}
               {sources
                 .slice(0, 3)
-                .map((s) => `${s.topic} (${s.score})`)
+                .map((s) => {
+                  const title = s.sourceTitle || s.topic;
+                  const bit = s.sourceUrl ? `${title}` : title;
+                  return `${bit} (${s.score})`;
+                })
                 .join(" · ")}
             </p>
           )}
@@ -1556,10 +1590,169 @@ export default function App() {
                 </div>
 
                 <div className="settings-section">
-                  <p className="label">Knowledge / context</p>
+                  <p className="label">Knowledge base</p>
+                  <p className="hint">
+                    {kbReady
+                      ? `${kbStats().active} active / ${kbStats().total} total · ${kbStats().topics.length} topics`
+                      : "Loading KB…"}
+                  </p>
+                  <label className="settings-row">
+                    Search KB
+                    <input
+                      value={kbQuery}
+                      onChange={(e) => {
+                        setKbQuery(e.target.value);
+                        setKbHits(searchKb(e.target.value, 15));
+                      }}
+                      placeholder="topic or question…"
+                    />
+                  </label>
+                  <ul className="setup-list">
+                    {kbHits.slice(0, 8).map((r) => (
+                      <li key={r.id}>
+                        <strong>{r.topic}</strong> — {r.question.slice(0, 80)}
+                        {r.source?.license ? ` · ${r.source.license}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="settings-row">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const input = document.createElement("input");
+                        input.type = "file";
+                        input.accept = ".md,.markdown,.txt,.json,.jsonl";
+                        input.onchange = async () => {
+                          const file = input.files?.[0];
+                          if (!file) return;
+                          const report = await ingestLocalFile(file);
+                          if (!report.ok) {
+                            setKbImportMsg(report.errors.join("; ") || "Import failed");
+                            return;
+                          }
+                          setPendingImport(report.preview);
+                          setKbImportMsg(
+                            `Preview ${report.preview.length} records from ${file.name}. Confirm merge.`
+                          );
+                        };
+                        input.click();
+                      }}
+                    >
+                      Import file
+                    </button>
+                    {pendingImport && (
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => {
+                          const rep = mergeImported(pendingImport, false);
+                          setPendingImport(null);
+                          setKbHits(searchKb(kbQuery, 15));
+                          setKbImportMsg(
+                            `Merged: +${rep.added} · dup ${rep.skippedDuplicate} · bad ${rep.skippedMalformed}`
+                          );
+                        }}
+                      >
+                        Confirm import
+                      </button>
+                    )}
+                  </div>
+                  <label className="settings-row">
+                    GitHub repo URL
+                    <input
+                      value={ghUrl}
+                      onChange={(e) => setGhUrl(e.target.value)}
+                      placeholder="https://github.com/org/repo"
+                    />
+                  </label>
+                  <div className="settings-row">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void (async () => {
+                          try {
+                            const plan = await planGithubImport(ghUrl);
+                            setGhPlan(plan);
+                            setGhSelected(plan.files.slice(0, 10).map((f) => f.path));
+                            setKbImportMsg(plan.detail);
+                          } catch (err) {
+                            setKbImportMsg(err instanceof Error ? err.message : String(err));
+                          }
+                        })();
+                      }}
+                    >
+                      Inspect GitHub
+                    </button>
+                  </div>
+                  {ghPlan && (
+                    <>
+                      <p className="hint">
+                        {ghPlan.owner}/{ghPlan.repo}@{ghPlan.branch} · licence{" "}
+                        {ghPlan.license || "unknown"} · {ghPlan.files.length} text files
+                      </p>
+                      {ghPlan.requiresApproval && (
+                        <label className="settings-row">
+                          <input
+                            type="checkbox"
+                            checked={ghApproveLicence}
+                            onChange={(e) => setGhApproveLicence(e.target.checked)}
+                          />
+                          I approve import despite unverified licence (local only)
+                        </label>
+                      )}
+                      <div className="settings-row">
+                        <button
+                          type="button"
+                          disabled={ghPlan.requiresApproval && !ghApproveLicence}
+                          onClick={() => {
+                            void (async () => {
+                              try {
+                                const recs = await fetchGithubFiles(
+                                  ghPlan,
+                                  ghSelected,
+                                  ghApproveLicence
+                                );
+                                setPendingImport(recs);
+                                setKbImportMsg(`Fetched ${recs.length} records — confirm merge`);
+                              } catch (err) {
+                                setKbImportMsg(
+                                  err instanceof Error ? err.message : String(err)
+                                );
+                              }
+                            })();
+                          }}
+                        >
+                          Fetch selected files
+                        </button>
+                      </div>
+                      <ul className="setup-list">
+                        {ghPlan.files.slice(0, 12).map((f) => (
+                          <li key={f.path}>
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={ghSelected.includes(f.path)}
+                                onChange={(e) => {
+                                  setGhSelected((prev) =>
+                                    e.target.checked
+                                      ? [...prev, f.path]
+                                      : prev.filter((p) => p !== f.path)
+                                  );
+                                }}
+                              />{" "}
+                              {f.path}
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {kbImportMsg && <p className="hint">{kbImportMsg}</p>}
+
+                  <p className="label">Personal context</p>
                   <div className="settings-row">
                     <button type="button" onClick={() => void onImportContext("resume")}>
-                      Import .txt
+                      Import resume .txt
                     </button>
                     <button
                       type="button"

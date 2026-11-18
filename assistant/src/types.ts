@@ -33,6 +33,11 @@ export interface RetrievedHit {
   score: number;
   topic: string;
   category: string;
+  sourceTitle?: string;
+  sourceUrl?: string;
+  sourceLicense?: string;
+  code?: string;
+  followUps?: Array<{ question: string; answer: string }>;
 }
 
 export interface OverlaySettings {
