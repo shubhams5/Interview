@@ -25,6 +25,8 @@ export const defaults: OverlaySettings = {
   primaryModel: "",
   fallbackModel: "",
   sendPersonalContextToLlm: false,
+  audioInputMode: "microphone",
+  playbackDeviceId: "",
 };
 
 export function loadSettings(): OverlaySettings {

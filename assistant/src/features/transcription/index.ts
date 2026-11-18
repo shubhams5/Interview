@@ -1,3 +1,5 @@
+import { MultiSourceSttProvider } from "../audio/multiSourceProvider";
+import type { AudioInputMode } from "../audio/types";
 import { isTauriRuntime } from "../setup/runtime";
 import { LocalHttpSttProvider } from "./localHttp";
 import { speechSupported, WebSpeechProvider } from "./speech";
@@ -12,9 +14,10 @@ export { LocalHttpSttProvider } from "./localHttp";
 export { speechSupported, WebSpeechProvider } from "./speech";
 
 export interface CreateProviderOptions {
-  /** Explicit choice. Never auto-fallback after error — caller decides. */
   kind?: TranscriptionProviderKind | "auto";
   localSttUrl?: string;
+  audioInputMode?: AudioInputMode;
+  playbackDeviceId?: string;
 }
 
 export async function resolveTranscriptionStatus(
@@ -45,7 +48,7 @@ export async function resolveTranscriptionStatus(
       label: "No desktop STT",
       ready: false,
       detail:
-        "WebView2 Web Speech unreliable. Start local STT server (scripts/local_stt_server.py) or use Type Q.",
+        "WebView2 Web Speech unreliable. Start local STT server (scripts/local_stt_server.py) or Type Q.",
     };
   }
 
@@ -58,36 +61,51 @@ export async function resolveTranscriptionStatus(
 }
 
 /**
- * Create provider for requested kind.
- * `auto`: local-http if healthy, else web-speech in browser, else throw with setup hint.
- * Does not silently switch after create — errors stay on chosen provider.
+ * Create STT provider.
+ * Desktop + local STT → MultiSource (mic and/or WASAPI loopback).
+ * Browser → Web Speech or LocalHttp mic-only.
  */
 export async function createTranscriptionProvider(
   opts: CreateProviderOptions = {}
 ): Promise<TranscriptionProvider> {
   const kind = opts.kind ?? "auto";
   const url = opts.localSttUrl || "http://127.0.0.1:8765";
+  const mode = opts.audioInputMode ?? "microphone";
 
-  if (kind === "local-http") {
+  const useLocalHttp =
+    kind === "local-http" || (kind === "auto" && (await LocalHttpSttProvider.probe(url)));
+
+  if (useLocalHttp && isTauriRuntime()) {
+    return new MultiSourceSttProvider({
+      baseUrl: url,
+      mode,
+      playbackDeviceId: opts.playbackDeviceId,
+    });
+  }
+
+  if (kind === "local-http" || useLocalHttp) {
+    if (mode === "system" || mode === "both") {
+      throw new Error(
+        "System audio requires the desktop Tauri app on Windows. Use microphone mode in browser."
+      );
+    }
     return new LocalHttpSttProvider({ baseUrl: url });
   }
+
   if (kind === "web-speech") {
     if (!speechSupported()) {
-      throw new Error("Web Speech API unsupported here — use Chrome/Edge or local-http STT.");
+      throw new Error("Web Speech API unsupported — use Chrome/Edge or local-http STT.");
     }
     return new WebSpeechProvider();
   }
 
-  // auto
-  if (await LocalHttpSttProvider.probe(url)) {
-    return new LocalHttpSttProvider({ baseUrl: url });
-  }
+  // auto fallback
   if (speechSupported() && !isTauriRuntime()) {
     return new WebSpeechProvider();
   }
   if (isTauriRuntime()) {
     throw new Error(
-      "No STT provider ready. Start local server: python assistant/scripts/local_stt_server.py — or Type Q."
+      "No STT provider ready. Start python scripts/local_stt_server.py — or Type Q."
     );
   }
   throw new Error("No STT provider ready. Use Chrome/Edge for Web Speech, or Type Q.");

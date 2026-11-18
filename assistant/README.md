@@ -28,6 +28,26 @@ npm run tauri:dev    # desktop + tray
 npm run dev          # browser only
 ```
 
+## Audio input (Windows desktop)
+
+Settings → **Audio Input**:
+
+| Mode | Capture |
+|---|---|
+| Microphone only | getUserMedia → local STT |
+| System audio only | WASAPI loopback on selected playback device → local STT |
+| Both | Separate sessions; live shows `[mic]` / `[system]`; auto-submit uses **system** finals |
+
+Loopback uses Microsoft WASAPI loopback recording (cpal opens an *input* stream on a *render* endpoint with `AUDCLNT_STREAMFLAGS_LOOPBACK`). Not a microphone API.
+
+- Windows 10/11, desktop `tauri:dev` / installer only (not browser).
+- Pick playback device that actually plays the call/meeting audio.
+- Start/Stop via mic button — recording indicator in Settings while active.
+- Capture is user-initiated and visible. No covert recording / no bypass of meeting controls.
+- Streams are **not** mixed into one PCM buffer; source identity preserved.
+
+**Test capture vs recognition:** play a known WAV through the selected playback device. Level meter should move (capture OK). Transcription still needs speech + local STT server.
+
 ## Local STT
 
 ```bash

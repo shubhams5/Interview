@@ -1,3 +1,19 @@
+#[cfg(windows)]
+mod wasapi_loopback;
+#[cfg(not(windows))]
+mod wasapi_stub;
+
+#[cfg(windows)]
+use wasapi_loopback::{
+    list_audio_devices, start_system_capture, stop_system_capture, system_capture_status,
+    LoopbackManager,
+};
+#[cfg(not(windows))]
+use wasapi_stub::{
+    list_audio_devices, start_system_capture, stop_system_capture, system_capture_status,
+    LoopbackManager,
+};
+
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 use tauri::webview::{PermissionKind, PermissionResponse};
@@ -66,6 +82,10 @@ fn quit_app(app: &AppHandle) {
     // Stop click-through so OS not left with transparent ghost
     if let Some(window) = app.get_webview_window("main") {
         let _ = set_click_through(window, false);
+    }
+    // Release WASAPI loopback if running
+    if let Some(state) = app.try_state::<LoopbackManager>() {
+        state.stop();
     }
     app.exit(0);
 }
@@ -421,6 +441,7 @@ fn apply_initial_window(app: &AppHandle) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(LoopbackManager::default())
         .invoke_handler(tauri::generate_handler![
             set_window_opacity,
             set_always_on_top,
@@ -434,7 +455,11 @@ pub fn run() {
             app_quit,
             secret_set,
             secret_get,
-            secret_delete
+            secret_delete,
+            list_audio_devices,
+            start_system_capture,
+            stop_system_capture,
+            system_capture_status
         ])
         .on_permission_request(|_webview, kind| match kind {
             PermissionKind::Microphone => PermissionResponse::Allow,

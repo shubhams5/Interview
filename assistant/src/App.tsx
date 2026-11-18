@@ -35,6 +35,9 @@ import {
   isTauriRuntime,
   type SetupItem,
 } from "./features/setup/status";
+import { MultiSourceSttProvider } from "./features/audio/multiSourceProvider";
+import { listAudioDevices } from "./features/audio/systemCapture";
+import type { AudioDeviceInfo, AudioInputMode } from "./features/audio/types";
 import {
   createTranscriptionProvider,
   resolveTranscriptionStatus,
@@ -75,6 +78,9 @@ export default function App() {
   );
   const [externalContextWarn, setExternalContextWarn] = useState(false);
   const [sttDiag, setSttDiag] = useState("");
+  const [audioDevices, setAudioDevices] = useState<AudioDeviceInfo[]>([]);
+  const [micLevel, setMicLevel] = useState(0);
+  const [sysLevel, setSysLevel] = useState(0);
 
   const speechRef = useRef<TranscriptionProvider | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -342,6 +348,8 @@ export default function App() {
       await speechRef.current?.stop();
       speechRef.current = null;
       setListening(false);
+      setMicLevel(0);
+      setSysLevel(0);
       return;
     }
 
@@ -349,6 +357,8 @@ export default function App() {
       const provider = await createTranscriptionProvider({
         kind: settings.sttProvider,
         localSttUrl: settings.localSttUrl,
+        audioInputMode: settings.audioInputMode,
+        playbackDeviceId: settings.playbackDeviceId,
       });
       await speechRef.current?.dispose();
       speechRef.current = provider;
@@ -365,17 +375,26 @@ export default function App() {
       provider.onError((error) => {
         setSession((s) => ({ ...s, status: "error", error: error.message }));
         setListening(false);
+        setMicLevel(0);
+        setSysLevel(0);
         void speechRef.current?.dispose();
         speechRef.current = null;
       });
 
+      if (provider instanceof MultiSourceSttProvider) {
+        provider.onLevel((rms, source) => {
+          if (source === "mic") setMicLevel(rms);
+          else setSysLevel(rms);
+        });
+      }
+
       await provider.start();
       setListening(true);
       setSttStatus({
-        kind: provider.id === "local-http" ? "local-http" : "web-speech",
+        kind: provider.id.includes("http") || provider.id.includes("multi") ? "local-http" : "web-speech",
         label: provider.label,
         ready: true,
-        detail: `Active: ${provider.label}`,
+        detail: `Active: ${provider.label} · mode ${settings.audioInputMode}`,
       });
     } catch (err) {
       setSession((s) => ({
@@ -385,7 +404,13 @@ export default function App() {
       }));
       setListening(false);
     }
-  }, [scheduleSubmit, settings.localSttUrl, settings.sttProvider]);
+  }, [
+    scheduleSubmit,
+    settings.audioInputMode,
+    settings.localSttUrl,
+    settings.playbackDeviceId,
+    settings.sttProvider,
+  ]);
 
   useEffect(() => {
     listeningRef.current = listening;
@@ -524,8 +549,12 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              setShowSettings((v) => !v);
-              if (!showSettings) patchSettings({ displayMode: "expanded" });
+              const opening = !showSettings;
+              setShowSettings(opening);
+              if (opening) {
+                patchSettings({ displayMode: "expanded" });
+                void listAudioDevices().then(setAudioDevices).catch(() => undefined);
+              }
             }}
           >
             Settings
@@ -726,6 +755,80 @@ export default function App() {
                   Ask
                 </button>
               </div>
+
+              <p className="label">Audio Input</p>
+              <p className="hint">
+                System audio uses Windows WASAPI loopback (playback device). User-started only —
+                visible while listening. Not covert.
+              </p>
+              <label className="settings-row">
+                Mode
+                <select
+                  value={settings.audioInputMode}
+                  disabled={listening}
+                  onChange={(e) =>
+                    patchSettings({ audioInputMode: e.target.value as AudioInputMode })
+                  }
+                >
+                  <option value="microphone">Microphone only</option>
+                  <option value="system">System audio only</option>
+                  <option value="both">Microphone + system</option>
+                </select>
+              </label>
+              <div className="settings-row">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void listAudioDevices()
+                      .then(setAudioDevices)
+                      .catch((err) =>
+                        setSession((s) => ({
+                          ...s,
+                          status: "error",
+                          error: err instanceof Error ? err.message : String(err),
+                        }))
+                      );
+                  }}
+                >
+                  Refresh devices
+                </button>
+              </div>
+              <label className="settings-row">
+                Playback (loopback)
+                <select
+                  value={settings.playbackDeviceId}
+                  disabled={listening}
+                  onChange={(e) => patchSettings({ playbackDeviceId: e.target.value })}
+                >
+                  <option value="">Default playback</option>
+                  {audioDevices
+                    .filter((d) => d.kind === "output")
+                    .map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                        {d.is_default ? " (default)" : ""}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <div className="settings-row">
+                <span className="hint">Mic level</span>
+                <meter min={0} max={0.2} value={Math.min(0.2, micLevel)} />
+                <span className="hint">System level</span>
+                <meter min={0} max={0.2} value={Math.min(0.2, sysLevel)} />
+              </div>
+              {listening && (
+                <p className="hint">
+                  Recording: {settings.audioInputMode}
+                  {settings.audioInputMode !== "microphone"
+                    ? " · loopback active (Stop mic to release)"
+                    : ""}
+                </p>
+              )}
+              <p className="hint">
+                Both mode: auto-submit uses <strong>system</strong> finals (interviewer). Mic
+                text still shown as [mic].
+              </p>
 
               <p className="label">API / STT</p>
               <div className="settings-row">

@@ -1,3 +1,4 @@
+import type { AudioInputMode } from "./features/audio/types";
 import type { EmbeddingProviderId } from "./features/rag/embeddings";
 import type { TranscriptionProviderKind } from "./features/transcription/types";
 
@@ -57,6 +58,10 @@ export interface OverlaySettings {
   fallbackModel: string;
   /** When true, personal context appended to LLM prompts — UI must disclose */
   sendPersonalContextToLlm: boolean;
+  /** Desktop audio capture mode (WASAPI loopback for system) */
+  audioInputMode: AudioInputMode;
+  /** Playback device id `out:…` for loopback; empty = default */
+  playbackDeviceId: string;
 }
 
 export interface AnswerState {
