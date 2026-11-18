@@ -1,4 +1,5 @@
 import { MultiSourceSttProvider } from "../audio/multiSourceProvider";
+import { getCachedSttHealth } from "../audio/sttHealth";
 import type { AudioInputMode } from "../audio/types";
 import { isTauriRuntime } from "../setup/runtime";
 import { LocalHttpSttProvider } from "./localHttp";
@@ -73,8 +74,10 @@ export async function createTranscriptionProvider(
   const url = opts.localSttUrl || "http://127.0.0.1:8765";
   const mode = opts.audioInputMode ?? "microphone";
 
+  const cachedOk = getCachedSttHealth()?.ok;
   const useLocalHttp =
-    kind === "local-http" || (kind === "auto" && (await LocalHttpSttProvider.probe(url)));
+    kind === "local-http" ||
+    (kind === "auto" && (cachedOk ?? (await LocalHttpSttProvider.probe(url))));
 
   const autoCommit = opts.autoCommitOnSilence ?? true;
 

@@ -53,7 +53,10 @@ Loopback uses Microsoft WASAPI loopback recording (cpal opens an *input* stream 
 ```bash
 pip install -r scripts/requirements-stt.txt
 python scripts/local_stt_server.py --preload
+# or let the app POST /warmup at launch (loads model once)
 ```
+
+App launch prepares audio async (devices, mic permission warm, AudioContext, STT `/health`+`/warmup`). Start Mic activates capture only — no repeated health probes when cache warm. First PCM flush at 200 ms, then 600 ms.
 
 ### Actual utterance / audio limits (local-http)
 

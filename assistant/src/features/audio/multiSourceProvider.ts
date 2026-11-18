@@ -1,6 +1,9 @@
+import { mark, markOnce } from "../metrics/pipelineMarks";
 import { LOCAL_STT_LIMITS } from "../transcription/localHttp";
 import type { TranscriptionProvider, Unsubscribe } from "../transcription/types";
+import { ensureAudioContext } from "./audioPrep";
 import { PcmHttpSession } from "./pcmHttpSession";
+import { getCachedSttHealth } from "./sttHealth";
 import {
   listenSystemAudio,
   startSystemCapture,
@@ -133,35 +136,54 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
   }
 
   async start(): Promise<void> {
-    await this.stop();
+    if (this.want) {
+      await this.finalizeStop();
+    }
+    mark("capture_activation_started");
     this.want = true;
     const url = this.opts.baseUrl;
     const mode = this.opts.mode;
+    const skipProbe = getCachedSttHealth()?.ok === true;
+
+    const tasks: Promise<void>[] = [];
 
     if (mode === "microphone" || mode === "both") {
-      this.micSession = new PcmHttpSession("mic", {
-        baseUrl: url,
-        autoCommitOnSilence: this.autoCommitOnSilence,
-      });
-      this.wireSession(this.micSession);
-      await this.micSession.start();
-      await this.startMicCapture();
+      tasks.push(
+        (async () => {
+          this.micSession = new PcmHttpSession("mic", {
+            baseUrl: url,
+            autoCommitOnSilence: this.autoCommitOnSilence,
+            skipProbe,
+          });
+          this.wireSession(this.micSession);
+          // Session HTTP + mic graph in parallel
+          await Promise.all([this.micSession.start(), this.startMicCapture()]);
+        })()
+      );
     }
 
     if (mode === "system" || mode === "both") {
-      this.sysSession = new PcmHttpSession("system", {
-        baseUrl: url,
-        autoCommitOnSilence: this.autoCommitOnSilence,
-      });
-      this.wireSession(this.sysSession);
-      await this.sysSession.start();
-      await startSystemCapture(this.opts.playbackDeviceId || null);
-      this.unlistenSys = await listenSystemAudio((chunk) => {
-        if (!this.want || !this.sysSession) return;
-        const samples = Float32Array.from(chunk.samples);
-        this.sysSession.pushPcm(samples, chunk.rms);
-      });
+      tasks.push(
+        (async () => {
+          this.sysSession = new PcmHttpSession("system", {
+            baseUrl: url,
+            autoCommitOnSilence: this.autoCommitOnSilence,
+            skipProbe,
+          });
+          this.wireSession(this.sysSession);
+          await this.sysSession.start();
+          await startSystemCapture(this.opts.playbackDeviceId || null);
+          this.unlistenSys = await listenSystemAudio((chunk) => {
+            if (!this.want || !this.sysSession) return;
+            const samples = Float32Array.from(chunk.samples);
+            this.sysSession.pushPcm(samples, chunk.rms);
+          });
+        })()
+      );
     }
+
+    await Promise.all(tasks);
+    markOnce("audio_capture_started", mode);
   }
 
   async stop(): Promise<void> {
@@ -170,7 +192,7 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
 
   async finalizeStop(): Promise<string> {
     this.want = false;
-    this.teardownMic();
+    this.pauseMicCapture();
     if (this.unlistenSys) {
       this.unlistenSys();
       this.unlistenSys = null;
@@ -188,7 +210,8 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
   }
 
   async dispose(): Promise<void> {
-    await this.stop();
+    await this.finalizeStop();
+    this.teardownMicFully();
     this.partialCbs.clear();
     this.finalCbs.clear();
     this.errorCbs.clear();
@@ -201,13 +224,23 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("getUserMedia missing");
     }
-    this.mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-    });
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    this.audioCtx = new AudioCtx({ sampleRate: LOCAL_STT_LIMITS.sampleRate });
+    this.audioCtx = await ensureAudioContext();
+    if (this.audioCtx.state === "suspended") {
+      await this.audioCtx.resume();
+    }
+
+    if (!this.mediaStream || this.mediaStream.getTracks().every((t) => t.readyState === "ended")) {
+      this.mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+      });
+    } else {
+      this.mediaStream.getAudioTracks().forEach((t) => {
+        t.enabled = true;
+      });
+    }
+
+    // Rebuild graph each activation (ScriptProcessor ties to current session push)
+    this.disconnectMicGraph();
     this.sourceNode = this.audioCtx.createMediaStreamSource(this.mediaStream);
     this.processor = this.audioCtx.createScriptProcessor(
       LOCAL_STT_LIMITS.scriptProcessorBuffer,
@@ -226,7 +259,20 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
     this.muteGain.connect(this.audioCtx.destination);
   }
 
-  private teardownMic(): void {
+  /** Stop recording without releasing device permission / AudioContext. */
+  private pauseMicCapture(): void {
+    this.disconnectMicGraph();
+    if (this.mediaStream) {
+      this.mediaStream.getAudioTracks().forEach((t) => {
+        t.enabled = false;
+      });
+    }
+    if (this.audioCtx && this.audioCtx.state === "running") {
+      void this.audioCtx.suspend();
+    }
+  }
+
+  private disconnectMicGraph(): void {
     try {
       this.processor?.disconnect();
       this.sourceNode?.disconnect();
@@ -237,13 +283,15 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
     this.processor = null;
     this.sourceNode = null;
     this.muteGain = null;
-    if (this.audioCtx) {
-      void this.audioCtx.close();
-      this.audioCtx = null;
-    }
+  }
+
+  private teardownMicFully(): void {
+    this.disconnectMicGraph();
     if (this.mediaStream) {
       this.mediaStream.getTracks().forEach((t) => t.stop());
       this.mediaStream = null;
     }
+    // Shared AudioContext owned by audioPrep — do not close here
+    this.audioCtx = null;
   }
 }

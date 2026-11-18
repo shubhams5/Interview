@@ -1,5 +1,7 @@
+import { markOnce } from "../metrics/pipelineMarks";
 import { LOCAL_STT_LIMITS } from "../transcription/localHttp";
 import { recordSttTiming } from "../transcription/timings";
+import { checkSttHealth, getCachedSttHealth } from "./sttHealth";
 import type { AudioSourceId } from "./types";
 
 export type Unsubscribe = () => void;
@@ -12,9 +14,11 @@ export class PcmHttpSession {
   private readonly baseUrl: string;
   private readonly source: AudioSourceId;
   private readonly chunkMs: number;
+  private readonly firstChunkMs: number;
   private readonly silenceRms: number;
   private readonly silenceCommitMs: number;
   private readonly maxBufferSec: number;
+  private readonly skipProbe: boolean;
 
   private want = false;
   private sending = false;
@@ -22,12 +26,16 @@ export class PcmHttpSession {
   private sessionId = "";
   private pcmChunks: Float32Array[] = [];
   private flushTimer: number | null = null;
+  private firstFlushTimer: number | null = null;
   private silenceStartedAt: number | null = null;
   private speechStartedAt: number | null = null;
   private lastCommitted = "";
   private autoCommitOnSilence = true;
   private pendingPartial = "";
   private finals: string[] = [];
+  private sawSample = false;
+  private sawSpeech = false;
+  private postedOnce = false;
 
   private partialCbs = new Set<(text: string, source: AudioSourceId) => void>();
   private finalCbs = new Set<(text: string, source: AudioSourceId) => void>();
@@ -39,18 +47,23 @@ export class PcmHttpSession {
     opts: {
       baseUrl?: string;
       chunkMs?: number;
+      firstChunkMs?: number;
       silenceRms?: number;
       silenceCommitMs?: number;
       autoCommitOnSilence?: boolean;
+      /** Skip /health when Phase-1 already verified server */
+      skipProbe?: boolean;
     } = {}
   ) {
     this.source = source;
     this.baseUrl = (opts.baseUrl || "http://127.0.0.1:8765").replace(/\/$/, "");
     this.chunkMs = opts.chunkMs ?? LOCAL_STT_LIMITS.chunkMs;
+    this.firstChunkMs = opts.firstChunkMs ?? LOCAL_STT_LIMITS.firstChunkMs;
     this.silenceRms = opts.silenceRms ?? LOCAL_STT_LIMITS.silenceRms;
     this.silenceCommitMs = opts.silenceCommitMs ?? LOCAL_STT_LIMITS.silenceCommitMs;
     this.maxBufferSec = LOCAL_STT_LIMITS.maxBufferSec;
     this.autoCommitOnSilence = opts.autoCommitOnSilence ?? true;
+    this.skipProbe = opts.skipProbe ?? false;
   }
 
   setAutoCommitOnSilence(enabled: boolean): void {
@@ -78,9 +91,12 @@ export class PcmHttpSession {
   }
 
   async start(): Promise<void> {
-    const ok = await probe(this.baseUrl);
-    if (!ok) {
-      throw new Error(`Local STT not reachable at ${this.baseUrl}`);
+    if (!this.skipProbe) {
+      const cached = getCachedSttHealth();
+      const ok = cached?.ok ?? (await checkSttHealth(this.baseUrl, { warmup: false })).ok;
+      if (!ok) {
+        throw new Error(`Local STT not reachable at ${this.baseUrl}`);
+      }
     }
     await this.stop();
     this.want = true;
@@ -91,6 +107,14 @@ export class PcmHttpSession {
     this.lastCommitted = "";
     this.pendingPartial = "";
     this.finals = [];
+    this.sawSample = false;
+    this.sawSpeech = false;
+    this.postedOnce = false;
+    // Fast first flush, then steady interval
+    this.firstFlushTimer = window.setTimeout(() => {
+      this.firstFlushTimer = null;
+      void this.onInterval();
+    }, this.firstChunkMs);
     this.flushTimer = window.setInterval(() => {
       void this.onInterval();
     }, this.chunkMs);
@@ -103,6 +127,10 @@ export class PcmHttpSession {
   /** Stop capture intake, wait in-flight, flush final, return combined finals. */
   async finalizeStop(): Promise<string> {
     this.want = false;
+    if (this.firstFlushTimer != null) {
+      window.clearTimeout(this.firstFlushTimer);
+      this.firstFlushTimer = null;
+    }
     if (this.flushTimer != null) {
       window.clearInterval(this.flushTimer);
       this.flushTimer = null;
@@ -126,8 +154,16 @@ export class PcmHttpSession {
   /** Push mono f32 @ 16k PCM from mic or system capture. Never silently dropped when listening. */
   pushPcm(samples: Float32Array, rmsHint?: number): void {
     if (!this.want || !samples.length) return;
+    if (!this.sawSample) {
+      this.sawSample = true;
+      markOnce("first_audio_sample_received", this.source);
+    }
     this.pcmChunks.push(new Float32Array(samples));
     const rms = rmsHint ?? calcRms(samples);
+    if (!this.sawSpeech && rms >= this.silenceRms) {
+      this.sawSpeech = true;
+      markOnce("first_non_silent_audio_received", this.source);
+    }
     this.levelCbs.forEach((cb) => cb(rms, this.source));
     this.trackEnergy(rms);
   }
@@ -195,6 +231,11 @@ export class PcmHttpSession {
       merged.set(c, off);
       off += c.length;
     }
+    if (!this.postedOnce) {
+      this.postedOnce = true;
+      markOnce("first_audio_chunk_ready", `${this.source}:${total}`);
+      markOnce("first_audio_post_started", this.source);
+    }
     const copy = merged.buffer.slice(merged.byteOffset, merged.byteOffset + merged.byteLength);
     const body = new Blob([copy], { type: "application/octet-stream" });
     this.sending = true;
@@ -215,6 +256,7 @@ export class PcmHttpSession {
         }
       );
       recordSttTiming(`${this.source}-http`, performance.now() - t0);
+      markOnce("first_audio_post_completed", this.source);
       if (!res.ok) {
         throw new Error(`STT ${res.status}: ${(await res.text()).slice(0, 120)}`);
       }
@@ -227,6 +269,7 @@ export class PcmHttpSession {
         if (isFinal) this.pendingPartial = "";
         return;
       }
+      markOnce("first_transcript_received", `${text.length} chars`);
       if (data.type === "partial" || (!isFinal && data.type !== "final")) {
         this.pendingPartial = text;
         this.partialCbs.forEach((cb) => cb(text, this.source));
@@ -266,11 +309,3 @@ function sleep(ms: number): Promise<void> {
   return new Promise((r) => window.setTimeout(r, ms));
 }
 
-async function probe(baseUrl: string): Promise<boolean> {
-  try {
-    const res = await fetch(`${baseUrl}/health`, { signal: AbortSignal.timeout(1500) });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}

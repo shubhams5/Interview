@@ -1,3 +1,4 @@
+import { checkSttHealth, getCachedSttHealth } from "../audio/sttHealth";
 import { recordSttTiming } from "./timings";
 import type { TranscriptionProvider, Unsubscribe } from "./types";
 
@@ -27,6 +28,8 @@ export interface LocalHttpSttOptions {
  */
 export const LOCAL_STT_LIMITS = {
   chunkMs: 600,
+  /** Faster first flush after Start Mic — then fall back to chunkMs */
+  firstChunkMs: 200,
   silenceRms: 0.01,
   silenceCommitMs: 900,
   minSpeechMs: 400,
@@ -96,17 +99,10 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
   }
 
   static async probe(baseUrl = "http://127.0.0.1:8765"): Promise<boolean> {
-    const t0 = performance.now();
-    try {
-      const res = await fetch(`${baseUrl.replace(/\/$/, "")}/health`, {
-        signal: AbortSignal.timeout(1500),
-      });
-      recordSttTiming("health", performance.now() - t0, res.ok ? "ok" : `status ${res.status}`);
-      return res.ok;
-    } catch {
-      recordSttTiming("health", performance.now() - t0, "fail");
-      return false;
-    }
+    const cached = getCachedSttHealth();
+    if (cached) return cached.ok;
+    const info = await checkSttHealth(baseUrl, { force: false, warmup: false });
+    return info.ok;
   }
 
   async start(): Promise<void> {

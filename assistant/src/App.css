@@ -108,6 +108,33 @@ body,
   background: var(--danger);
 }
 
+.prep-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  opacity: 0.9;
+  border: 1px solid transparent;
+}
+.prep-badge.prep-ready {
+  color: #8fd19e;
+  border-color: #3d6b48;
+}
+.prep-badge.prep-partial {
+  color: #e6c07b;
+  border-color: #6b5a2e;
+}
+.prep-badge.prep-init {
+  color: var(--muted);
+}
+.prep-badge.prep-err {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.prep-badge.prep-idle {
+  color: var(--muted);
+}
+
 .header-actions {
   display: flex;
   align-items: center;

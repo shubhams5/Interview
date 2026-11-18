@@ -66,6 +66,37 @@ def health():
     return jsonify({"ok": True, "model": model_name, "device": device, "loaded": model is not None})
 
 
+@app.get("/ready")
+def ready():
+    """Model readiness — distinct from process up (/health)."""
+    loaded = model is not None
+    return jsonify(
+        {
+            "ready": loaded,
+            "loaded": loaded,
+            "model": model_name,
+            "device": device,
+        }
+    )
+
+
+@app.post("/warmup")
+def warmup():
+    """Load Whisper weights once. Safe to call repeatedly."""
+    t0 = time.perf_counter()
+    get_model()
+    load_ms = (time.perf_counter() - t0) * 1000.0
+    return jsonify(
+        {
+            "ok": True,
+            "loaded": True,
+            "model": model_name,
+            "device": device,
+            "load_ms": round(load_ms, 1),
+        }
+    )
+
+
 @app.post("/session/<sid>/end")
 def end_session(sid: str):
     sessions.pop(sid, None)

@@ -13,8 +13,20 @@ import {
   type CredentialSource,
 } from "./features/llm/credentials";
 import { streamAnswerTimed } from "./features/llm/openRouter";
+import {
+  beginListenCycle,
+  endListenCycleFromMarks,
+  mark,
+  summarizePipelineMarks,
+} from "./features/metrics/pipelineMarks";
 import { formatTimings, nowMs, type PipelineTimings } from "./features/metrics/timing";
 import { retrievePipeline } from "./features/rag/pipeline";
+import {
+  getAudioPrep,
+  retryAudioPrep,
+  subscribeAudioPrep,
+  type AudioPrepSnapshot,
+} from "./features/audio/audioPrep";
 import {
   answerDisplayText,
   applyBeginListen,
@@ -86,8 +98,12 @@ export default function App() {
   const [micLevel, setMicLevel] = useState(0);
   const [sysLevel, setSysLevel] = useState(0);
   const [finalizing, setFinalizing] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [audioPrep, setAudioPrep] = useState<AudioPrepSnapshot>(() => getAudioPrep());
+  const [pipelineDiag, setPipelineDiag] = useState("");
 
   const speechRef = useRef<TranscriptionProvider | null>(null);
+  const providerKeyRef = useRef("");
   const abortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<number | null>(null);
   const speechMarkRef = useRef<number | null>(null);
@@ -111,14 +127,33 @@ export default function App() {
   const statusLabel = useMemo(() => {
     const parts: string[] = [];
     if (finalizing || session.status === "finalizing") parts.push("Finalizing");
+    else if (starting) parts.push("Starting");
     else if (listening) parts.push("Listening");
     if (session.status === "searching") parts.push("Searching");
     else if (session.status === "streaming") parts.push("Generating");
-    else if (session.status === "complete" && !listening && !finalizing) parts.push("Ready");
-    else if (session.status === "error" && !listening && !finalizing) parts.push("Error");
-    else if (!listening && !finalizing && session.status === "idle") parts.push("Idle");
+    else if (session.status === "complete" && !listening && !finalizing && !starting)
+      parts.push("Ready");
+    else if (session.status === "error" && !listening && !finalizing && !starting)
+      parts.push("Error");
+    else if (!listening && !finalizing && !starting && session.status === "idle")
+      parts.push("Idle");
     return parts.join(" · ") || "Idle";
-  }, [listening, finalizing, session.status]);
+  }, [listening, finalizing, starting, session.status]);
+
+  const prepBadge = useMemo(() => {
+    switch (audioPrep.state) {
+      case "ready":
+        return { cls: "prep-ready", text: "Audio ready" };
+      case "partially_ready":
+        return { cls: "prep-partial", text: "Audio partial" };
+      case "initializing":
+        return { cls: "prep-init", text: "Audio init…" };
+      case "error":
+        return { cls: "prep-err", text: "Audio error" };
+      default:
+        return { cls: "prep-idle", text: "Audio…" };
+    }
+  }, [audioPrep.state]);
 
   const refreshSetup = useCallback(async () => {
     const [items, stt, creds] = await Promise.all([
@@ -159,6 +194,19 @@ export default function App() {
     // Initial layout only — further geometry via Apply settings
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    mark("app_start");
+    return subscribeAudioPrep(setAudioPrep);
+  }, []);
+
+  useEffect(() => {
+    void retryAudioPrep({
+      localSttUrl: settings.localSttUrl,
+      audioInputMode: settings.audioInputMode,
+      warmupModel: true,
+    }).then((snap) => setAudioDevices(snap.devices));
+  }, [settings.localSttUrl, settings.audioInputMode]);
 
   useEffect(() => {
     if (!inTauri) return;
@@ -412,6 +460,8 @@ export default function App() {
         setMicLevel(0);
         setSysLevel(0);
         setFinalizing(false);
+        endListenCycleFromMarks();
+        setPipelineDiag(summarizePipelineMarks());
 
         if (!combined.trim()) {
           setSession((s) => ({
@@ -459,59 +509,96 @@ export default function App() {
       return;
     }
 
+    beginListenCycle();
+    setStarting(true);
+    utterancePartsRef.current = [];
+    suppressAutoSubmitRef.current = false;
+
+    const providerKey = [
+      settings.sttProvider,
+      settings.localSttUrl,
+      settings.audioInputMode,
+      settings.playbackDeviceId,
+      settings.autoSubmitOnSilence ? "1" : "0",
+    ].join("|");
+
     try {
-      const provider = await createTranscriptionProvider({
-        kind: settings.sttProvider,
-        localSttUrl: settings.localSttUrl,
-        audioInputMode: settings.audioInputMode,
-        playbackDeviceId: settings.playbackDeviceId,
-        autoCommitOnSilence: settings.autoSubmitOnSilence,
-      });
-      await speechRef.current?.dispose();
-      speechRef.current = provider;
-      utterancePartsRef.current = [];
-      suppressAutoSubmitRef.current = false;
-
-      provider.onPartial((text) => {
-        setSession((s) => applyPartial(s, text));
-      });
-      provider.onFinal((utterance) => {
-        const cleaned = utterance.trim();
-        if (!cleaned) return;
-        utterancePartsRef.current.push(cleaned);
-        speechMarkRef.current = nowMs();
-        setSession((s) => applyFinalUtterance(s, cleaned));
-        setDraft(cleaned);
-        if (settingsRef.current.autoSubmitOnSilence) {
-          scheduleSubmit(cleaned);
-        }
-      });
-      provider.onError((error) => {
-        setSession((s) => ({ ...s, status: "error", error: error.message }));
-        setListening(false);
-        setFinalizing(false);
-        setMicLevel(0);
-        setSysLevel(0);
-        void speechRef.current?.dispose();
-        speechRef.current = null;
-      });
-
-      if (provider instanceof MultiSourceSttProvider) {
-        provider.onLevel((rms, source) => {
-          if (source === "mic") setMicLevel(rms);
-          else setSysLevel(rms);
+      // Finish any missing prep without blocking UI label (Starting…)
+      if (
+        audioPrep.state === "not_initialized" ||
+        audioPrep.state === "initializing" ||
+        audioPrep.state === "error"
+      ) {
+        await retryAudioPrep({
+          localSttUrl: settings.localSttUrl,
+          audioInputMode: settings.audioInputMode,
+          warmupModel: true,
         });
       }
 
+      let provider = speechRef.current;
+      if (!provider || providerKeyRef.current !== providerKey) {
+        await speechRef.current?.dispose();
+        provider = await createTranscriptionProvider({
+          kind: settings.sttProvider,
+          localSttUrl: settings.localSttUrl,
+          audioInputMode: settings.audioInputMode,
+          playbackDeviceId: settings.playbackDeviceId,
+          autoCommitOnSilence: settings.autoSubmitOnSilence,
+        });
+        speechRef.current = provider;
+        providerKeyRef.current = providerKey;
+
+        provider.onPartial((text) => {
+          setSession((s) => applyPartial(s, text));
+        });
+        provider.onFinal((utterance) => {
+          const cleaned = utterance.trim();
+          if (!cleaned) return;
+          utterancePartsRef.current.push(cleaned);
+          speechMarkRef.current = nowMs();
+          setSession((s) => applyFinalUtterance(s, cleaned));
+          setDraft(cleaned);
+          if (settingsRef.current.autoSubmitOnSilence) {
+            scheduleSubmit(cleaned);
+          }
+        });
+        provider.onError((error) => {
+          setSession((s) => ({ ...s, status: "error", error: error.message }));
+          setListening(false);
+          setStarting(false);
+          setFinalizing(false);
+          setMicLevel(0);
+          setSysLevel(0);
+          void speechRef.current?.dispose();
+          speechRef.current = null;
+          providerKeyRef.current = "";
+        });
+
+        if (provider instanceof MultiSourceSttProvider) {
+          provider.onLevel((rms, source) => {
+            if (source === "mic") setMicLevel(rms);
+            else setSysLevel(rms);
+          });
+        }
+      }
+
+      provider.setAutoCommitOnSilence?.(settings.autoSubmitOnSilence);
       await provider.start();
+      // Listening only after capture activation succeeds
       setSession((s) => applyBeginListen(s));
       setListening(true);
+      setStarting(false);
       setSttStatus({
-        kind: provider.id.includes("http") || provider.id.includes("multi") ? "local-http" : "web-speech",
+        kind:
+          provider.id.includes("http") || provider.id.includes("multi")
+            ? "local-http"
+            : "web-speech",
         label: provider.label,
         ready: true,
         detail: `Active: ${provider.label} · mode ${settings.audioInputMode}`,
       });
+      setPipelineDiag(summarizePipelineMarks());
     } catch (err) {
       setSession((s) => ({
         ...s,
@@ -519,9 +606,11 @@ export default function App() {
         error: err instanceof Error ? err.message : String(err),
       }));
       setListening(false);
+      setStarting(false);
       setFinalizing(false);
     }
   }, [
+    audioPrep.state,
     finalizing,
     runPipeline,
     scheduleSubmit,
@@ -677,8 +766,11 @@ export default function App() {
               title={listening ? "Recording" : finalizing ? "Finalizing" : statusLabel}
             />
             <span className="status-text">
-              {listening ? "● REC · " : ""}
+              {listening ? "● REC · " : starting ? "… " : ""}
               {statusLabel}
+            </span>
+            <span className={`prep-badge ${prepBadge.cls}`} title={audioPrep.detail}>
+              {prepBadge.text}
             </span>
           </div>
         </div>
@@ -1104,6 +1196,38 @@ export default function App() {
               {showDiagnostics && (
                 <>
                   <p className="hint">STT: {sttStatus?.detail ?? "—"}</p>
+                  <p className="hint">
+                    Audio prep: <strong>{audioPrep.state}</strong> — {audioPrep.detail}
+                    {audioPrep.stt
+                      ? ` · STT ${audioPrep.stt.ok ? "up" : "down"}${audioPrep.stt.modelLoaded ? "+model" : ""}`
+                      : ""}
+                  </p>
+                  {audioPrep.errors.length > 0 && (
+                    <ul className="setup-list">
+                      {audioPrep.errors.map((e) => (
+                        <li key={e} className="missing">
+                          {e}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="settings-row">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void retryAudioPrep({
+                          localSttUrl: settings.localSttUrl,
+                          audioInputMode: settings.audioInputMode,
+                          warmupModel: true,
+                        }).then((snap) => {
+                          setAudioDevices(snap.devices);
+                          setPipelineDiag(summarizePipelineMarks());
+                        });
+                      }}
+                    >
+                      Retry audio prep
+                    </button>
+                  </div>
                   <ul className="setup-list">
                     {setupItems.map((item) => (
                       <li key={item.id} className={item.ok ? "ok" : "missing"}>
@@ -1115,6 +1239,10 @@ export default function App() {
                   {shortcutHint && <p className="hint">{shortcutHint}</p>}
                   <p className="label">Local STT limits</p>
                   <pre className="diag-pre">{JSON.stringify(LOCAL_STT_LIMITS, null, 2)}</pre>
+                  <p className="label">Pipeline marks (Start Mic)</p>
+                  <pre className="diag-pre">
+                    {pipelineDiag || summarizePipelineMarks()}
+                  </pre>
                   <p className="label">STT stage timings</p>
                   <pre className="diag-pre">{sttDiag || summarizeSttTimings()}</pre>
                   <p className="hint">Samples: {getSttTimings().length}</p>
@@ -1140,10 +1268,16 @@ export default function App() {
         <button
           type="button"
           className="primary"
-          disabled={finalizing}
+          disabled={finalizing || starting}
           onClick={() => void toggleListen()}
         >
-          {finalizing ? "Finalizing…" : listening ? "Stop mic" : "Start mic"}
+          {finalizing
+            ? "Finalizing…"
+            : starting
+              ? "Starting…"
+              : listening
+                ? "Stop mic"
+                : "Start mic"}
         </button>
         <button type="button" onClick={clearSession}>
           Clear
