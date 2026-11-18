@@ -21,16 +21,18 @@ import {
 } from "./store";
 import type { KbRecord } from "./types";
 import {
-  fetchGithubFiles,
+  fetchGithubFilesDetailed,
   ingestLocalFile,
   planGithubImport,
   type GithubImportPlan,
 } from "./ingest";
+import type { ImportReport } from "./types";
 import {
   resetEmbeddingIndex,
   retrievePipeline,
   type RetrievalResult,
 } from "../rag/pipeline";
+import { fingerprintQuestion } from "./normalize";
 
 export type KbSection = "overview" | "browse" | "import" | "rag" | "personal";
 
@@ -503,6 +505,8 @@ function BrowseSection({
   );
 }
 
+const PREVIEW_PAGE = 20;
+
 function ImportSection({ onImported }: { onImported: () => void }) {
   const [kind, setKind] = useState<ImportKind>("local");
   const [step, setStep] = useState(1);
@@ -514,6 +518,9 @@ function ImportSection({ onImported }: { onImported: () => void }) {
   const [ghSelected, setGhSelected] = useState<string[]>([]);
   const [ghApprove, setGhApprove] = useState(false);
   const [preview, setPreview] = useState<KbRecord[] | null>(null);
+  const [extractReport, setExtractReport] = useState<ImportReport | null>(null);
+  const [previewQuery, setPreviewQuery] = useState("");
+  const [previewPage, setPreviewPage] = useState(0);
   const [result, setResult] = useState<string | null>(null);
 
   const resetFlow = () => {
@@ -522,10 +529,43 @@ function ImportSection({ onImported }: { onImported: () => void }) {
     setGhSelected([]);
     setGhApprove(false);
     setPreview(null);
+    setExtractReport(null);
+    setPreviewQuery("");
+    setPreviewPage(0);
     setResult(null);
     setMsg("");
     setErr("");
   };
+
+  const filteredPreview = useMemo(() => {
+    if (!preview) return [];
+    const q = previewQuery.trim().toLowerCase();
+    if (!q) return preview;
+    return preview.filter(
+      (r) =>
+        r.question.toLowerCase().includes(q) ||
+        r.answer.toLowerCase().includes(q) ||
+        r.topic.toLowerCase().includes(q)
+    );
+  }, [preview, previewQuery]);
+
+  const previewPageCount = Math.max(1, Math.ceil(filteredPreview.length / PREVIEW_PAGE));
+  const previewSlice = filteredPreview.slice(
+    previewPage * PREVIEW_PAGE,
+    previewPage * PREVIEW_PAGE + PREVIEW_PAGE
+  );
+
+  const dupInPreview = useMemo(() => {
+    if (!preview?.length) return 0;
+    const seen = new Set<string>();
+    let dups = 0;
+    for (const r of preview) {
+      const fp = fingerprintQuestion(r.question);
+      if (seen.has(fp)) dups += 1;
+      else seen.add(fp);
+    }
+    return dups;
+  }, [preview]);
 
   const onPickLocal = () => {
     const input = document.createElement("input");
@@ -541,25 +581,63 @@ function ImportSection({ onImported }: { onImported: () => void }) {
       try {
         const all: KbRecord[] = [];
         const notes: string[] = [];
+        const merged: ImportReport = {
+          ok: true,
+          added: 0,
+          updated: 0,
+          skippedDuplicate: 0,
+          skippedMalformed: 0,
+          needsLicenceReview: 0,
+          errors: [],
+          preview: [],
+          filesProcessed: 0,
+          questionsDiscovered: 0,
+          validRecords: 0,
+          skippedContent: 0,
+          warnings: [],
+          diagnostics: [],
+        };
         for (const file of files) {
           const report = await ingestLocalFile(file);
+          merged.filesProcessed = (merged.filesProcessed || 0) + 1;
+          merged.questionsDiscovered =
+            (merged.questionsDiscovered || 0) + (report.questionsDiscovered || 0);
+          merged.skippedMalformed += report.skippedMalformed;
+          merged.skippedContent =
+            (merged.skippedContent || 0) + (report.skippedContent || 0);
+          merged.warnings!.push(...(report.warnings || []));
+          merged.diagnostics!.push(...(report.diagnostics || []));
+          merged.errors.push(...report.errors);
           if (!report.ok && report.preview.length === 0) {
             notes.push(`${file.name}: ${report.errors.join("; ") || "failed"}`);
             continue;
           }
           all.push(...report.preview);
+          const diag = report.diagnostics?.[0];
           notes.push(
-            `${file.name}: ${report.preview.length} extracted` +
-              (report.errors.length ? ` (${report.errors[0]})` : "")
+            `${file.name}: ${report.preview.length} valid` +
+              (diag
+                ? ` · ${diag.totalLines} lines · ${diag.headingsDetected} headings · ${diag.rejected.length} rejected`
+                : "") +
+              (report.warnings?.length ? ` · warn: ${report.warnings[0]}` : "")
           );
         }
+        merged.preview = all;
+        merged.validRecords = all.length;
+        merged.added = all.length;
+        merged.ok = all.length > 0;
+        setExtractReport(merged);
         if (!all.length) {
           setErr(notes.join(" · ") || "No records extracted");
           setStep(2);
           return;
         }
         setPreview(all);
+        setPreviewPage(0);
         setMsg(notes.join(" · "));
+        if (merged.warnings?.some((w) => /suspiciously low/i.test(w))) {
+          setErr(merged.warnings.find((w) => /suspiciously low/i.test(w)) || "");
+        }
         setStep(6);
       } catch (e) {
         setErr(e instanceof Error ? e.message : String(e));
@@ -593,9 +671,20 @@ function ImportSection({ onImported }: { onImported: () => void }) {
     setBusy(true);
     setErr("");
     try {
-      const recs = await fetchGithubFiles(ghPlan, ghSelected, ghApprove);
-      setPreview(recs);
-      setMsg(`Fetched ${recs.length} records — review before merge`);
+      const { records, report } = await fetchGithubFilesDetailed(
+        ghPlan,
+        ghSelected,
+        ghApprove
+      );
+      setExtractReport(report);
+      setPreview(records);
+      setPreviewPage(0);
+      setMsg(
+        `Fetched ${records.length} records from ${report.filesProcessed} file(s) — review before merge`
+      );
+      if (report.warnings?.some((w) => /suspiciously low/i.test(w))) {
+        setErr(report.warnings.find((w) => /suspiciously low/i.test(w)) || "");
+      }
       setStep(6);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -608,6 +697,7 @@ function ImportSection({ onImported }: { onImported: () => void }) {
     if (!preview?.length) return;
     const rep = mergeImported(preview, false);
     setPreview(null);
+    setExtractReport(null);
     setResult(
       `Imported: +${rep.added} · updated ${rep.updated} · dup ${rep.skippedDuplicate} · bad ${rep.skippedMalformed}` +
         (rep.needsLicenceReview
@@ -754,25 +844,66 @@ function ImportSection({ onImported }: { onImported: () => void }) {
         <div className="settings-section">
           <p className="label">6–8. Preview & confirm</p>
           <p className="hint">
-            {preview.length} records ready · showing first{" "}
-            {Math.min(12, preview.length)}
+            Files {extractReport?.filesProcessed ?? "—"} · headings{" "}
+            {extractReport?.questionsDiscovered ?? "—"} · valid {preview.length} ·
+            in-batch dups {dupInPreview} · rejected{" "}
+            {extractReport?.skippedMalformed ?? 0} · skipped content{" "}
+            {extractReport?.skippedContent ?? 0}
           </p>
-          <ul className="setup-list">
-            {preview.slice(0, 12).map((r) => (
+          {extractReport?.diagnostics?.map((d) => (
+            <p key={d.file} className="hint">
+              {d.file}: {d.totalLines} lines · {d.headingsDetected} headings ·{" "}
+              {d.parsed} parsed · {d.rejected.length} rejected
+              {d.warnings[0] ? ` · ${d.warnings[0]}` : ""}
+            </p>
+          ))}
+          <label className="settings-row">
+            Search preview
+            <input
+              value={previewQuery}
+              onChange={(e) => {
+                setPreviewQuery(e.target.value);
+                setPreviewPage(0);
+              }}
+              placeholder="filter extracted questions…"
+            />
+          </label>
+          <p className="hint">
+            Showing {previewSlice.length} of {filteredPreview.length} (page{" "}
+            {previewPage + 1}/{previewPageCount}) — total extracted {preview.length}
+          </p>
+          <ul className="setup-list kb-file-list">
+            {previewSlice.map((r) => (
               <li key={r.id}>
-                <strong>{r.topic}</strong> — {r.question.slice(0, 90)}
+                <strong>{r.topic}</strong> — {r.question.slice(0, 100)}
                 {r.status === "needs_licence_review" ? " · needs licence review" : ""}
+                {r.tags?.includes("coding-exercise") ? " · coding" : ""}
               </li>
             ))}
           </ul>
           <div className="settings-row">
+            <button
+              type="button"
+              disabled={previewPage <= 0}
+              onClick={() => setPreviewPage((p) => Math.max(0, p - 1))}
+            >
+              Prev
+            </button>
+            <button
+              type="button"
+              disabled={previewPage + 1 >= previewPageCount}
+              onClick={() => setPreviewPage((p) => p + 1)}
+            >
+              Next
+            </button>
             <button type="button" className="primary" onClick={onConfirm}>
-              8. Confirm import
+              8. Confirm import ({preview.length})
             </button>
             <button
               type="button"
               onClick={() => {
                 setPreview(null);
+                setExtractReport(null);
                 setStep(kind === "github" ? 4 : 2);
               }}
             >

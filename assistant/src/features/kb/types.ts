@@ -51,6 +51,18 @@ export interface KbRecord {
   updatedAt?: string;
 }
 
+export interface FileExtractDiag {
+  file: string;
+  totalLines: number;
+  headingsDetected: number;
+  candidates: number;
+  parsed: number;
+  rejected: Array<{ reason: string; question?: string }>;
+  warnings: string[];
+  unsupportedPatterns: string[];
+  skippedContent: number;
+}
+
 export interface ImportReport {
   ok: boolean;
   added: number;
@@ -59,5 +71,12 @@ export interface ImportReport {
   skippedMalformed: number;
   needsLicenceReview: number;
   errors: string[];
+  /** Full extracted set for preview / confirm (not truncated). */
   preview: KbRecord[];
+  filesProcessed?: number;
+  questionsDiscovered?: number;
+  validRecords?: number;
+  skippedContent?: number;
+  warnings?: string[];
+  diagnostics?: FileExtractDiag[];
 }

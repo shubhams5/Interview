@@ -3,8 +3,21 @@
  * Never executes imported scripts. Binary rejected. Licence gating for GitHub.
  */
 
+import {
+  isCodingExercisePath,
+  parseCodingExerciseMarkdown,
+  parseMarkdownQaDetailed,
+} from "./markdownQa";
 import { makeId, validateRecord } from "./normalize";
-import { KB_FORMAT_VERSION, type ImportReport, type KbRecord, type KbSource } from "./types";
+import {
+  KB_FORMAT_VERSION,
+  type FileExtractDiag,
+  type ImportReport,
+  type KbRecord,
+  type KbSource,
+} from "./types";
+
+export { parseMarkdownQa, parseMarkdownQaDetailed, parseCodingExerciseMarkdown } from "./markdownQa";
 
 const TEXT_EXT = /\.(md|markdown|txt|json|jsonl)$/i;
 
@@ -20,78 +33,34 @@ function baseSource(partial?: Partial<KbSource>): KbSource {
   };
 }
 
-/** Parse ## / ### Question headings with following paragraphs as answers. */
-export function parseMarkdownQa(
-  markdown: string,
-  opts: { topic?: string; source?: Partial<KbSource> } = {}
-): KbRecord[] {
-  const topic = opts.topic || "Imported";
-  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
-  const records: KbRecord[] = [];
-  let currentQ: string | null = null;
-  let buf: string[] = [];
-  let codeBuf: string[] | null = null;
-  let codes: Array<{ language?: string; code: string }> = [];
-
-  const flush = () => {
-    if (!currentQ) return;
-    const answer = buf.join("\n").trim();
-    if (!answer) {
-      currentQ = null;
-      buf = [];
-      codes = [];
-      return;
-    }
-    const id = makeId(topic, currentQ);
-    records.push({
-      id,
-      question: currentQ,
-      answer,
-      topic,
-      subtopics: [],
-      difficulty: "intermediate",
-      tags: [],
-      aliases: [],
-      codeExamples: codes.length ? codes : undefined,
-      version: KB_FORMAT_VERSION,
-      status: opts.source?.licenseVerified === false ? "needs_licence_review" : "active",
-      source: baseSource({ title: currentQ, ...opts.source }),
-    });
-    currentQ = null;
-    buf = [];
-    codes = [];
+function emptyReport(): ImportReport {
+  return {
+    ok: false,
+    added: 0,
+    updated: 0,
+    skippedDuplicate: 0,
+    skippedMalformed: 0,
+    needsLicenceReview: 0,
+    errors: [],
+    preview: [],
+    filesProcessed: 0,
+    questionsDiscovered: 0,
+    validRecords: 0,
+    skippedContent: 0,
+    warnings: [],
+    diagnostics: [],
   };
+}
 
-  for (const line of lines) {
-    const h = /^(#{2,3})\s+(.+)$/.exec(line);
-    if (h) {
-      flush();
-      currentQ = h[2].trim();
-      continue;
-    }
-    if (!currentQ) continue;
-    const fence = /^```(\w*)\s*$/.exec(line);
-    if (fence) {
-      if (codeBuf == null) {
-        codeBuf = [];
-        (codeBuf as unknown as { lang?: string }).lang = fence[1] || undefined;
-      } else {
-        codes.push({
-          language: (codeBuf as unknown as { lang?: string }).lang,
-          code: codeBuf.join("\n"),
-        });
-        codeBuf = null;
-      }
-      continue;
-    }
-    if (codeBuf) {
-      codeBuf.push(line);
-      continue;
-    }
-    buf.push(line);
+function parseMarkdownFile(
+  text: string,
+  opts: { topic?: string; source?: Partial<KbSource>; filePath?: string }
+): { records: KbRecord[]; diag: FileExtractDiag } {
+  const path = opts.filePath || opts.source?.file || "file.md";
+  if (isCodingExercisePath(path) && !/javascript\.md$/i.test(path)) {
+    return parseCodingExerciseMarkdown(text, { ...opts, filePath: path });
   }
-  flush();
-  return records;
+  return parseMarkdownQaDetailed(text, { ...opts, filePath: path });
 }
 
 export function parseJsonPayload(text: string, source?: Partial<KbSource>): KbRecord[] {
@@ -123,7 +92,6 @@ export function parseJsonPayload(text: string, source?: Partial<KbSource>): KbRe
       })
       .filter((r): r is KbRecord => Boolean(r));
   }
-  // JSONL
   const out: KbRecord[] = [];
   for (const line of trimmed.split("\n")) {
     const t = line.trim();
@@ -146,7 +114,6 @@ export function parsePlainTextQa(
   text: string,
   opts: { topic?: string; source?: Partial<KbSource> } = {}
 ): KbRecord[] {
-  // Q: ... / A: ... blocks
   const blocks = text.replace(/\r\n/g, "\n").split(/\n(?=Q:)/i);
   const topic = opts.topic || "Imported";
   const out: KbRecord[] = [];
@@ -173,16 +140,8 @@ export function parsePlainTextQa(
 }
 
 export async function ingestLocalFile(file: File, topic?: string): Promise<ImportReport> {
-  const report: ImportReport = {
-    ok: false,
-    added: 0,
-    updated: 0,
-    skippedDuplicate: 0,
-    skippedMalformed: 0,
-    needsLicenceReview: 0,
-    errors: [],
-    preview: [],
-  };
+  const report = emptyReport();
+  report.filesProcessed = 1;
   if (!isAllowedImportPath(file.name)) {
     report.errors.push(`Unsupported file type: ${file.name}`);
     return report;
@@ -191,22 +150,60 @@ export async function ingestLocalFile(file: File, topic?: string): Promise<Impor
   const source = { file: file.name, title: file.name };
   let parsed: KbRecord[] = [];
   try {
-    if (/\.jsonl$/i.test(file.name)) parsed = parseJsonPayload(text, source);
-    else if (/\.json$/i.test(file.name)) parsed = parseJsonPayload(text, source);
-    else if (/\.(md|markdown)$/i.test(file.name))
-      parsed = parseMarkdownQa(text, { topic, source });
-    else parsed = parsePlainTextQa(text, { topic, source });
+    if (/\.jsonl?$/i.test(file.name)) {
+      parsed = parseJsonPayload(text, source);
+      report.diagnostics = [
+        {
+          file: file.name,
+          totalLines: text.split(/\r?\n/).length,
+          headingsDetected: 0,
+          candidates: parsed.length,
+          parsed: parsed.length,
+          rejected: [],
+          warnings: [],
+          unsupportedPatterns: [],
+          skippedContent: 0,
+        },
+      ];
+    } else if (/\.(md|markdown)$/i.test(file.name)) {
+      const { records, diag } = parseMarkdownFile(text, {
+        topic,
+        source,
+        filePath: file.name,
+      });
+      parsed = records;
+      report.diagnostics = [diag];
+      report.warnings = [...diag.warnings];
+      report.questionsDiscovered = diag.headingsDetected;
+      report.skippedContent = diag.skippedContent + diag.rejected.length;
+      report.skippedMalformed = diag.rejected.length;
+      if (diag.warnings.some((w) => /suspiciously low/i.test(w))) {
+        report.ok = false;
+        report.errors.push(diag.warnings.find((w) => /suspiciously low/i.test(w))!);
+      }
+    } else {
+      parsed = parsePlainTextQa(text, { topic, source });
+    }
   } catch (err) {
     report.errors.push(err instanceof Error ? err.message : String(err));
     return report;
   }
+
+  report.validRecords = parsed.length;
+  report.preview = parsed;
+  report.added = parsed.length;
+  report.questionsDiscovered = report.questionsDiscovered ?? parsed.length;
+
   if (!parsed.length) {
     report.errors.push("No Q&A records extracted");
+    report.ok = false;
     return report;
   }
-  report.preview = parsed.slice(0, 20);
-  report.added = parsed.length;
-  report.ok = true;
+
+  if (report.errors.length === 0) report.ok = true;
+  else if (parsed.length > 0 && !report.errors.some((e) => /suspiciously low/i.test(e))) {
+    report.ok = true;
+  }
   return report;
 }
 
@@ -282,19 +279,43 @@ export async function planGithubImport(repoUrl: string): Promise<GithubImportPla
   };
 }
 
+export interface GithubFetchResult {
+  records: KbRecord[];
+  report: ImportReport;
+}
+
 export async function fetchGithubFiles(
   plan: GithubImportPlan,
   selectedPaths: string[],
   approvedDespiteLicence: boolean
 ): Promise<KbRecord[]> {
+  const { records } = await fetchGithubFilesDetailed(
+    plan,
+    selectedPaths,
+    approvedDespiteLicence
+  );
+  return records;
+}
+
+export async function fetchGithubFilesDetailed(
+  plan: GithubImportPlan,
+  selectedPaths: string[],
+  approvedDespiteLicence: boolean
+): Promise<GithubFetchResult> {
   if (plan.requiresApproval && !approvedDespiteLicence) {
     throw new Error(plan.detail);
   }
+  const report = emptyReport();
   const out: KbRecord[] = [];
   const pick = plan.files.filter((f) => selectedPaths.includes(f.path));
+  report.filesProcessed = pick.length;
+
   for (const f of pick) {
     const res = await fetch(f.downloadUrl);
-    if (!res.ok) continue;
+    if (!res.ok) {
+      report.errors.push(`Fetch failed ${f.path}: HTTP ${res.status}`);
+      continue;
+    }
     const text = await res.text();
     const source = {
       repository: `https://github.com/${plan.owner}/${plan.repo}`,
@@ -305,14 +326,35 @@ export async function fetchGithubFiles(
     };
     const topic = `${plan.owner}/${plan.repo}`;
     let parsed: KbRecord[] = [];
-    if (/\.jsonl?$/i.test(f.path)) parsed = parseJsonPayload(text, source);
-    else if (/\.(md|markdown)$/i.test(f.path))
-      parsed = parseMarkdownQa(text, { topic, source });
-    else parsed = parsePlainTextQa(text, { topic, source });
+    if (/\.jsonl?$/i.test(f.path)) {
+      parsed = parseJsonPayload(text, source);
+    } else if (/\.(md|markdown)$/i.test(f.path)) {
+      const { records, diag } = parseMarkdownFile(text, {
+        topic,
+        source,
+        filePath: f.path,
+      });
+      parsed = records;
+      report.diagnostics!.push(diag);
+      report.warnings!.push(...diag.warnings.map((w) => `${f.path}: ${w}`));
+      report.questionsDiscovered =
+        (report.questionsDiscovered || 0) + diag.headingsDetected;
+      report.skippedMalformed += diag.rejected.length;
+      report.skippedContent =
+        (report.skippedContent || 0) + diag.skippedContent + diag.rejected.length;
+    } else {
+      parsed = parsePlainTextQa(text, { topic, source });
+    }
     for (const r of parsed) {
       if (plan.requiresApproval) r.status = "needs_licence_review";
       out.push(r);
     }
   }
-  return out;
+
+  report.preview = out;
+  report.added = out.length;
+  report.validRecords = out.length;
+  report.ok = out.length > 0 && !report.warnings!.some((w) => /suspiciously low/i.test(w));
+  if (!out.length) report.errors.push("No Q&A records extracted from selected files");
+  return { records: out, report };
 }
