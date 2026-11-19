@@ -38,6 +38,7 @@ import {
 } from "./features/audio/audioPrep";
 import {
   answerDisplayText,
+  answerSourceLabel,
   applyBeginListen,
   applyClear,
   applyComplete,
@@ -535,39 +536,72 @@ export default function App() {
         fastPathThreshold: settings.fastPathThreshold,
         hybridCacheThreshold: settings.hybridCacheThreshold,
         embeddingProvider: settings.embeddingProvider,
+        limit: 5,
       });
       timings.retrievalMs = retrieved.retrievalMs || nowMs() - tRetrieve;
       const route = retrieved.answerRoute;
-      const usedOrSelected =
-        route === "direct-kb"
-          ? retrieved.usedHits
-          : route === "llm-context"
-            ? retrieved.selectedHits
-            : [];
-      setSources(usedOrSelected);
 
-      // Direct KB: single or safely stitched stored answers — no LLM
-      if (route === "direct-kb" && (retrieved.composedAnswer || retrieved.cached)) {
-        const answerText =
-          retrieved.composedAnswer || retrieved.cached?.answer || "";
-        timings.cachedAnswerMs = timings.retrievalMs;
-        setSession((prev) =>
-          applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-            answer: answerText,
-            mode: "fast-path",
-            timingsLabel: formatTimings({
-              ...timings,
-              llmProvider: "kb",
-              llmModel: `${retrieved.mode}/${retrieved.confidenceBand}`,
-            }),
-          })
-        );
-        submitLockRef.current = false;
-        return;
-      }
+      // Progressive: best valid KB first (never discard solely for low confidence)
+      const bestKb =
+        retrieved.usedHits.find((h) => h.answer?.trim() && !h.likelyUnrelated) ||
+        retrieved.selectedHits.find((h) => h.answer?.trim() && !h.likelyUnrelated) ||
+        (retrieved.composedAnswer
+          ? retrieved.cached || retrieved.usedHits[0] || retrieved.selectedHits[0]
+          : null) ||
+        retrieved.hits.find(
+          (h) =>
+            h.answer?.trim() &&
+            h.selectionRole !== "rejected" &&
+            !h.likelyUnrelated
+        ) ||
+        null;
 
-      // LLM + selected KB context; fallback sends no weak citations
-      const hits = route === "llm-context" ? retrieved.selectedHits : [];
+      const contextPool = (() => {
+        const seen = new Set<string>();
+        const out: typeof retrieved.hits = [];
+        const push = (h: (typeof retrieved.hits)[0] | undefined) => {
+          if (!h || !h.answer?.trim() || seen.has(h.id)) return;
+          if (h.selectionRole === "rejected" || h.likelyUnrelated) return;
+          seen.add(h.id);
+          out.push(h);
+        };
+        push(bestKb || undefined);
+        for (const h of retrieved.selectedHits) push(h);
+        for (const h of retrieved.usedHits) push(h);
+        for (const h of retrieved.hits) push(h);
+        // Keep best + at least second distinct when available
+        return out.slice(0, 5);
+      })();
+
+      const initialKbAnswer =
+        (retrieved.composedAnswer && route === "direct-kb"
+          ? retrieved.composedAnswer
+          : "") ||
+        bestKb?.answer ||
+        "";
+
+      setSources(contextPool.length ? contextPool : []);
+
+      const toLlmContext = (hits: typeof contextPool) =>
+        hits.map((h, i) => ({
+          question: h.question,
+          answer: h.answer,
+          topic: h.topic,
+          source: h.sourceTitle || h.sourceUrl,
+          score: h.score,
+          ...(i === 0 ? {} : {}),
+        }));
+
+      const llmOpts = {
+        mode: settings.llmProviderMode,
+        answerLength: answerLengthOverride ?? settings.answerLengthMode,
+        openRouterModel: settings.primaryModel || undefined,
+        openRouterFallbackModel: settings.fallbackModel || undefined,
+        ollamaBaseUrl: settings.ollamaBaseUrl || OLLAMA_DEFAULTS.baseUrl,
+        ollamaModel: settings.ollamaModel || OLLAMA_DEFAULTS.model,
+        ollamaKeepAlive: settings.ollamaKeepAlive || OLLAMA_DEFAULTS.keepAlive,
+      };
+
       const mode = settings.llmProviderMode;
       const needsOpenRouter =
         mode === "openrouter" ||
@@ -579,27 +613,161 @@ export default function App() {
         hasOpenRouterKey() ||
         (await credentialStatus()).hasKey;
 
+      const personal = personalContext.getSummary();
+      const includePersonal =
+        settings.sendPersonalContextToLlm && Boolean(personal.text.trim());
+      setExternalContextWarn(includePersonal);
+
+      const onLlmMeta = (meta: {
+        timeToFirstTokenMs?: number | null;
+        totalMs?: number | null;
+        provider?: string;
+        modelUsed?: string;
+        tokensPerSec?: number | null;
+        usedFallback?: boolean;
+      }) => {
+        if (meta.timeToFirstTokenMs != null) timings.llmTtftMs = meta.timeToFirstTokenMs;
+        if (meta.totalMs != null) timings.llmTotalMs = meta.totalMs;
+        if (meta.provider) timings.llmProvider = meta.provider;
+        if (meta.modelUsed) timings.llmModel = meta.modelUsed;
+        if (meta.tokensPerSec != null) timings.llmTokPerSec = meta.tokensPerSec;
+        if (meta.usedFallback) timings.llmFallback = true;
+      };
+
+      // --- Progressive path: show KB immediately, then enhance ---
+      if (bestKb && initialKbAnswer.trim()) {
+        timings.cachedAnswerMs = timings.retrievalMs;
+        setSession((prev) =>
+          applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+            answer: initialKbAnswer,
+            mode: "kb-enhancing",
+            enhancing: true,
+            enhanceError: undefined,
+            timingsLabel: formatTimings({
+              ...timings,
+              llmProvider: "kb",
+              llmModel: `${retrieved.mode}/${retrieved.confidenceBand}`,
+            }),
+          })
+        );
+
+        if (mode === "openrouter" && !keyOk) {
+          setSession((prev) =>
+            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+              answer: initialKbAnswer,
+              mode: "kb",
+              enhancing: false,
+              enhanceError: "Enhancement skipped — OpenRouter key missing",
+              timingsLabel: formatTimings(timings),
+            })
+          );
+          submitLockRef.current = false;
+          return;
+        }
+
+        try {
+          let assembled = "";
+          let replaced = false;
+          const meaningfulMin = 24;
+          for await (const token of streamAnswerProvider(
+            {
+              question: q,
+              context: toLlmContext(contextPool),
+              personalContext: personal,
+              includePersonalContext: includePersonal,
+              signal: controller.signal,
+              promptMode: "enhance",
+              ...llmOpts,
+            },
+            onLlmMeta
+          )) {
+            assembled += token;
+            if (!replaced && assembled.trim().length < meaningfulMin) {
+              setSession((prev) => {
+                if (
+                  prev.requestId !== submitMeta.requestId ||
+                  prev.clearEpoch !== submitMeta.clearEpoch
+                )
+                  return prev;
+                return {
+                  ...prev,
+                  enhancing: true,
+                  mode: "kb-enhancing",
+                  timingsLabel: formatTimings(timings),
+                };
+              });
+              continue;
+            }
+            replaced = true;
+            setSession((prev) =>
+              applyStreaming(prev, submitMeta.requestId, submitMeta.clearEpoch, assembled, {
+                mode: "ai-enhanced",
+                enhancing: false,
+                timingsLabel: formatTimings(timings),
+              })
+            );
+          }
+          if (!controller.signal.aborted) {
+            if (assembled.trim().length >= meaningfulMin) {
+              setSession((prev) =>
+                applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+                  answer: assembled,
+                  mode: "ai-enhanced",
+                  enhancing: false,
+                  enhanceError: undefined,
+                  timingsLabel: formatTimings(timings),
+                })
+              );
+            } else {
+              // Empty / tiny enhance — keep original KB
+              setSession((prev) =>
+                applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+                  answer: initialKbAnswer,
+                  mode: "kb",
+                  enhancing: false,
+                  enhanceError: assembled.trim()
+                    ? "Enhancement too short — kept KB answer"
+                    : undefined,
+                  timingsLabel: formatTimings(timings),
+                })
+              );
+            }
+          }
+        } catch (err) {
+          if (controller.signal.aborted) {
+            submitLockRef.current = false;
+            return;
+          }
+          const msg = err instanceof Error ? err.message : String(err);
+          setSession((prev) =>
+            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+              answer: initialKbAnswer,
+              mode: "kb",
+              enhancing: false,
+              enhanceError: `Enhancement failed: ${msg}`,
+              timingsLabel: formatTimings(timings),
+            })
+          );
+        } finally {
+          submitLockRef.current = false;
+        }
+        return;
+      }
+
+      // --- No valid KB: normal LLM pipeline ---
+      const hits: typeof contextPool = [];
       if (mode === "openrouter" && !keyOk) {
-        const soft = hits[0];
         setSession((prev) =>
           applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-            status: soft ? "complete" : "error",
-            answer: soft
-              ? `${soft.answer}\n\n—\nNo OpenRouter key. Showing best KB hit.`
-              : "No strong KB match and OpenRouter key missing.",
-            mode: soft ? "fast-path" : undefined,
-            error: soft ? undefined : "Missing OpenRouter API key",
+            status: "error",
+            answer: "No strong KB match and OpenRouter key missing.",
+            error: "Missing OpenRouter API key",
             timingsLabel: formatTimings(timings),
           })
         );
         submitLockRef.current = false;
         return;
       }
-
-      const personal = personalContext.getSummary();
-      const includePersonal =
-        settings.sendPersonalContextToLlm && Boolean(personal.text.trim());
-      setExternalContextWarn(includePersonal);
 
       try {
         let assembled = "";
@@ -610,22 +778,10 @@ export default function App() {
             personalContext: personal,
             includePersonalContext: includePersonal,
             signal: controller.signal,
-            mode: settings.llmProviderMode,
-            answerLength: answerLengthOverride ?? settings.answerLengthMode,
-            openRouterModel: settings.primaryModel || undefined,
-            openRouterFallbackModel: settings.fallbackModel || undefined,
-            ollamaBaseUrl: settings.ollamaBaseUrl || OLLAMA_DEFAULTS.baseUrl,
-            ollamaModel: settings.ollamaModel || OLLAMA_DEFAULTS.model,
-            ollamaKeepAlive: settings.ollamaKeepAlive || OLLAMA_DEFAULTS.keepAlive,
+            promptMode: "answer",
+            ...llmOpts,
           },
-          (meta) => {
-            if (meta.timeToFirstTokenMs != null) timings.llmTtftMs = meta.timeToFirstTokenMs;
-            if (meta.totalMs != null) timings.llmTotalMs = meta.totalMs;
-            if (meta.provider) timings.llmProvider = meta.provider;
-            if (meta.modelUsed) timings.llmModel = meta.modelUsed;
-            if (meta.tokensPerSec != null) timings.llmTokPerSec = meta.tokensPerSec;
-            if (meta.usedFallback) timings.llmFallback = true;
-          }
+          onLlmMeta
         )) {
           assembled += token;
           setSession((prev) =>
@@ -639,6 +795,8 @@ export default function App() {
             applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
               timingsLabel: formatTimings(timings),
               answer: assembled || prev.answer || "(empty response)",
+              mode: "llm",
+              enhancing: false,
             })
           );
         }
@@ -647,16 +805,12 @@ export default function App() {
           submitLockRef.current = false;
           return;
         }
-        const soft = hits[0];
         const msg = err instanceof Error ? err.message : String(err);
         setSession((prev) =>
           applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-            status: soft ? "complete" : "error",
-            answer: soft
-              ? `${soft.answer}\n\n—\nLLM failed (${msg}). Showing best KB hit.`
-              : `LLM failed: ${msg}`,
-            mode: soft ? "fast-path" : undefined,
-            error: soft ? undefined : msg,
+            status: "error",
+            answer: `LLM failed: ${msg}`,
+            error: msg,
             timingsLabel: formatTimings(timings),
           })
         );
@@ -1087,6 +1241,11 @@ export default function App() {
             <section className="section section-answer">
               <div className="label-row">
                 <p className="label">Answer</p>
+                {answerSourceLabel(session) && (
+                  <span className="answer-badge" title={sources[0]?.question || ""}>
+                    {answerSourceLabel(session)}
+                  </span>
+                )}
                 <button type="button" onClick={() => scrollAnswer("top")} title="Scroll to top">
                   Top
                 </button>
@@ -1094,15 +1253,20 @@ export default function App() {
               <div className="scroll-box answer-scroll" ref={answerScrollRef}>
                 <p className="a-text">{answerText}</p>
               </div>
+              {session.enhancing && (
+                <p className="hint enhance-hint">Generating explanation…</p>
+              )}
+              {session.enhanceError && (
+                <p className="hint enhance-fail">{session.enhanceError}</p>
+              )}
               {!compact && sources.length > 0 && (
                 <p className="sources">
                   Sources:{" "}
                   {sources
-                    .slice(0, 3)
+                    .slice(0, 5)
                     .map((s) => {
                       const title = s.sourceTitle || s.topic;
-                      const bit = s.sourceUrl ? `${title}` : title;
-                      return `${bit} (${s.score})`;
+                      return `${title} (${Number(s.score).toFixed(2)})`;
                     })
                     .join(" · ")}
                 </p>

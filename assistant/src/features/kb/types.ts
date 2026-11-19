@@ -32,6 +32,8 @@ export interface KbRecord {
   answer: string;
   shortAnswer?: string;
   topic: string;
+  /** Stable topic key for matching (javascript === JavaScript). */
+  topicKey?: string;
   subtopics?: string[];
   /** Legacy category kept for UI */
   category?: string;
@@ -44,6 +46,10 @@ export interface KbRecord {
   followUps?: KbFollowUp[];
   references?: Array<string | Record<string, unknown>>;
   source?: KbSource;
+  /** All known sources after merges / multi-import. */
+  sources?: KbSource[];
+  /** bundled | imported | user */
+  origin?: "bundled" | "imported" | "user";
   version: number;
   status: KbStatus;
   companies?: string[];
@@ -63,6 +69,23 @@ export interface FileExtractDiag {
   skippedContent: number;
 }
 
+export interface ImportActivity {
+  at: string;
+  label: string;
+  added: number;
+  skippedDuplicate: number;
+  skippedMalformed: number;
+}
+
+export interface ImportDuplicateInfo {
+  kind: "exact" | "near";
+  incomingQuestion: string;
+  existingId: string;
+  existingQuestion: string;
+  existingSource?: string;
+  reason: string;
+}
+
 export interface ImportReport {
   ok: boolean;
   added: number;
@@ -70,13 +93,17 @@ export interface ImportReport {
   skippedDuplicate: number;
   skippedMalformed: number;
   needsLicenceReview: number;
+  nearDuplicates?: number;
   errors: string[];
   /** Full extracted set for preview / confirm (not truncated). */
   preview: KbRecord[];
+  duplicates?: ImportDuplicateInfo[];
   filesProcessed?: number;
   questionsDiscovered?: number;
   validRecords?: number;
   skippedContent?: number;
   warnings?: string[];
   diagnostics?: FileExtractDiag[];
+  persisted?: boolean;
+  lastSaveAt?: string | null;
 }

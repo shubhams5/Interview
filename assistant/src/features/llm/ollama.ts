@@ -20,7 +20,13 @@ export const OLLAMA_DEFAULTS = {
 
 export interface OllamaStreamInput {
   question: string;
-  context: Array<{ question: string; answer: string }>;
+  context: Array<{
+    question: string;
+    answer: string;
+    topic?: string;
+    source?: string;
+    score?: number;
+  }>;
   personalContext?: PersonalContextSummary | null;
   includePersonalContext?: boolean;
   signal?: AbortSignal;
@@ -28,6 +34,7 @@ export interface OllamaStreamInput {
   baseUrl?: string;
   keepAlive?: string;
   answerLength?: AnswerLengthMode;
+  promptMode?: "answer" | "enhance";
   timeoutMs?: number;
 }
 
@@ -108,6 +115,7 @@ export async function* streamOllama(
     personalContext: input.personalContext,
     includePersonalContext: input.includePersonalContext,
     answerLength,
+    promptMode: input.promptMode,
   });
 
   try {

@@ -509,7 +509,7 @@ export function retrievePipeline(
   // Multi-concept selection — do not Direct-KB on score alone
   const decision = selectAnswerRecords(hits, queryAnalysis, {
     minHitScore: Math.min(0.28, c.mediumConfidenceMin - 0.1),
-    maxSelected: Math.min(4, c.limit),
+    maxSelected: Math.min(5, c.limit),
     topConfidence: confidence,
   });
   warnings.push(...decision.notes);

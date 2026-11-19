@@ -25,7 +25,10 @@ export interface SessionState {
   answer: string;
   status: ProcessStatus;
   error?: string;
-  mode?: "fast-path" | "llm";
+  mode?: "fast-path" | "llm" | "kb" | "kb-enhancing" | "ai-enhanced";
+  /** Subtle UI: KB shown while LLM enhance runs */
+  enhancing?: boolean;
+  enhanceError?: string;
   timingsLabel?: string;
   /** Bumps on each new pipeline start */
   requestId: number;
@@ -149,6 +152,8 @@ export function beginSubmit(state: SessionState, question: string): SessionState
     status: "searching",
     error: undefined,
     mode: undefined,
+    enhancing: false,
+    enhanceError: undefined,
     timingsLabel: undefined,
     requestId: state.requestId + 1,
   };
@@ -210,4 +215,12 @@ export function answerDisplayText(state: SessionState, listening: boolean): stri
   if (state.status === "streaming") return "…";
   if (listening) return "Listening…";
   return "Waiting for a question…";
+}
+
+export function answerSourceLabel(state: SessionState): string | null {
+  if (state.mode === "kb" || state.mode === "kb-enhancing") return "KB answer";
+  if (state.mode === "ai-enhanced") return "AI enhanced";
+  if (state.mode === "fast-path") return "KB answer";
+  if (state.mode === "llm") return "AI answer";
+  return null;
 }

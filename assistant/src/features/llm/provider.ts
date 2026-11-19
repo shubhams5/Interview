@@ -18,12 +18,19 @@ export type LlmProviderMode =
 
 export interface ProviderStreamInput {
   question: string;
-  context: Array<{ question: string; answer: string }>;
+  context: Array<{
+    question: string;
+    answer: string;
+    topic?: string;
+    source?: string;
+    score?: number;
+  }>;
   personalContext?: PersonalContextSummary | null;
   includePersonalContext?: boolean;
   signal?: AbortSignal;
   mode: LlmProviderMode;
   answerLength?: AnswerLengthMode;
+  promptMode?: "answer" | "enhance";
   /** OpenRouter */
   openRouterModel?: string;
   openRouterFallbackModel?: string;
@@ -102,6 +109,7 @@ async function* streamOpenRouterOnce(
     personalContext: input.personalContext,
     includePersonalContext: input.includePersonalContext,
     answerLength,
+    promptMode: input.promptMode,
   });
   yield* streamOpenAiCompat(
     {
@@ -204,6 +212,7 @@ export async function* streamAnswerProvider(
           baseUrl: input.ollamaBaseUrl || OLLAMA_DEFAULTS.baseUrl,
           keepAlive: input.ollamaKeepAlive || OLLAMA_DEFAULTS.keepAlive,
           answerLength: input.answerLength,
+          promptMode: input.promptMode,
         },
         timing
       )) {

@@ -6,27 +6,33 @@ import {
 import type { ContextDocument } from "../context/types";
 import {
   browseKb,
+  cleanupTopicsAndExactDuplicates,
   deleteRecord,
+  exportJsonl,
+  flushKbPersist,
   getImportHistory,
   getKbItems,
+  getKbRecords,
+  getPersistMeta,
+  importJsonlBackup,
   kbStats,
   listSources,
   listTopics,
   loadKbStore,
   markIndexUpdated,
   mergeImported,
+  previewImportDuplicates,
   resetKbFromV2,
   setRecordStatus,
   updateRecord,
 } from "./store";
-import type { KbRecord } from "./types";
+import type { ImportDuplicateInfo, ImportReport, KbRecord } from "./types";
 import {
   fetchGithubFilesDetailed,
   ingestLocalFile,
   planGithubImport,
   type GithubImportPlan,
 } from "./ingest";
-import type { ImportReport } from "./types";
 import {
   getIndexStats,
   rebuildIndexes,
@@ -35,6 +41,7 @@ import {
   type RetrievalResult,
 } from "../rag/pipeline";
 import { fingerprintQuestion } from "./normalize";
+import { groupExactDuplicates } from "./duplicates";
 
 export type KbSection = "overview" | "browse" | "import" | "rag" | "personal";
 
@@ -124,22 +131,131 @@ function OverviewSection({
   onRefresh: () => void;
 }) {
   const history = getImportHistory();
+  const meta = getPersistMeta();
+  const [cleanupMsg, setCleanupMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const indexStats = useMemo(
+    () => getIndexStats(getKbItems(), "ngram-hash"),
+    [stats.total, stats.lastIndexUpdate]
+  );
+
+  const onExport = () => {
+    const blob = new Blob([exportJsonl()], { type: "application/x-ndjson" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `kb-export-${new Date().toISOString().slice(0, 10)}.jsonl`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const onRestore = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".jsonl,.json,.txt";
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      void (async () => {
+        setBusy(true);
+        try {
+          const text = await file.text();
+          if (
+            !window.confirm(
+              "Merge backup into current KB? Existing records kept; exact duplicates skip."
+            )
+          )
+            return;
+          const rep = await importJsonlBackup(text);
+          setCleanupMsg(
+            `Restore: +${rep.added} · upd ${rep.updated} · dup ${rep.skippedDuplicate} · persisted=${rep.persisted}`
+          );
+          onRefresh();
+        } catch (e) {
+          setCleanupMsg(e instanceof Error ? e.message : String(e));
+        } finally {
+          setBusy(false);
+        }
+      })();
+    };
+    input.click();
+  };
+
+  const onCleanup = () => {
+    const groups = groupExactDuplicates(getKbRecords());
+    const preview = groups
+      .slice(0, 8)
+      .map(
+        (g) =>
+          `${g.records.length}× “${g.records[0]!.question.slice(0, 60)}”`
+      )
+      .join("\n");
+    if (
+      !window.confirm(
+        `Normalize topics + merge ${groups.length} exact-duplicate group(s)?\n\n${preview || "(none)"}\n\nNear-duplicates stay; review manually.`
+      )
+    )
+      return;
+    setBusy(true);
+    void cleanupTopicsAndExactDuplicates()
+      .then((r) => {
+        setCleanupMsg(
+          `Topics fixed ${r.topicNormalized} · exact merges ${r.merged}`
+        );
+        rebuildIndexes(getKbItems(), "ngram-hash");
+        markIndexUpdated();
+        onRefresh();
+      })
+      .finally(() => setBusy(false));
+  };
+
   return (
     <div className="kb-section">
-      <p className="hint">Live counts from local KB store. No hardcoded stats.</p>
+      <p className="hint">Live counts from IndexedDB-backed store. No hardcoded stats.</p>
       <div className="kb-stat-grid">
-        <StatCard label="Total records" value={stats.total} />
+        <StatCard label="Canonical records" value={stats.total} />
+        <StatCard label="Bundled" value={stats.bundled} />
+        <StatCard label="Imported / user" value={stats.imported} />
         <StatCard label="Active" value={stats.active} />
         <StatCard label="Disabled" value={stats.disabled} />
-        <StatCard label="Topics" value={stats.topics.length} />
-        <StatCard label="Imported sources" value={stats.sourceCount} />
+        <StatCard label="Canonical topics" value={stats.topicCount} />
         <StatCard
-          label="Index"
-          value={stats.lastIndexUpdate ? "Updated" : "Bundled"}
+          label="Exact dup groups"
+          value={stats.exactDuplicateGroups}
+          sub={`${stats.exactDuplicateRecords} records in groups`}
+        />
+        <StatCard label="Sources" value={stats.sourceCount} />
+        <StatCard
+          label="Storage"
+          value={stats.storageBackend}
           sub={
-            stats.lastIndexUpdate
-              ? new Date(stats.lastIndexUpdate).toLocaleString()
-              : "No rebuild yet this session"
+            stats.lastSaveAt
+              ? `Last save ${new Date(stats.lastSaveAt).toLocaleString()}`
+              : meta
+                ? "Seeded"
+                : "Memory until first save"
+          }
+        />
+        <StatCard label="Keyword docs" value={indexStats.keywordDocs} />
+        <StatCard label="BM25 docs" value={indexStats.bm25Docs} />
+        <StatCard
+          label="N-gram (lexical)"
+          value={indexStats.ngramDocs}
+          sub="Not neural vectors"
+        />
+        <StatCard
+          label="Vector / embeddings"
+          value="Unavailable"
+          sub="Not implemented"
+        />
+        <StatCard
+          label="Last index rebuild"
+          value={
+            indexStats.lastRebuild
+              ? new Date(indexStats.lastRebuild).toLocaleString()
+              : stats.lastIndexUpdate
+                ? new Date(stats.lastIndexUpdate).toLocaleString()
+                : "Not yet"
           }
         />
       </div>
@@ -159,21 +275,32 @@ function OverviewSection({
           <button type="button" onClick={() => onGo("personal")}>
             Personal context
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              onRefresh();
-            }}
-          >
+          <button type="button" onClick={() => onRefresh()}>
             Refresh stats
           </button>
         </div>
       </div>
 
       <div className="settings-section">
+        <p className="label">Backup · cleanup</p>
+        <div className="settings-row">
+          <button type="button" onClick={onExport} disabled={busy}>
+            Export KB (.jsonl)
+          </button>
+          <button type="button" onClick={onRestore} disabled={busy}>
+            Restore from backup
+          </button>
+          <button type="button" onClick={onCleanup} disabled={busy}>
+            Normalize topics + merge exact dups
+          </button>
+        </div>
+        {cleanupMsg && <p className="hint">{cleanupMsg}</p>}
+      </div>
+
+      <div className="settings-section">
         <p className="label">Recent import activity</p>
         {history.length === 0 ? (
-          <p className="hint">No imports this session.</p>
+          <p className="hint">No imports yet (persisted history empty).</p>
         ) : (
           <ul className="setup-list">
             {history.slice(0, 8).map((h, i) => (
@@ -521,6 +648,7 @@ function ImportSection({ onImported }: { onImported: () => void }) {
   const [ghApprove, setGhApprove] = useState(false);
   const [preview, setPreview] = useState<KbRecord[] | null>(null);
   const [extractReport, setExtractReport] = useState<ImportReport | null>(null);
+  const [dupPreview, setDupPreview] = useState<ImportDuplicateInfo[]>([]);
   const [previewQuery, setPreviewQuery] = useState("");
   const [previewPage, setPreviewPage] = useState(0);
   const [result, setResult] = useState<string | null>(null);
@@ -532,11 +660,19 @@ function ImportSection({ onImported }: { onImported: () => void }) {
     setGhApprove(false);
     setPreview(null);
     setExtractReport(null);
+    setDupPreview([]);
     setPreviewQuery("");
     setPreviewPage(0);
     setResult(null);
     setMsg("");
     setErr("");
+  };
+
+  const applyPreview = (records: KbRecord[], report: ImportReport) => {
+    setExtractReport(report);
+    setPreview(records);
+    setDupPreview(previewImportDuplicates(records));
+    setPreviewPage(0);
   };
 
   const filteredPreview = useMemo(() => {
@@ -628,14 +764,13 @@ function ImportSection({ onImported }: { onImported: () => void }) {
         merged.validRecords = all.length;
         merged.added = all.length;
         merged.ok = all.length > 0;
-        setExtractReport(merged);
         if (!all.length) {
+          setExtractReport(merged);
           setErr(notes.join(" · ") || "No records extracted");
           setStep(2);
           return;
         }
-        setPreview(all);
-        setPreviewPage(0);
+        applyPreview(all, merged);
         setMsg(notes.join(" · "));
         if (merged.warnings?.some((w) => /suspiciously low/i.test(w))) {
           setErr(merged.warnings.find((w) => /suspiciously low/i.test(w)) || "");
@@ -678,9 +813,7 @@ function ImportSection({ onImported }: { onImported: () => void }) {
         ghSelected,
         ghApprove
       );
-      setExtractReport(report);
-      setPreview(records);
-      setPreviewPage(0);
+      applyPreview(records, report);
       setMsg(
         `Fetched ${records.length} records from ${report.filesProcessed} file(s) — review before merge`
       );
@@ -697,18 +830,37 @@ function ImportSection({ onImported }: { onImported: () => void }) {
 
   const onConfirm = () => {
     if (!preview?.length) return;
-    const rep = mergeImported(preview, false);
-    setPreview(null);
-    setExtractReport(null);
-    setResult(
-      `Imported: +${rep.added} · updated ${rep.updated} · dup ${rep.skippedDuplicate} · bad ${rep.skippedMalformed}` +
-        (rep.needsLicenceReview
-          ? ` · licence review ${rep.needsLicenceReview}`
-          : "")
-    );
-    setMsg("");
-    setStep(9);
-    onImported();
+    setBusy(true);
+    setErr("");
+    void (async () => {
+      try {
+        const rep = mergeImported(preview, false);
+        const saved = await flushKbPersist();
+        if (!saved) {
+          setErr("Persistence failed — import kept in memory only. Retry save from Overview.");
+        }
+        setPreview(null);
+        setExtractReport(null);
+        setDupPreview([]);
+        const near = rep.nearDuplicates || 0;
+        setResult(
+          `Imported: +${rep.added} · updated ${rep.updated} · exact-dup ${rep.skippedDuplicate}` +
+            (near ? ` · near-dup flagged ${near}` : "") +
+            ` · bad ${rep.skippedMalformed}` +
+            (rep.needsLicenceReview
+              ? ` · licence review ${rep.needsLicenceReview}`
+              : "") +
+            ` · persisted=${Boolean(saved)}`
+        );
+        setMsg("");
+        setStep(9);
+        onImported();
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : String(e));
+      } finally {
+        setBusy(false);
+      }
+    })();
   };
 
   return (
@@ -859,6 +1011,22 @@ function ImportSection({ onImported }: { onImported: () => void }) {
               {d.warnings[0] ? ` · ${d.warnings[0]}` : ""}
             </p>
           ))}
+          <p className="hint">
+            vs existing KB: exact {dupPreview.filter((d) => d.kind === "exact").length} ·
+            near {dupPreview.filter((d) => d.kind === "near").length} · in-batch dups{" "}
+            {dupInPreview} (exact dups not counted as new on confirm)
+          </p>
+          {dupPreview.length > 0 && (
+            <ul className="setup-list kb-file-list">
+              {dupPreview.slice(0, 15).map((d, i) => (
+                <li key={`${d.existingId}-${i}`}>
+                  <strong>{d.kind}</strong> — “{d.incomingQuestion.slice(0, 70)}” ≈
+                  existing “{d.existingQuestion.slice(0, 70)}”
+                  {d.existingSource ? ` · ${d.existingSource}` : ""} · {d.reason}
+                </li>
+              ))}
+            </ul>
+          )}
           <label className="settings-row">
             Search preview
             <input
@@ -898,7 +1066,12 @@ function ImportSection({ onImported }: { onImported: () => void }) {
             >
               Next
             </button>
-            <button type="button" className="primary" onClick={onConfirm}>
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={onConfirm}
+            >
               8. Confirm import ({preview.length})
             </button>
             <button
@@ -906,6 +1079,7 @@ function ImportSection({ onImported }: { onImported: () => void }) {
               onClick={() => {
                 setPreview(null);
                 setExtractReport(null);
+                setDupPreview([]);
                 setStep(kind === "github" ? 4 : 2);
               }}
             >
@@ -933,9 +1107,13 @@ function ImportSection({ onImported }: { onImported: () => void }) {
 }
 
 function routeLabel(r: RetrievalResult): string {
-  if (r.answerRoute === "direct-kb") return "Direct KB (no LLM)";
-  if (r.answerRoute === "llm-context") return "LLM + KB context";
-  return "LLM fallback (no weak KB citations)";
+  if (r.answerRoute === "direct-kb") {
+    return "Progressive: KB first → LLM enhance";
+  }
+  if (r.answerRoute === "llm-context") {
+    return "Progressive: KB context → LLM enhance";
+  }
+  return "LLM only (no valid KB match)";
 }
 
 function RagSection({
@@ -1084,12 +1262,26 @@ function RagSection({
               {result.confidenceBand}) · {Math.round(result.retrievalMs)}ms
             </p>
             <p className="hint">
-              Answer route: {routeLabel(result)}
-              {result.answerRoute === "direct-kb"
-                ? " · LLM not required"
-                : " · LLM required"}
-              {" · "}
-              selected {result.selectedHits.length} · used {result.usedHits.length}
+              Final answer route: {routeLabel(result)} · selected{" "}
+              {result.selectedHits.length} · used {result.usedHits.length} ·
+              retrieval {Math.round(result.retrievalMs)}ms
+            </p>
+            <p className="hint">
+              Best match:{" "}
+              {result.usedHits[0]?.question.slice(0, 80) ||
+                result.selectedHits[0]?.question.slice(0, 80) ||
+                result.hits[0]?.question.slice(0, 80) ||
+                "—"}
+            </p>
+            <p className="hint">
+              Sent to LLM (progressive):{" "}
+              {(result.selectedHits.length
+                ? result.selectedHits
+                : result.usedHits
+              )
+                .slice(0, 5)
+                .map((h) => h.question.slice(0, 40))
+                .join(" | ") || "(none — LLM-only fallback)"}
             </p>
             {result.likelyUnrelated && result.answerRoute === "llm-fallback" && (
               <p className="error">

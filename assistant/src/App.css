@@ -358,6 +358,29 @@ body,
   color: var(--text-secondary);
 }
 
+.answer-badge {
+  font-size: 0.65rem;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 3px;
+  margin-right: auto;
+}
+
+.enhance-hint {
+  margin: 4px 0 0;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  opacity: 0.85;
+}
+
+.enhance-fail {
+  margin: 4px 0 0;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
 /* —— Footer —— */
 .overlay-footer {
   display: flex;
