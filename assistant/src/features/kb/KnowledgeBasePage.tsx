@@ -11,6 +11,7 @@ import {
   exportJsonl,
   getImportHistory,
   getKbItems,
+  getKbStorageDiagnostics,
   getPersistMeta,
   importJsonlBackup,
   kbStats,
@@ -130,6 +131,7 @@ function OverviewSection({
 }) {
   const history = getImportHistory();
   const meta = getPersistMeta();
+  const diag = getKbStorageDiagnostics();
   const [cleanupMsg, setCleanupMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const indexStats = useMemo(
@@ -205,8 +207,30 @@ function OverviewSection({
 
   return (
     <div className="kb-section">
-      <p className="hint">Live counts from IndexedDB-backed store. No hardcoded stats.</p>
+      <p className="hint">Live counts from durable store. No hardcoded stats.</p>
+      {(diag.error || stats.initError) && (
+        <p className="error">
+          Persistence error: {diag.error || stats.initError}
+        </p>
+      )}
+      <p className="hint">{diag.note}</p>
       <div className="kb-stat-grid">
+        <StatCard
+          label="Runtime"
+          value={diag.runtime}
+          sub={diag.initialized ? "KB ready" : "Initializing…"}
+        />
+        <StatCard
+          label="Storage provider"
+          value={diag.backend}
+          sub={
+            diag.storePath
+              ? diag.storePath
+              : diag.backend === "indexeddb"
+                ? "Origin-scoped IndexedDB"
+                : "—"
+          }
+        />
         <StatCard label="Canonical records" value={stats.total} />
         <StatCard label="Bundled" value={stats.bundled} />
         <StatCard label="Imported / user" value={stats.imported} />
@@ -220,14 +244,13 @@ function OverviewSection({
         />
         <StatCard label="Sources" value={stats.sourceCount} />
         <StatCard
-          label="Storage"
-          value={stats.storageBackend}
-          sub={
+          label="Last successful save"
+          value={
             stats.lastSaveAt
-              ? `Last save ${new Date(stats.lastSaveAt).toLocaleString()}`
+              ? new Date(stats.lastSaveAt).toLocaleString()
               : meta
                 ? "Seeded"
-                : "Memory until first save"
+                : "Never"
           }
         />
         <StatCard label="Keyword docs" value={indexStats.keywordDocs} />
@@ -276,13 +299,17 @@ function OverviewSection({
       </div>
 
       <div className="settings-section">
-        <p className="label">Backup · cleanup</p>
+        <p className="label">Backup · migrate · cleanup</p>
+        <p className="hint">
+          Browser and Tauri do not share storage. Export here, then Restore in the
+          other runtime to migrate imports.
+        </p>
         <div className="settings-row">
           <button type="button" onClick={onExport} disabled={busy}>
             Export KB (.jsonl)
           </button>
           <button type="button" onClick={onRestore} disabled={busy}>
-            Restore from backup
+            Restore / migrate backup
           </button>
           <button type="button" onClick={onCleanup} disabled={busy}>
             Normalize topics + merge exact dups
@@ -838,8 +865,10 @@ function ImportSection({ onImported }: { onImported: () => void }) {
           return;
         }
         const rep = await mergeImportedAndPersist(preview, false);
-        if (!rep.persisted && typeof indexedDB !== "undefined") {
-          setErr("Persistence failed — records not committed. Existing KB unchanged on disk.");
+        if (!rep.persisted) {
+          setErr(
+            `Persistence failed — ${rep.errors.join("; ") || "records not committed"}. Existing durable KB unchanged.`
+          );
         }
         setPreview(null);
         setExtractReport(null);

@@ -1,3 +1,5 @@
+mod kb_persist;
+
 #[cfg(windows)]
 mod wasapi_loopback;
 #[cfg(not(windows))]
@@ -459,7 +461,10 @@ pub fn run() {
             list_audio_devices,
             start_system_capture,
             stop_system_capture,
-            system_capture_status
+            system_capture_status,
+            kb_persist::kb_store_path,
+            kb_persist::kb_load_store,
+            kb_persist::kb_save_store
         ])
         .on_permission_request(|_webview, kind| match kind {
             PermissionKind::Microphone => PermissionResponse::Allow,

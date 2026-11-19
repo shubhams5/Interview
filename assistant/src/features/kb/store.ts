@@ -15,27 +15,30 @@ import {
 import { migrateLegacyArray, recordsToKbItems, type LegacyKbRow } from "./migrate";
 import { fingerprintQuestion, validateRecord } from "./normalize";
 import {
-  idbHasPersistedKb,
-  idbLoadAllRecords,
-  idbLoadMeta,
-  idbSaveAll,
+  getPersistLastError,
+  loadDurableKb,
+  preferredBackend,
+  saveDurableKb,
   type KbPersistMeta,
+  type StorageBackend,
 } from "./persist";
 import { canonicalizeTopic } from "./topicNormalize";
 import type { ImportActivity, ImportDuplicateInfo, ImportReport, KbRecord } from "./types";
+import { isTauriRuntime } from "../setup/runtime";
 
 export type { ImportActivity };
 
 let records: KbRecord[] = [];
 let itemsCache: KbItem[] | null = null;
-/** True only after loadKbStore finishes (IDB or first seed). */
+/** True only after loadKbStore finishes (durable or first seed). */
 let isInitialized = false;
-/** Sync bundled preview only — never proof that IDB was read. */
+/** Sync bundled preview only — never proof that durable store was read. */
 let hasSyncFallback = false;
 let loadPromise: Promise<KbRecord[]> | null = null;
 let persistMeta: KbPersistMeta | null = null;
 let saveChain: Promise<void> = Promise.resolve();
 let importChain: Promise<void> = Promise.resolve();
+let initError: string | null = null;
 
 let lastIndexUpdate: string | null = null;
 let importHistory: ImportActivity[] = [];
@@ -70,36 +73,35 @@ function normalizeAll(list: KbRecord[], origin?: KbRecord["origin"]): KbRecord[]
   return list.map((r) => normalizeRecordFields(r, origin));
 }
 
-async function persistNow(extra?: Partial<KbPersistMeta>): Promise<KbPersistMeta | null> {
-  if (typeof indexedDB === "undefined") {
-    // Node/self-check env — RAM only
-    persistMeta = {
-      lastSaveAt: new Date().toISOString(),
-      bundledSeeded: true,
-      importHistory,
-      storageBackend: "indexeddb",
-      recordCount: records.length,
-      ...extra,
-    };
-    return persistMeta;
-  }
+async function persistNow(
+  extra?: Partial<KbPersistMeta>,
+  opts?: { allowShrink?: boolean }
+): Promise<KbPersistMeta | null> {
   try {
-    const meta = await idbSaveAll(records, {
-      bundledSeeded: true,
-      importHistory,
-      ...extra,
-    });
+    const meta = await saveDurableKb(
+      records,
+      {
+        bundledSeeded: true,
+        importHistory,
+        ...extra,
+      },
+      opts
+    );
     persistMeta = meta;
     return meta;
   } catch (err) {
     console.error("KB persist failed", err);
+    initError = err instanceof Error ? err.message : String(err);
     return null;
   }
 }
 
 /** Serialize saves so rapid imports don't race. */
-function enqueuePersist(extra?: Partial<KbPersistMeta>): Promise<KbPersistMeta | null> {
-  const run = saveChain.then(() => persistNow(extra));
+function enqueuePersist(
+  extra?: Partial<KbPersistMeta>,
+  opts?: { allowShrink?: boolean }
+): Promise<KbPersistMeta | null> {
+  const run = saveChain.then(() => persistNow(extra, opts));
   saveChain = run.then(
     () => undefined,
     () => undefined
@@ -142,55 +144,101 @@ async function migrateLegacyLocalStorage(): Promise<number> {
 }
 
 /**
- * Startup: always attempt IDB first. Shared promise prevents concurrent init races.
- * Sync bundled via getKbRecords is NOT treated as initialized.
+ * Startup: durable store first (Tauri file / browser IDB).
+ * Never treat sync bundled fallback as initialized.
+ * Never overwrite durable imports with bundled seed.
  */
 export async function loadKbStore(): Promise<KbRecord[]> {
   if (isInitialized && records.length) return records;
   if (loadPromise) return loadPromise;
 
   loadPromise = (async () => {
+    initError = null;
     try {
-      const has = await idbHasPersistedKb();
-      if (has) {
-        const [persisted, meta] = await Promise.all([idbLoadAllRecords(), idbLoadMeta()]);
-        if (persisted.length) {
-          records = normalizeAll(persisted);
-          persistMeta = meta;
-          importHistory = meta.importHistory || [];
-          itemsCache = null;
-          hasSyncFallback = false;
-          isInitialized = true;
-          await migrateLegacyLocalStorage();
-          invalidateRetrievalIndexes();
-          return records;
-        }
+      const loaded = await loadDurableKb();
+      if (loaded.fromDurable && loaded.records.length) {
+        records = normalizeAll(loaded.records);
+        persistMeta = loaded.meta;
+        importHistory = loaded.meta.importHistory || [];
+        itemsCache = null;
+        hasSyncFallback = false;
+        isInitialized = true;
+        await migrateLegacyLocalStorage();
+        invalidateRetrievalIndexes();
+        return records;
       }
     } catch (err) {
-      console.warn("KB IDB load failed, seeding bundled", err);
+      initError = err instanceof Error ? err.message : String(err);
+      console.warn("KB durable load failed", err);
+      // Do NOT seed over a possible partial failure if we already have RAM imports
+      if (records.length > 400 && !hasSyncFallback) {
+        isInitialized = true;
+        return records;
+      }
     }
 
-    // Only seed when persistent store empty / missing
+    // Only seed when durable store empty / missing
     records = await loadBundled();
     itemsCache = null;
     hasSyncFallback = false;
     isInitialized = true;
-    const meta = await enqueuePersist({ bundledSeeded: true });
+    const meta = await enqueuePersist({ bundledSeeded: true }, { allowShrink: true });
     persistMeta = meta;
+    if (!meta && preferredBackend() !== "memory") {
+      initError =
+        initError ||
+        getPersistLastError() ||
+        "KB seed write failed — imports may not survive restart";
+    }
     await migrateLegacyLocalStorage();
     invalidateRetrievalIndexes();
     return records;
   })();
 
-  try {
-    return await loadPromise;
-  } finally {
-    /* keep loadPromise resolved for awaiters; reset only on hard reset */
-  }
+  return loadPromise;
 }
 
 export function isKbInitialized(): boolean {
   return isInitialized;
+}
+
+export function getKbInitError(): string | null {
+  return initError || getPersistLastError();
+}
+
+export interface KbStorageDiagnostics {
+  runtime: "tauri" | "browser" | "unknown";
+  backend: StorageBackend;
+  initialized: boolean;
+  storePath: string | null;
+  lastSaveAt: string | null;
+  lastIndexUpdate: string | null;
+  recordCount: number;
+  error: string | null;
+  note: string;
+}
+
+export function getKbStorageDiagnostics(): KbStorageDiagnostics {
+  const runtime = isTauriRuntime()
+    ? "tauri"
+    : typeof window !== "undefined"
+      ? "browser"
+      : "unknown";
+  const backend = persistMeta?.storageBackend || preferredBackend();
+  return {
+    runtime,
+    backend,
+    initialized: isInitialized,
+    storePath: persistMeta?.storePath || null,
+    lastSaveAt: persistMeta?.lastSaveAt || null,
+    lastIndexUpdate,
+    recordCount: records.length,
+    error: getKbInitError(),
+    note:
+      runtime === "tauri"
+        ? "Tauri uses app-data JSON file. Browser IndexedDB is a separate dataset — export/import to migrate."
+        : "Browser uses IndexedDB (origin-scoped). Not shared with the desktop app — export/import to migrate.",
+  };
 }
 
 /**
@@ -258,7 +306,10 @@ export function kbStats() {
     exactDuplicateRecords: exactDupGroups.reduce((n, g) => n + g.records.length, 0),
     lastIndexUpdate,
     lastSaveAt: persistMeta?.lastSaveAt || null,
-    storageBackend: persistMeta?.storageBackend || "memory",
+    storageBackend: persistMeta?.storageBackend || preferredBackend(),
+    storePath: persistMeta?.storePath || null,
+    initError: getKbInitError(),
+    runtime: isTauriRuntime() ? "tauri" : "browser",
     importHistory: [...importHistory],
   };
 }
@@ -542,9 +593,9 @@ export async function mergeImportedAndPersist(
       const saved = await enqueuePersist();
       report.persisted = Boolean(saved);
       report.lastSaveAt = saved?.lastSaveAt || null;
-      if (!saved && typeof indexedDB !== "undefined") {
+      if (!saved && preferredBackend() !== "memory") {
         report.ok = false;
-        report.errors.push("Persistence failed");
+        report.errors.push(getPersistLastError() || "Persistence failed");
       }
     } else {
       report.persisted = true;
@@ -571,15 +622,7 @@ export function exportJsonl(): string {
 
 export async function importJsonlBackup(text: string): Promise<ImportReport> {
   const parsed = parseJsonl(text);
-  const report = mergeImported(parsed, false);
-  const saved = await flushKbPersist();
-  report.persisted = Boolean(saved);
-  report.lastSaveAt = saved?.lastSaveAt || null;
-  if (!saved) {
-    report.ok = false;
-    report.errors.push("Persistence failed");
-  }
-  return report;
+  return mergeImportedAndPersist(parsed, false);
 }
 
 /** Preview duplicate classification without mutating store. */
@@ -656,7 +699,7 @@ export async function cleanupTopicsAndExactDuplicates(): Promise<{
   return { topicNormalized, merged, report };
 }
 
-/** Reset to bundled v2 (tests + UI). Re-seeds IDB asynchronously. */
+/** Reset to bundled v2 (tests + UI). Re-seeds durable store (destructive). */
 export function resetKbFromV2(): void {
   records = normalizeAll(migrateLegacyArray(kbV2 as LegacyKbRow[]), "bundled");
   itemsCache = null;
@@ -664,5 +707,5 @@ export function resetKbFromV2(): void {
   hasSyncFallback = false;
   loadPromise = Promise.resolve(records);
   importHistory = [];
-  void enqueuePersist({ bundledSeeded: true, importHistory: [] });
+  void enqueuePersist({ bundledSeeded: true, importHistory: [] }, { allowShrink: true });
 }
