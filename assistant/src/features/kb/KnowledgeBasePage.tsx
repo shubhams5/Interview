@@ -40,6 +40,16 @@ import {
   retrievePipeline,
   type RetrievalResult,
 } from "../rag/pipeline";
+import {
+  fetchSidecarHealth,
+  getPythonRagPreferred,
+  migrateKbToSidecar,
+  setPythonRagPreferred,
+  sidecarSearch,
+  startSidecar,
+  stopSidecar,
+  type SidecarHealth,
+} from "../rag/localSidecar";
 import { fingerprintQuestion } from "./normalize";
 
 export type KbSection = "overview" | "browse" | "import" | "rag" | "personal";
@@ -1157,11 +1167,24 @@ function RagSection({
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<RetrievalResult | null>(null);
   const [msg, setMsg] = useState("");
+  const [preferPy, setPreferPy] = useState(() => getPythonRagPreferred());
+  const [sidecarHealth, setSidecarHealth] = useState<SidecarHealth | null>(null);
+  const [sidecarDiag, setSidecarDiag] = useState<string>("");
+  const [sidecarBusy, setSidecarBusy] = useState(false);
   const items = useMemo(() => getKbItems(), [tick]);
   const indexStats = useMemo(
     () => getIndexStats(items, "ngram-hash"),
     [tick, items]
   );
+
+  const refreshSidecar = useCallback(async () => {
+    const h = await fetchSidecarHealth();
+    setSidecarHealth(h);
+  }, []);
+
+  useEffect(() => {
+    void refreshSidecar();
+  }, [refreshSidecar, tick]);
 
   const runTest = () => {
     const q = query.trim();
@@ -1170,6 +1193,39 @@ function RagSection({
       embeddingProvider: "ngram-hash",
     });
     setResult(r);
+  };
+
+  const runSidecarTest = async () => {
+    const q = query.trim();
+    if (!q) return;
+    setSidecarBusy(true);
+    setSidecarDiag("");
+    try {
+      const diag = (await sidecarSearch(q)) as {
+        intent?: string;
+        concepts?: string[];
+        retrieval_ms?: number;
+        candidates?: Array<{ question: string; score: number; role?: string; reason?: string }>;
+        primary?: unknown[];
+        supporting?: unknown[];
+        methods?: Record<string, number>;
+      };
+      const lines = [
+        `intent=${diag.intent || "—"} concepts=${(diag.concepts || []).join(", ") || "—"}`,
+        `ms=${Math.round(diag.retrieval_ms || 0)} methods=${JSON.stringify(diag.methods || {})}`,
+        `primary=${(diag.primary || []).length} supporting=${(diag.supporting || []).length} candidates=${(diag.candidates || []).length}`,
+        ...(diag.candidates || []).slice(0, 8).map(
+          (c, i) =>
+            `${i + 1}. ${c.question.slice(0, 80)} — ${c.score.toFixed(3)} (${c.role || "—"}; ${c.reason || "—"})`
+        ),
+      ];
+      setSidecarDiag(lines.join("\n"));
+      await refreshSidecar();
+    } catch (e) {
+      setSidecarDiag(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSidecarBusy(false);
+    }
   };
 
   const rebuild = () => {
@@ -1184,9 +1240,96 @@ function RagSection({
   return (
     <div className="kb-section">
       <p className="hint">
-        Implemented: exact, alias, keyword, BM25, character n-gram hash, RRF.
-        Neural embeddings / external vector DBs: not implemented.
+        In-process TS: exact, alias, keyword, BM25, n-gram hash, RRF. Python
+        sidecar: SQLite FTS5 + hybrid RRF + optional neural embed/rerank.
       </p>
+
+      <div className="settings-section">
+        <p className="label">Python RAG sidecar</p>
+        <p className="hint">
+          Health:{" "}
+          {sidecarHealth?.ok
+            ? `up · records=${sidecarHealth.records ?? "?"} · embed=${sidecarHealth.embed_ready ? "ready" : "off"} · rerank=${sidecarHealth.rerank_ready ? "ready" : "off"}`
+            : `down${sidecarHealth?.error ? ` (${sidecarHealth.error})` : ""}`}
+        </p>
+        <div className="settings-row">
+          <button
+            type="button"
+            disabled={sidecarBusy}
+            onClick={async () => {
+              setSidecarBusy(true);
+              try {
+                const st = await startSidecar();
+                setMsg(
+                  st.error
+                    ? st.error
+                    : `Sidecar start ok · ${st.baseUrl || "http://127.0.0.1:8787"}`
+                );
+                await refreshSidecar();
+              } catch (e) {
+                setMsg(e instanceof Error ? e.message : String(e));
+              } finally {
+                setSidecarBusy(false);
+              }
+            }}
+          >
+            Start sidecar
+          </button>
+          <button
+            type="button"
+            disabled={sidecarBusy}
+            onClick={async () => {
+              setSidecarBusy(true);
+              try {
+                await stopSidecar();
+                setMsg("Sidecar stopped");
+                await refreshSidecar();
+              } catch (e) {
+                setMsg(e instanceof Error ? e.message : String(e));
+              } finally {
+                setSidecarBusy(false);
+              }
+            }}
+          >
+            Stop
+          </button>
+          <button type="button" disabled={sidecarBusy} onClick={() => void refreshSidecar()}>
+            Refresh health
+          </button>
+          <button
+            type="button"
+            disabled={sidecarBusy || !sidecarHealth?.ok}
+            onClick={async () => {
+              setSidecarBusy(true);
+              try {
+                const rep = await migrateKbToSidecar(false);
+                setMsg(
+                  `Migrated → SQLite: +${rep.added} updated ${rep.updated} dup ${rep.skipped_duplicate}`
+                );
+                await refreshSidecar();
+              } catch (e) {
+                setMsg(e instanceof Error ? e.message : String(e));
+              } finally {
+                setSidecarBusy(false);
+              }
+            }}
+          >
+            Push KB JSONL → sidecar
+          </button>
+        </div>
+        <label className="settings-row">
+          <input
+            type="checkbox"
+            checked={preferPy}
+            onChange={(e) => {
+              const on = e.target.checked;
+              setPreferPy(on);
+              setPythonRagPreferred(on);
+            }}
+          />
+          Prefer Python sidecar for Ask (fallback to TS if down)
+        </label>
+      </div>
 
       <div className="kb-stat-grid">
         <StatCard label="KB records" value={indexStats.kbTotal} />
@@ -1265,9 +1408,21 @@ function RagSection({
         </label>
         <div className="settings-row">
           <button type="button" className="primary" onClick={runTest}>
-            Run retrieval
+            Run TS retrieval
+          </button>
+          <button
+            type="button"
+            disabled={sidecarBusy || !sidecarHealth?.ok}
+            onClick={() => void runSidecarTest()}
+          >
+            Run Python retrieval
           </button>
         </div>
+        {sidecarDiag && (
+          <pre className="hint" style={{ whiteSpace: "pre-wrap" }}>
+            {sidecarDiag}
+          </pre>
+        )}
         {result && (
           <>
             <p className="hint">

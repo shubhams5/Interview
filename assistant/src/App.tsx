@@ -31,6 +31,11 @@ import {
 import { formatTimings, nowMs, type PipelineTimings } from "./features/metrics/timing";
 import { retrievePipeline } from "./features/rag/pipeline";
 import {
+  getPythonRagPreferred,
+  isSidecarReady,
+  sidecarAsk,
+} from "./features/rag/localSidecar";
+import {
   getAudioPrep,
   retryAudioPrep,
   subscribeAudioPrep,
@@ -530,6 +535,61 @@ export default function App() {
 
       const timings: PipelineTimings = {};
       if (speechFinalizeMs != null) timings.sttFinalizeMs = speechFinalizeMs;
+
+      // Optional Python sidecar path (local-first). Fall back to TS pipeline.
+      if (getPythonRagPreferred()) {
+        try {
+          if (await isSidecarReady()) {
+            const tSide = nowMs();
+            const personal = personalContext.getSummary();
+            const includePersonal =
+              settings.sendPersonalContextToLlm && Boolean(personal.text.trim());
+            const side = await sidecarAsk(q, {
+              answerLength: answerLengthOverride ?? settings.answerLengthMode,
+              personal: includePersonal ? personal.text : undefined,
+            });
+            timings.retrievalMs = side.diagnostics?.retrieval_ms ?? nowMs() - tSide;
+            if (side.generation_ms != null) timings.llmTotalMs = side.generation_ms;
+            timings.llmProvider = "python-rag";
+            timings.llmModel = side.answer_type;
+            const sideHits: RetrievedHit[] = (side.sources || []).map((s) => ({
+              id: s.id,
+              question: s.question,
+              answer: s.answer,
+              topic: s.topic,
+              category: s.topic,
+              score: s.score,
+              selectionRole: "used",
+              selectionReason: s.reason || s.role,
+            }));
+            setSources(sideHits);
+            if (side.error && !side.answer?.trim()) {
+              setSession((prev) =>
+                applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+                  status: "error",
+                  error: side.error || "sidecar error",
+                  enhancing: false,
+                })
+              );
+              submitLockRef.current = false;
+              return;
+            }
+            setSession((prev) =>
+              applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+                answer: side.answer || sideHits[0]?.answer || "",
+                mode: side.answer_type === "kb_grounded" ? "kb" : "llm",
+                enhancing: false,
+                enhanceError: side.error || undefined,
+                timingsLabel: formatTimings(timings),
+              })
+            );
+            submitLockRef.current = false;
+            return;
+          }
+        } catch {
+          /* fall through to TS */
+        }
+      }
 
       const tRetrieve = nowMs();
       const retrieved = retrievePipeline(getKbItems(), q, {

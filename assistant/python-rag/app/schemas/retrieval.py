@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel, Field
+
+
+class AskRequest(BaseModel):
+    question: str
+    answer_length: Literal["quick", "balanced", "detailed"] = "quick"
+    include_personal_context: bool = False
+    personal_context: Optional[str] = None
+    stream: bool = True
+
+
+class SearchRequest(BaseModel):
+    query: str
+    limit: int = 10
+
+
+class Candidate(BaseModel):
+    id: str
+    question: str
+    answer: str
+    topic: str
+    score: float
+    method: str
+    role: Literal[
+        "primary",
+        "supporting",
+        "complementary",
+        "related",
+        "duplicate",
+        "irrelevant",
+        "retrieved",
+    ] = "retrieved"
+    reason: str = ""
+    scores: dict[str, float] = Field(default_factory=dict)
+    concepts_covered: list[str] = Field(default_factory=list)
+
+
+class RetrievalDiagnostics(BaseModel):
+    original: str
+    normalized: str
+    intent: str
+    concepts: list[str]
+    candidates: list[Candidate]
+    primary: list[Candidate]
+    supporting: list[Candidate]
+    rejected: list[Candidate]
+    retrieval_ms: float
+    rerank_ms: float = 0.0
+    methods: dict[str, int] = Field(default_factory=dict)
+
+
+class AskResponse(BaseModel):
+    answer: str
+    answer_type: Literal["kb_grounded", "hybrid", "llm_generated", "error"]
+    diagnostics: RetrievalDiagnostics
+    sources: list[Candidate] = Field(default_factory=list)
+    generation_ms: Optional[float] = None
+    error: Optional[str] = None

@@ -1,0 +1,61 @@
+# Interview Assistant — Local RAG Sidecar
+
+CPU-only FastAPI service: SQLite FTS5 + hybrid retrieval + optional neural embeddings/rerank + local LLM (Ollama or llama.cpp OpenAI-compatible server).
+
+## Quick start (dev)
+
+```bash
+cd assistant/python-rag
+# optional venv
+pip install -r requirements.txt
+# optional neural models (large download — user consent):
+# pip install sentence-transformers
+
+set RAG_TOKEN=dev-token-change-me
+set RAG_DATA_DIR=%LOCALAPPDATA%\interview-assistant\rag
+set RAG_PORT=8787
+set RAG_LLM_BASE_URL=http://127.0.0.1:11434/v1
+set RAG_LLM_MODEL=qwen2.5:3b
+
+python -m app.main
+```
+
+Health: `GET http://127.0.0.1:8787/api/v1/health`
+
+Auth: `Authorization: Bearer <RAG_TOKEN>` or `X-Rag-Token`.
+
+## Enable embeddings / reranker
+
+Models are **not** downloaded automatically.
+
+```bash
+set RAG_EMBED_ENABLED=1
+set RAG_RERANK_ENABLED=1
+```
+
+Then `POST /api/v1/models/activate` with `{"embed":true,"rerank":true}` after installing `sentence-transformers`.
+
+Approx sizes: BGE-small ~130MB, MiniLM cross-encoder ~80MB.
+
+## Migrate existing KB
+
+Export JSONL from the React KB page, then:
+
+```http
+POST /api/v1/knowledge/import/jsonl
+Authorization: Bearer …
+{"text":"<jsonl>","replace_duplicates":false}
+```
+
+## Tests
+
+```bash
+pip install pytest
+pytest -q
+```
+
+## Notes
+
+- N-gram hash in the TypeScript app is **not** used here as semantic embeddings.
+- When sidecar is down, the React app keeps using the existing in-process TS RAG + OpenRouter/Ollama.
+- SQLite path defaults under `RAG_DATA_DIR` (set to Tauri app data in production).

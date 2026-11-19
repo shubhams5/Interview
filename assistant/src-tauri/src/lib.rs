@@ -1,4 +1,5 @@
 mod kb_persist;
+mod rag_sidecar;
 
 #[cfg(windows)]
 mod wasapi_loopback;
@@ -88,6 +89,9 @@ fn quit_app(app: &AppHandle) {
     // Release WASAPI loopback if running
     if let Some(state) = app.try_state::<LoopbackManager>() {
         state.stop();
+    }
+    if let Some(rag) = app.try_state::<rag_sidecar::RagSidecarState>() {
+        rag_sidecar::shutdown(&rag);
     }
     app.exit(0);
 }
@@ -444,6 +448,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(LoopbackManager::default())
+        .manage(rag_sidecar::RagSidecarState::default())
         .invoke_handler(tauri::generate_handler![
             set_window_opacity,
             set_always_on_top,
@@ -464,7 +469,10 @@ pub fn run() {
             system_capture_status,
             kb_persist::kb_store_path,
             kb_persist::kb_load_store,
-            kb_persist::kb_save_store
+            kb_persist::kb_save_store,
+            rag_sidecar::rag_sidecar_status,
+            rag_sidecar::rag_sidecar_start,
+            rag_sidecar::rag_sidecar_stop
         ])
         .on_permission_request(|_webview, kind| match kind {
             PermissionKind::Microphone => PermissionResponse::Allow,

@@ -21,5 +21,8 @@ commands.allow = [
   "system_capture_status",
   "kb_store_path",
   "kb_load_store",
-  "kb_save_store"
+  "kb_save_store",
+  "rag_sidecar_status",
+  "rag_sidecar_start",
+  "rag_sidecar_stop"
 ]

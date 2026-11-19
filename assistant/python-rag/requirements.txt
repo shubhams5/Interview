@@ -1,0 +1,11 @@
+# Pin versions — CPU-only local RAG sidecar
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.0
+httpx==0.28.1
+numpy==2.2.1
+# Optional heavy deps (install when user consents to model download):
+# sentence-transformers==3.3.1
+# fastembed==0.5.1
+# llama-cpp-python==0.3.6
