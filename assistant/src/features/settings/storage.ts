@@ -22,7 +22,7 @@ export const defaults: OverlaySettings = {
   hybridCacheThreshold: 0.72,
   embeddingProvider: "ngram-hash",
   sttProvider: "auto",
-  localSttUrl: "http://127.0.0.1:8765",
+  localSttUrl: "http://127.0.0.1:8787",
   primaryModel: "",
   fallbackModel: "",
   llmProviderMode: "openrouter",
@@ -40,7 +40,12 @@ export function loadSettings(): OverlaySettings {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return { ...defaults };
-    return { ...defaults, ...JSON.parse(raw) };
+    const merged = { ...defaults, ...JSON.parse(raw) } as OverlaySettings;
+    // Phase 2: STT moved into FastAPI :8787 — migrate legacy Flask default
+    if (merged.localSttUrl === "http://127.0.0.1:8765") {
+      merged.localSttUrl = "http://127.0.0.1:8787";
+    }
+    return merged;
   } catch {
     return { ...defaults };
   }

@@ -9,3 +9,5 @@ numpy==2.2.1
 # sentence-transformers==3.3.1
 # fastembed==0.5.1
 # llama-cpp-python==0.3.6
+# STT (Faster-Whisper) — required for mic transcription on unified backend:
+# faster-whisper==1.1.0

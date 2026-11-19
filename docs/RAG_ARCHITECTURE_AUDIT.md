@@ -1,5 +1,7 @@
 # RAG Architecture Audit — Interview Assistant (JobCopilot)
 
+> **Superseded (Phase 8, 2026-11-20):** TS RAG engine deleted. See `ARCHITECTURE_MIGRATION.md` + `TS_BACKEND_REMOVAL.md`. Canonical path = Python FastAPI.
+
 Date: 2026-11-19  
 Scope: `assistant/` (Tauri 2 + React + TypeScript) + repo `data/` KB.
 

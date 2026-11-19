@@ -11,6 +11,18 @@ class AskRequest(BaseModel):
     include_personal_context: bool = False
     personal_context: Optional[str] = None
     stream: bool = True
+    # LLM orchestration (optional overrides; backend defaults apply)
+    provider_mode: Optional[
+        Literal[
+            "openrouter",
+            "ollama",
+            "openrouter-then-ollama",
+            "ollama-then-openrouter",
+        ]
+    ] = None
+    openrouter_model: Optional[str] = None
+    ollama_model: Optional[str] = None
+    ollama_base_url: Optional[str] = None
 
 
 class SearchRequest(BaseModel):
@@ -60,3 +72,5 @@ class AskResponse(BaseModel):
     sources: list[Candidate] = Field(default_factory=list)
     generation_ms: Optional[float] = None
     error: Optional[str] = None
+    llm_provider: Optional[str] = None
+    llm_model: Optional[str] = None

@@ -1,7 +1,13 @@
 import { mark, markOnce } from "../metrics/pipelineMarks";
+import { isTauriRuntime } from "../setup/runtime";
 import { LOCAL_STT_LIMITS } from "../transcription/localHttp";
 import type { TranscriptionProvider, Unsubscribe } from "../transcription/types";
 import { ensureAudioContext } from "./audioPrep";
+import {
+  listenMicAudio,
+  startMicCaptureNative,
+  stopMicCaptureNative,
+} from "./micCapture";
 import { PcmHttpSession } from "./pcmHttpSession";
 import { getCachedSttHealth } from "./sttHealth";
 import {
@@ -16,6 +22,8 @@ export interface MultiSourceOptions {
   mode: AudioInputMode;
   /** Playback device id `out:Name` or empty for default */
   playbackDeviceId?: string;
+  /** Input device id `in:Name` or empty for default (Rust CPAL path) */
+  microphoneDeviceId?: string;
   /**
    * Which source drives auto-submit finals into TranscriptionProvider.onFinal.
    * mic-only → mic; system-only → system; both → system (interviewer on call).
@@ -26,7 +34,7 @@ export interface MultiSourceOptions {
 }
 
 /**
- * Mic (getUserMedia) and/or WASAPI loopback → separate PcmHttpSession instances.
+ * Mic (Rust CPAL, else getUserMedia) and/or WASAPI loopback → separate PcmHttpSession.
  * Streams stay separate; UI can show [mic]/[system] labels via onSourcedPartial.
  */
 export class MultiSourceSttProvider implements TranscriptionProvider {
@@ -42,6 +50,9 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
   private sourceNode: MediaStreamAudioSourceNode | null = null;
   private muteGain: GainNode | null = null;
   private unlistenSys: (() => void) | null = null;
+  private unlistenMic: (() => void) | null = null;
+  /** true when Rust CPAL mic is active (not browser getUserMedia) */
+  private rustMic = false;
   private want = false;
 
   private partialCbs = new Set<(text: string) => void>();
@@ -192,7 +203,7 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
 
   async finalizeStop(): Promise<string> {
     this.want = false;
-    this.pauseMicCapture();
+    await this.pauseMicCapture();
     if (this.unlistenSys) {
       this.unlistenSys();
       this.unlistenSys = null;
@@ -221,6 +232,27 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
   }
 
   private async startMicCapture(): Promise<void> {
+    // Prefer Rust CPAL on Tauri/Windows; keep getUserMedia as fallback until verified.
+    if (isTauriRuntime()) {
+      try {
+        await startMicCaptureNative(this.opts.microphoneDeviceId || null);
+        this.unlistenMic = await listenMicAudio((chunk) => {
+          if (!this.want || !this.micSession) return;
+          const samples = Float32Array.from(chunk.samples);
+          this.micSession.pushPcm(samples, chunk.rms);
+        });
+        this.rustMic = true;
+        return;
+      } catch (err) {
+        console.warn("[multi-source] Rust mic failed; falling back to getUserMedia", err);
+        await stopMicCaptureNative().catch(() => undefined);
+        this.rustMic = false;
+      }
+    }
+    await this.startBrowserMicCapture();
+  }
+
+  private async startBrowserMicCapture(): Promise<void> {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("getUserMedia missing");
     }
@@ -257,10 +289,20 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
     this.sourceNode.connect(this.processor);
     this.processor.connect(this.muteGain);
     this.muteGain.connect(this.audioCtx.destination);
+    this.rustMic = false;
   }
 
-  /** Stop recording without releasing device permission / AudioContext. */
-  private pauseMicCapture(): void {
+  /** Stop recording without releasing browser device permission / AudioContext. */
+  private async pauseMicCapture(): Promise<void> {
+    if (this.unlistenMic) {
+      this.unlistenMic();
+      this.unlistenMic = null;
+    }
+    if (this.rustMic) {
+      await stopMicCaptureNative().catch(() => undefined);
+      this.rustMic = false;
+      return;
+    }
     this.disconnectMicGraph();
     if (this.mediaStream) {
       this.mediaStream.getAudioTracks().forEach((t) => {
@@ -286,6 +328,12 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
   }
 
   private teardownMicFully(): void {
+    if (this.unlistenMic) {
+      this.unlistenMic();
+      this.unlistenMic = null;
+    }
+    void stopMicCaptureNative().catch(() => undefined);
+    this.rustMic = false;
     this.disconnectMicGraph();
     if (this.mediaStream) {
       this.mediaStream.getTracks().forEach((t) => t.stop());

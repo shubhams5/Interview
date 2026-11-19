@@ -1,7 +1,9 @@
 import type { AudioInputMode } from "./features/audio/types";
 import type { AnswerLengthMode } from "./features/llm/messages";
 import type { LlmProviderMode } from "./features/llm/provider";
-import type { EmbeddingProviderId } from "./features/rag/embeddings";
+
+/** @deprecated TS n-gram index removed (Phase 8). Kept for settings JSON compat. */
+export type EmbeddingProviderId = "ngram-hash" | "none";
 import type { TranscriptionProviderKind } from "./features/transcription/types";
 
 export type AnswerStatus =
@@ -89,6 +91,7 @@ export interface OverlaySettings {
   autoSubmitOnSilence: boolean;
   fastPathThreshold: number;
   hybridCacheThreshold: number;
+  /** @deprecated unused — Ask uses Python RAG */
   embeddingProvider: EmbeddingProviderId;
   sttProvider: TranscriptionProviderKind | "auto";
   localSttUrl: string;

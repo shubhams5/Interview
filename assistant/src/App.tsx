@@ -1,23 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 import { KnowledgeBasePage } from "./features/kb/KnowledgeBasePage";
-import { getKbItems, loadKbStore } from "./features/kb/store";
+import { loadKbStore } from "./features/kb/store";
 import { personalContext } from "./features/context/store";
 import {
   clearOpenRouterKey,
   credentialStatus,
   saveOpenRouterKey,
+  syncOpenRouterKeyToBackend,
   type CredentialSource,
 } from "./features/llm/credentials";
 import { ANSWER_LENGTH_LIMITS, type AnswerLengthMode } from "./features/llm/messages";
 import {
   listOllamaModels,
-  OLLAMA_DEFAULTS,
   testOllamaConnection,
 } from "./features/llm/ollama";
 import {
   describeActiveLlm,
-  streamAnswerProvider,
   toProviderChoice,
   type LlmProviderChoice,
   type LlmProviderMode,
@@ -29,11 +28,10 @@ import {
   summarizePipelineMarks,
 } from "./features/metrics/pipelineMarks";
 import { formatTimings, nowMs, type PipelineTimings } from "./features/metrics/timing";
-import { retrievePipeline } from "./features/rag/pipeline";
 import {
-  getPythonRagPreferred,
-  isSidecarReady,
+  BackendUnavailableError,
   sidecarAsk,
+  syncLlmSettingsToBackend,
 } from "./features/rag/localSidecar";
 import {
   getAudioPrep,
@@ -51,7 +49,6 @@ import {
   applyFinalUtterance,
   applyFinalizing,
   applyPartial,
-  applyStreaming,
   beginSubmit,
   combineUtteranceParts,
   createSession,
@@ -62,7 +59,6 @@ import {
 import { loadSettings, saveSettings } from "./features/settings/storage";
 import {
   collectSetupStatusAsync,
-  hasOpenRouterKey,
   isTauriRuntime,
   type SetupItem,
 } from "./features/setup/status";
@@ -253,6 +249,15 @@ export default function App() {
     mark("app_start");
     applyThemeToDom(settings.themePreference);
     void loadKbStore();
+    // Phase 3: push key + LLM prefs to Python when backend is up
+    void syncOpenRouterKeyToBackend();
+    void syncLlmSettingsToBackend({
+      mode: settings.llmProviderMode,
+      openrouter_model: settings.primaryModel || undefined,
+      ollama_base_url: settings.ollamaBaseUrl || undefined,
+      ollama_model: settings.ollamaModel || undefined,
+      ollama_keep_alive: settings.ollamaKeepAlive || undefined,
+    });
     return subscribeAudioPrep(setAudioPrep);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -403,6 +408,14 @@ export default function App() {
       setSettings(validated);
       setDraftSettings(validated);
       saveSettings(validated);
+      void syncLlmSettingsToBackend({
+        mode: validated.llmProviderMode,
+        openrouter_model: validated.primaryModel || undefined,
+        ollama_base_url: validated.ollamaBaseUrl || undefined,
+        ollama_model: validated.ollamaModel || undefined,
+        ollama_keep_alive: validated.ollamaKeepAlive || undefined,
+      });
+      void syncOpenRouterKeyToBackend();
       // Keep interactive while Settings stay open
       await applyWindowLayout(validated, { settingsOpen: true, forceInteractive: true });
       applyThemeToDom(validated.themePreference);
@@ -494,6 +507,7 @@ export default function App() {
       setSettings(next);
       saveSettings(next);
       setDraftSettings((d) => (d ? { ...d, llmProviderMode: mode } : d));
+      void syncLlmSettingsToBackend({ mode });
     },
     [settings]
   );
@@ -536,339 +550,89 @@ export default function App() {
       const timings: PipelineTimings = {};
       if (speechFinalizeMs != null) timings.sttFinalizeMs = speechFinalizeMs;
 
-      // Optional Python sidecar path (local-first). Fall back to TS pipeline.
-      if (getPythonRagPreferred()) {
-        try {
-          if (await isSidecarReady()) {
-            const tSide = nowMs();
-            const personal = personalContext.getSummary();
-            const includePersonal =
-              settings.sendPersonalContextToLlm && Boolean(personal.text.trim());
-            const side = await sidecarAsk(q, {
-              answerLength: answerLengthOverride ?? settings.answerLengthMode,
-              personal: includePersonal ? personal.text : undefined,
-            });
-            timings.retrievalMs = side.diagnostics?.retrieval_ms ?? nowMs() - tSide;
-            if (side.generation_ms != null) timings.llmTotalMs = side.generation_ms;
-            timings.llmProvider = "python-rag";
-            timings.llmModel = side.answer_type;
-            const sideHits: RetrievedHit[] = (side.sources || []).map((s) => ({
-              id: s.id,
-              question: s.question,
-              answer: s.answer,
-              topic: s.topic,
-              category: s.topic,
-              score: s.score,
-              selectionRole: "used",
-              selectionReason: s.reason || s.role,
-            }));
-            setSources(sideHits);
-            if (side.error && !side.answer?.trim()) {
-              setSession((prev) =>
-                applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-                  status: "error",
-                  error: side.error || "sidecar error",
-                  enhancing: false,
-                })
-              );
-              submitLockRef.current = false;
-              return;
-            }
-            setSession((prev) =>
-              applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-                answer: side.answer || sideHits[0]?.answer || "",
-                mode: side.answer_type === "kb_grounded" ? "kb" : "llm",
-                enhancing: false,
-                enhanceError: side.error || undefined,
-                timingsLabel: formatTimings(timings),
-              })
-            );
-            submitLockRef.current = false;
-            return;
-          }
-        } catch {
-          /* fall through to TS */
-        }
-      }
-
-      const tRetrieve = nowMs();
-      const retrieved = retrievePipeline(getKbItems(), q, {
-        fastPathThreshold: settings.fastPathThreshold,
-        hybridCacheThreshold: settings.hybridCacheThreshold,
-        embeddingProvider: settings.embeddingProvider,
-        limit: 5,
-      });
-      timings.retrievalMs = retrieved.retrievalMs || nowMs() - tRetrieve;
-      const route = retrieved.answerRoute;
-
-      const bestKb =
-        retrieved.usedHits.find((h) => h.answer?.trim() && !h.likelyUnrelated) ||
-        retrieved.selectedHits.find((h) => h.answer?.trim() && !h.likelyUnrelated) ||
-        (retrieved.composedAnswer
-          ? retrieved.cached || retrieved.usedHits[0] || retrieved.selectedHits[0]
-          : null) ||
-        retrieved.hits.find(
-          (h) => h.answer?.trim() && h.selectionRole !== "rejected" && !h.likelyUnrelated
-        ) ||
-        null;
-
-      const contextPool = (() => {
-        const seen = new Set<string>();
-        const out: typeof retrieved.hits = [];
-        const push = (h: (typeof retrieved.hits)[0] | undefined) => {
-          if (!h || !h.answer?.trim() || seen.has(h.id)) return;
-          if (h.selectionRole === "rejected" || h.likelyUnrelated) return;
-          seen.add(h.id);
-          out.push(h);
-        };
-        push(bestKb || undefined);
-        for (const h of retrieved.usedHits) push(h);
-        for (const h of retrieved.selectedHits) push(h);
-        for (const h of retrieved.hits) push(h);
-        return out.slice(0, 5);
-      })();
-
-      const initialKbAnswer =
-        (retrieved.composedAnswer && route === "direct-kb"
-          ? retrieved.composedAnswer
-          : "") ||
-        bestKb?.answer ||
-        "";
-
-      setSources(contextPool.length ? contextPool : []);
-
-      const toLlmContext = (hits: typeof contextPool) =>
-        hits.map((h) => ({
-          question: h.question,
-          answer: h.answer,
-          topic: h.topic,
-          source: h.sourceTitle || h.sourceUrl,
-          score: h.score,
-        }));
-
-      const llmOpts = {
-        mode: settings.llmProviderMode,
-        answerLength: answerLengthOverride ?? settings.answerLengthMode,
-        openRouterModel: settings.primaryModel || undefined,
-        openRouterFallbackModel: settings.fallbackModel || undefined,
-        ollamaBaseUrl: settings.ollamaBaseUrl || OLLAMA_DEFAULTS.baseUrl,
-        ollamaModel: settings.ollamaModel || OLLAMA_DEFAULTS.model,
-        ollamaKeepAlive: settings.ollamaKeepAlive || OLLAMA_DEFAULTS.keepAlive,
-      };
-
-      const mode = settings.llmProviderMode;
-      const needsOpenRouter =
-        mode === "openrouter" ||
-        mode === "openrouter-then-ollama" ||
-        mode === "ollama-then-openrouter";
-      const keyOk =
-        !needsOpenRouter ||
-        mode === "ollama-then-openrouter" ||
-        hasOpenRouterKey() ||
-        (await credentialStatus()).hasKey;
-
-      const personal = personalContext.getSummary();
-      const includePersonal =
-        settings.sendPersonalContextToLlm && Boolean(personal.text.trim());
-      setExternalContextWarn(includePersonal);
-
-      const onLlmMeta = (meta: {
-        timeToFirstTokenMs?: number | null;
-        totalMs?: number | null;
-        provider?: string;
-        modelUsed?: string;
-        tokensPerSec?: number | null;
-        usedFallback?: boolean;
-      }) => {
-        if (meta.timeToFirstTokenMs != null) timings.llmTtftMs = meta.timeToFirstTokenMs;
-        if (meta.totalMs != null) timings.llmTotalMs = meta.totalMs;
-        if (meta.provider) timings.llmProvider = meta.provider;
-        if (meta.modelUsed) timings.llmModel = meta.modelUsed;
-        if (meta.tokensPerSec != null) timings.llmTokPerSec = meta.tokensPerSec;
-        if (meta.usedFallback) timings.llmFallback = true;
-      };
-
-      const meaningfulMin = 16;
-
-      // --- Route A: strong exact / Direct KB — skip LLM ---
-      if (
-        route === "direct-kb" &&
-        initialKbAnswer.trim() &&
-        (retrieved.mode === "exact" ||
-          retrieved.mode === "alias" ||
-          retrieved.confidenceBand === "high")
-      ) {
-        timings.cachedAnswerMs = timings.retrievalMs;
-        setSession((prev) =>
-          applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-            answer: initialKbAnswer,
-            mode: "kb",
-            enhancing: false,
-            enhanceError: undefined,
-            timingsLabel: formatTimings({
-              ...timings,
-              llmProvider: "kb",
-              llmModel: `${retrieved.mode}/${retrieved.confidenceBand}`,
-            }),
-          })
-        );
-        submitLockRef.current = false;
-        return;
-      }
-
-      // --- Routes B/C: show KB (if any), stream LLM with contextPool ---
-      const hasKbContext = contextPool.length > 0 && Boolean(bestKb?.answer?.trim());
-      const promptMode = hasKbContext ? ("enhance" as const) : ("answer" as const);
-
-      if (hasKbContext && initialKbAnswer.trim()) {
-        timings.cachedAnswerMs = timings.retrievalMs;
-        setSession((prev) =>
-          applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-            answer: initialKbAnswer,
-            mode: "kb-enhancing",
-            enhancing: true,
-            enhanceError: undefined,
-            timingsLabel: formatTimings({
-              ...timings,
-              llmProvider: "kb",
-              llmModel: `${retrieved.mode}/${retrieved.confidenceBand}`,
-            }),
-          })
-        );
-      }
-
-      if (mode === "openrouter" && !keyOk) {
-        if (initialKbAnswer.trim()) {
-          setSession((prev) =>
-            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-              answer: initialKbAnswer,
-              mode: "kb",
-              enhancing: false,
-              enhanceError: "LLM skipped — OpenRouter key missing",
-              timingsLabel: formatTimings(timings),
-            })
-          );
-        } else {
-          setSession((prev) =>
-            applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-              status: "error",
-              answer: "No KB match and OpenRouter key missing.",
-              error: "Missing OpenRouter API key",
-              timingsLabel: formatTimings(timings),
-            })
-          );
-        }
-        submitLockRef.current = false;
-        return;
-      }
-
+      // Phase 1: Python FastAPI is the only Ask/RAG backend — no TS fallback.
       try {
-        let assembled = "";
-        let replaced = false;
-        for await (const token of streamAnswerProvider(
-          {
-            question: q,
-            context: toLlmContext(contextPool),
-            personalContext: personal,
-            includePersonalContext: includePersonal,
-            signal: controller.signal,
-            promptMode,
-            ...llmOpts,
-          },
-          onLlmMeta
-        )) {
-          assembled += token;
-          if (hasKbContext && !replaced && assembled.trim().length < meaningfulMin) {
-            setSession((prev) => {
-              if (
-                prev.requestId !== submitMeta.requestId ||
-                prev.clearEpoch !== submitMeta.clearEpoch
-              )
-                return prev;
-              return {
-                ...prev,
-                enhancing: true,
-                mode: "kb-enhancing",
-                timingsLabel: formatTimings(timings),
-              };
-            });
-            continue;
-          }
-          replaced = true;
-          setSession((prev) =>
-            applyStreaming(prev, submitMeta.requestId, submitMeta.clearEpoch, assembled, {
-              mode: hasKbContext ? "ai-enhanced" : "llm",
-              enhancing: false,
-              timingsLabel: formatTimings(timings),
-            })
-          );
-        }
-
+        const tSide = nowMs();
+        const personal = personalContext.getSummary();
+        const includePersonal =
+          settings.sendPersonalContextToLlm && Boolean(personal.text.trim());
+        setExternalContextWarn(includePersonal);
+        const side = await sidecarAsk(q, {
+          answerLength: answerLengthOverride ?? settings.answerLengthMode,
+          personal: includePersonal ? personal.text : undefined,
+          signal: controller.signal,
+          providerMode: settings.llmProviderMode,
+          openrouterModel: settings.primaryModel || undefined,
+          ollamaModel: settings.ollamaModel || undefined,
+          ollamaBaseUrl: settings.ollamaBaseUrl || undefined,
+        });
         if (controller.signal.aborted) {
           submitLockRef.current = false;
           return;
         }
-
-        const text = assembled.trim();
-        if (text.length >= meaningfulMin) {
-          setSession((prev) =>
-            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-              answer: assembled,
-              mode: hasKbContext ? "ai-enhanced" : "llm",
-              enhancing: false,
-              enhanceError: undefined,
-              timingsLabel: formatTimings(timings),
-            })
-          );
-        } else if (initialKbAnswer.trim()) {
-          setSession((prev) =>
-            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-              answer: initialKbAnswer,
-              mode: "kb",
-              enhancing: false,
-              enhanceError: text
-                ? "Enhancement too short — kept KB answer"
-                : "LLM returned no content — kept KB answer",
-              timingsLabel: formatTimings(timings),
-            })
-          );
-        } else {
+        timings.retrievalMs = side.diagnostics?.retrieval_ms ?? nowMs() - tSide;
+        if (side.generation_ms != null) timings.llmTotalMs = side.generation_ms;
+        timings.llmProvider = side.llm_provider || "python-backend";
+        timings.llmModel = side.llm_model || side.answer_type;
+        const sideHits: RetrievedHit[] = (side.sources || []).map((s) => ({
+          id: s.id,
+          question: s.question,
+          answer: s.answer,
+          topic: s.topic,
+          category: s.topic,
+          score: s.score,
+          selectionRole: "used",
+          selectionReason: s.reason || s.role,
+        }));
+        setSources(sideHits);
+        if (side.error && !side.answer?.trim()) {
           setSession((prev) =>
             applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
               status: "error",
-              answer: "LLM returned no content. Try again or switch provider.",
-              error: "Empty LLM response",
+              answer: side.error || "Backend error",
+              error: side.error || "Backend error",
               enhancing: false,
               timingsLabel: formatTimings(timings),
             })
           );
+          submitLockRef.current = false;
+          return;
         }
+        const mode =
+          side.answer_type === "kb_grounded"
+            ? "kb"
+            : side.answer_type === "hybrid"
+              ? "ai-enhanced"
+              : "llm";
+        setSession((prev) =>
+          applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+            answer: side.answer || sideHits[0]?.answer || "",
+            mode,
+            enhancing: false,
+            enhanceError: side.error || undefined,
+            timingsLabel: formatTimings(timings),
+          })
+        );
       } catch (err) {
         if (controller.signal.aborted) {
           submitLockRef.current = false;
           return;
         }
-        const msg = err instanceof Error ? err.message : String(err);
-        if (initialKbAnswer.trim()) {
-          setSession((prev) =>
-            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-              answer: initialKbAnswer,
-              mode: "kb",
-              enhancing: false,
-              enhanceError: `LLM failed: ${msg}`,
-              timingsLabel: formatTimings(timings),
-            })
-          );
-        } else {
-          setSession((prev) =>
-            applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-              status: "error",
-              answer: `LLM failed: ${msg}`,
-              error: msg,
-              timingsLabel: formatTimings(timings),
-            })
-          );
-        }
+        const msg =
+          err instanceof BackendUnavailableError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : String(err);
+        setSession((prev) =>
+          applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+            status: "error",
+            answer: msg,
+            error: msg,
+            enhancing: false,
+            timingsLabel: formatTimings(timings),
+          })
+        );
       } finally {
         submitLockRef.current = false;
       }
@@ -1701,10 +1465,11 @@ export default function App() {
                     </select>
                   </label>
                   <label className="settings-row">
-                    Local STT URL
+                    STT backend URL (FastAPI)
                     <input
                       value={form.localSttUrl}
                       onChange={(e) => patchForm({ localSttUrl: e.target.value })}
+                      placeholder="http://127.0.0.1:8787"
                     />
                   </label>
                   <label className="settings-row">

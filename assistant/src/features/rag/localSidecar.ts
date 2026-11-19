@@ -1,13 +1,14 @@
 /**
- * Local FastAPI RAG sidecar client.
- * Prefer this when healthy; fall back to in-process TS retrievePipeline.
+ * Python FastAPI backend client (Ask / LLM settings / health).
+ * Phase 8: sole file left under features/rag — TS retrieval engine deleted.
  */
 
 import { invoke } from "@tauri-apps/api/core";
 import { isTauriRuntime } from "../setup/runtime";
-import { exportJsonl } from "../kb/store";
 
-const LS_PREF = "ia.usePythonRag";
+/** @deprecated use `migrateKbToSidecar` from `features/kb/kbApi` */
+export { migrateKbToSidecar } from "../kb/kbApi";
+
 const LS_BASE = "ia.ragSidecarBase";
 const LS_TOKEN = "ia.ragSidecarToken";
 
@@ -18,13 +19,18 @@ export type RagSidecarStatus = {
   token?: string | null;
   pid?: number | null;
   error?: string | null;
+  restarts?: number;
+  watching?: boolean;
 };
 
 export type SidecarHealth = {
   ok: boolean;
+  ready?: boolean;
+  alive?: boolean;
   records?: number;
   embed_ready?: boolean;
   rerank_ready?: boolean;
+  stt_loaded?: boolean;
   llm?: { ok?: boolean; detail?: string };
   db?: string;
   error?: string;
@@ -63,7 +69,16 @@ export type SidecarAskResult = {
   };
   generation_ms?: number | null;
   error?: string | null;
+  llm_provider?: string | null;
+  llm_model?: string | null;
 };
+
+export class BackendUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BackendUnavailableError";
+  }
+}
 
 function browserDefaults() {
   return {
@@ -72,16 +87,18 @@ function browserDefaults() {
   };
 }
 
+/** @deprecated Phase 1: Python is always required for Ask. */
 export function getPythonRagPreferred(): boolean {
-  try {
-    return localStorage.getItem(LS_PREF) === "1";
-  } catch {
-    return false;
-  }
+  return true;
 }
 
-export function setPythonRagPreferred(on: boolean) {
-  localStorage.setItem(LS_PREF, on ? "1" : "0");
+/** @deprecated no-op — preference removed. */
+export function setPythonRagPreferred(_on: boolean) {
+  try {
+    localStorage.removeItem("ia.usePythonRag");
+  } catch {
+    /* ignore */
+  }
 }
 
 export async function sidecarStatus(): Promise<RagSidecarStatus> {
@@ -135,16 +152,33 @@ async function authHeaders(token: string): Promise<HeadersInit> {
   };
 }
 
+/**
+ * Gate for Ask/RAG: uses /api/v1/ready (DB usable).
+ * LLM down does not fail this check — probe /api/v1/llm/health separately.
+ */
 export async function fetchSidecarHealth(): Promise<SidecarHealth> {
   const { baseUrl } = await resolveEndpoint();
   try {
-    const r = await fetch(`${baseUrl}/api/v1/health`, {
+    const r = await fetch(`${baseUrl}/api/v1/ready`, {
       signal: AbortSignal.timeout(2500),
     });
-    if (!r.ok) return { ok: false, error: `HTTP ${r.status}` };
-    return (await r.json()) as SidecarHealth;
+    if (!r.ok) return { ok: false, ready: false, error: `HTTP ${r.status}` };
+    const body = (await r.json()) as SidecarHealth;
+    return { ...body, ok: body.ready !== false && body.ok !== false };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    return { ok: false, ready: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+export async function fetchSidecarAlive(): Promise<boolean> {
+  const { baseUrl } = await resolveEndpoint();
+  try {
+    const r = await fetch(`${baseUrl}/api/v1/health`, {
+      signal: AbortSignal.timeout(1500),
+    });
+    return r.ok;
+  } catch {
+    return false;
   }
 }
 
@@ -159,10 +193,31 @@ export async function sidecarSearch(query: string): Promise<unknown> {
   return r.json();
 }
 
+export type LlmProviderMode =
+  | "openrouter"
+  | "ollama"
+  | "openrouter-then-ollama"
+  | "ollama-then-openrouter";
+
 export async function sidecarAsk(
   question: string,
-  opts?: { answerLength?: "quick" | "balanced" | "detailed"; personal?: string }
+  opts?: {
+    answerLength?: "quick" | "balanced" | "detailed";
+    personal?: string;
+    signal?: AbortSignal;
+    providerMode?: LlmProviderMode;
+    openrouterModel?: string;
+    ollamaModel?: string;
+    ollamaBaseUrl?: string;
+  }
 ): Promise<SidecarAskResult> {
+  const healthy = await fetchSidecarHealth();
+  if (!healthy.ok) {
+    throw new BackendUnavailableError(
+      `Python backend unavailable${healthy.error ? ` (${healthy.error})` : ""}. ` +
+        `Start: cd assistant/python-rag && python -m app.main — or use KB → Start sidecar.`
+    );
+  }
   const { baseUrl, token } = await resolveEndpoint();
   const r = await fetch(`${baseUrl}/api/v1/assistant/ask`, {
     method: "POST",
@@ -173,28 +228,54 @@ export async function sidecarAsk(
       include_personal_context: Boolean(opts?.personal),
       personal_context: opts?.personal || null,
       stream: false,
+      provider_mode: opts?.providerMode || null,
+      openrouter_model: opts?.openrouterModel || null,
+      ollama_model: opts?.ollamaModel || null,
+      ollama_base_url: opts?.ollamaBaseUrl || null,
     }),
+    signal: opts?.signal,
   });
   if (!r.ok) throw new Error(`ask ${r.status}: ${await r.text()}`);
   return r.json();
 }
 
-/** Push current frontend KB JSONL into sidecar SQLite. */
-export async function migrateKbToSidecar(replaceDuplicates = false): Promise<{
-  ok: boolean;
-  added: number;
-  updated: number;
-  skipped_duplicate: number;
-  errors: string[];
-}> {
-  const text = exportJsonl();
+export async function pushOpenRouterKeyToBackend(apiKey: string): Promise<void> {
+  const healthy = await fetchSidecarHealth();
+  if (!healthy.ok) return; // offline — key stays in keyring until backend up
   const { baseUrl, token } = await resolveEndpoint();
-  const r = await fetch(`${baseUrl}/api/v1/knowledge/import/jsonl`, {
-    method: "POST",
+  const r = await fetch(`${baseUrl}/api/v1/llm/openrouter-key`, {
+    method: "PUT",
     headers: await authHeaders(token),
-    body: JSON.stringify({ text, replace_duplicates: replaceDuplicates }),
+    body: JSON.stringify({ api_key: apiKey }),
   });
-  if (!r.ok) throw new Error(`import ${r.status}: ${await r.text()}`);
+  if (!r.ok) throw new Error(`llm key sync ${r.status}: ${await r.text()}`);
+}
+
+export async function syncLlmSettingsToBackend(patch: {
+  mode?: LlmProviderMode;
+  openrouter_model?: string;
+  ollama_base_url?: string;
+  ollama_model?: string;
+  ollama_keep_alive?: string;
+}): Promise<void> {
+  const healthy = await fetchSidecarHealth();
+  if (!healthy.ok) return;
+  const { baseUrl, token } = await resolveEndpoint();
+  const r = await fetch(`${baseUrl}/api/v1/llm/settings`, {
+    method: "PUT",
+    headers: await authHeaders(token),
+    body: JSON.stringify(patch),
+  });
+  if (!r.ok) throw new Error(`llm settings ${r.status}: ${await r.text()}`);
+}
+
+export async function fetchLlmHealth(): Promise<unknown> {
+  const { baseUrl, token } = await resolveEndpoint();
+  const r = await fetch(`${baseUrl}/api/v1/llm/health`, {
+    headers: await authHeaders(token),
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!r.ok) throw new Error(`llm health ${r.status}`);
   return r.json();
 }
 

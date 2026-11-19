@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     token: str = "dev-token-change-me"
     data_dir: Path = Path("./data")
     db_name: str = "knowledge.sqlite3"
+    # Comma-separated. Empty → built-in localhost / Tauri origins.
+    cors_origins: str = ""
+    # Refuse non-loopback bind unless explicitly allowed (packaged safety).
+    allow_remote: bool = False
 
     # Local LLM OpenAI-compatible endpoint (llama.cpp server or Ollama)
     llm_base_url: str = "http://127.0.0.1:11434/v1"
@@ -37,9 +41,39 @@ class Settings(BaseSettings):
     context_limit: int = 6
     rrf_k: int = 60
 
+    # STT (Faster-Whisper) — optional heavy dep; not loaded until warmup/audio
+    stt_model: str = os.environ.get("WHISPER_MODEL", "base.en")
+    stt_device: str = os.environ.get("WHISPER_DEVICE", "cpu")
+    stt_compute_type: str = os.environ.get("WHISPER_COMPUTE", "int8")
+    stt_preload: bool = False
+    stt_max_upload_bytes: int = 8_000_000
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / self.db_name
+
+    def cors_origin_list(self) -> list[str]:
+        raw = (self.cors_origins or "").strip()
+        if raw:
+            return [o.strip() for o in raw.split(",") if o.strip()]
+        return [
+            "http://localhost:1420",
+            "http://127.0.0.1:1420",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "tauri://localhost",
+            "http://tauri.localhost",
+            "https://tauri.localhost",
+        ]
+
+    def assert_bind_safe(self) -> None:
+        host = (self.host or "").strip().lower()
+        loopback = host in ("127.0.0.1", "localhost", "::1")
+        if not loopback and not self.allow_remote:
+            raise RuntimeError(
+                f"Refusing to bind RAG_HOST={self.host!r} (not loopback). "
+                "Set RAG_ALLOW_REMOTE=1 only for deliberate non-local use."
+            )
 
 
 def get_settings() -> Settings:

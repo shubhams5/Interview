@@ -8,6 +8,7 @@ CPU-only FastAPI service: SQLite FTS5 + hybrid retrieval + optional neural embed
 cd assistant/python-rag
 # optional venv
 pip install -r requirements.txt
+pip install faster-whisper   # STT (mic / system audio)
 # optional neural models (large download — user consent):
 # pip install sentence-transformers
 
@@ -16,11 +17,18 @@ set RAG_DATA_DIR=%LOCALAPPDATA%\interview-assistant\rag
 set RAG_PORT=8787
 set RAG_LLM_BASE_URL=http://127.0.0.1:11434/v1
 set RAG_LLM_MODEL=qwen2.5:3b
+# optional: set RAG_STT_PRELOAD=1
 
 python -m app.main
 ```
 
-Health: `GET http://127.0.0.1:8787/api/v1/health`
+Liveness: `GET http://127.0.0.1:8787/api/v1/health`
+Ready (Ask gate): `GET http://127.0.0.1:8787/api/v1/ready`
+RAG / STT / LLM: `/api/v1/health/rag`, `/api/v1/health/stt`, `/api/v1/llm/health`
+STT (Flask-compatible): `GET http://127.0.0.1:8787/health`
+STT warmup: `POST http://127.0.0.1:8787/warmup`
+LLM settings: `GET/PUT /api/v1/llm/settings` · key: `PUT /api/v1/llm/openrouter-key`  
+Optional env: `RAG_OPENROUTER_API_KEY`
 
 Auth: `Authorization: Bearer <RAG_TOKEN>` or `X-Rag-Token`.
 

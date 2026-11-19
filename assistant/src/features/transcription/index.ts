@@ -23,24 +23,15 @@ export interface CreateProviderOptions {
 }
 
 export async function resolveTranscriptionStatus(
-  localSttUrl = "http://127.0.0.1:8765"
+  localSttUrl = "http://127.0.0.1:8787"
 ): Promise<TranscriptionStatus> {
   const localOk = await LocalHttpSttProvider.probe(localSttUrl);
   if (localOk) {
     return {
       kind: "local-http",
-      label: "Local STT (HTTP)",
+      label: "Local STT (FastAPI)",
       ready: true,
-      detail: `Server OK at ${localSttUrl}`,
-    };
-  }
-
-  if (speechSupported() && !isTauriRuntime()) {
-    return {
-      kind: "web-speech",
-      label: "Web Speech API",
-      ready: true,
-      detail: "Browser Web Speech available",
+      detail: `Backend OK at ${localSttUrl}`,
     };
   }
 
@@ -50,7 +41,16 @@ export async function resolveTranscriptionStatus(
       label: "No desktop STT",
       ready: false,
       detail:
-        "WebView2 Web Speech unreliable. Start local STT server (scripts/local_stt_server.py) or Type Q.",
+        "Start unified backend (python-rag :8787, pip install faster-whisper) or Type Q. No silent Web Speech fallback.",
+    };
+  }
+
+  if (speechSupported()) {
+    return {
+      kind: "web-speech",
+      label: "Web Speech API",
+      ready: true,
+      detail: "Browser Web Speech available (dev only — not used by desktop)",
     };
   }
 
@@ -58,7 +58,7 @@ export async function resolveTranscriptionStatus(
     kind: "none",
     label: "No STT",
     ready: false,
-    detail: "Web Speech missing. Use Chrome/Edge or Type Q.",
+    detail: "Backend STT down. Start python -m app.main or Type Q.",
   };
 }
 
@@ -71,7 +71,7 @@ export async function createTranscriptionProvider(
   opts: CreateProviderOptions = {}
 ): Promise<TranscriptionProvider> {
   const kind = opts.kind ?? "auto";
-  const url = opts.localSttUrl || "http://127.0.0.1:8765";
+  const url = opts.localSttUrl || "http://127.0.0.1:8787";
   const mode = opts.audioInputMode ?? "microphone";
 
   const cachedOk = getCachedSttHealth()?.ok;
@@ -99,25 +99,17 @@ export async function createTranscriptionProvider(
     return new LocalHttpSttProvider({ baseUrl: url, autoCommitOnSilence: autoCommit });
   }
 
+  // Explicit web-speech only — never silent fallback when local STT expected
   if (kind === "web-speech") {
     if (!speechSupported()) {
-      throw new Error("Web Speech API unsupported — use Chrome/Edge or local-http STT.");
+      throw new Error("Web Speech API unsupported — use local FastAPI STT.");
     }
     const p = new WebSpeechProvider();
     p.setAutoCommitOnSilence(autoCommit);
     return p;
   }
 
-  // auto fallback
-  if (speechSupported() && !isTauriRuntime()) {
-    const p = new WebSpeechProvider();
-    p.setAutoCommitOnSilence(autoCommit);
-    return p;
-  }
-  if (isTauriRuntime()) {
-    throw new Error(
-      "No STT provider ready. Start python scripts/local_stt_server.py — or Type Q."
-    );
-  }
-  throw new Error("No STT provider ready. Use Chrome/Edge for Web Speech, or Type Q.");
+  throw new Error(
+    `No STT provider ready at ${url}. Start: cd assistant/python-rag && pip install faster-whisper && python -m app.main — or Type Q.`
+  );
 }

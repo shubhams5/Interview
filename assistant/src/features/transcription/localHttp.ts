@@ -71,7 +71,7 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
   private errorCbs = new Set<(error: Error) => void>();
 
   constructor(opts: LocalHttpSttOptions = {}) {
-    this.baseUrl = (opts.baseUrl || "http://127.0.0.1:8765").replace(/\/$/, "");
+    this.baseUrl = (opts.baseUrl || "http://127.0.0.1:8787").replace(/\/$/, "");
     this.chunkMs = opts.chunkMs ?? LOCAL_STT_LIMITS.chunkMs;
     this.silenceRms = opts.silenceRms ?? LOCAL_STT_LIMITS.silenceRms;
     this.silenceCommitMs = opts.silenceCommitMs ?? LOCAL_STT_LIMITS.silenceCommitMs;
@@ -98,7 +98,7 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
     return () => this.errorCbs.delete(cb);
   }
 
-  static async probe(baseUrl = "http://127.0.0.1:8765"): Promise<boolean> {
+  static async probe(baseUrl = "http://127.0.0.1:8787"): Promise<boolean> {
     const cached = getCachedSttHealth();
     if (cached) return cached.ok;
     const info = await checkSttHealth(baseUrl, { force: false, warmup: false });
@@ -109,7 +109,7 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
     const healthy = await LocalHttpSttProvider.probe(this.baseUrl);
     if (!healthy) {
       throw new Error(
-        `Local STT server not reachable at ${this.baseUrl}. Start scripts/local_stt_server.py (see README). Provider not switched silently.`
+        `Local STT not reachable at ${this.baseUrl}. Start unified backend: cd assistant/python-rag && python -m app.main (pip install faster-whisper). Provider not switched silently.`
       );
     }
 

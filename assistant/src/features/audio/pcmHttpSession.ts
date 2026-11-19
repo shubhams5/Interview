@@ -8,7 +8,7 @@ export type Unsubscribe = () => void;
 
 /**
  * Shared HTTP STT session fed by any PCM source (mic ScriptProcessor or WASAPI loopback).
- * Format: mono float32 @ 16 kHz — same as local_stt_server.py.
+ * Format: mono float32 @ 16 kHz — FastAPI STT (/session/.../audio on :8787).
  */
 export class PcmHttpSession {
   private readonly baseUrl: string;
@@ -56,7 +56,7 @@ export class PcmHttpSession {
     } = {}
   ) {
     this.source = source;
-    this.baseUrl = (opts.baseUrl || "http://127.0.0.1:8765").replace(/\/$/, "");
+    this.baseUrl = (opts.baseUrl || "http://127.0.0.1:8787").replace(/\/$/, "");
     this.chunkMs = opts.chunkMs ?? LOCAL_STT_LIMITS.chunkMs;
     this.firstChunkMs = opts.firstChunkMs ?? LOCAL_STT_LIMITS.firstChunkMs;
     this.silenceRms = opts.silenceRms ?? LOCAL_STT_LIMITS.silenceRms;

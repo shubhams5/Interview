@@ -34,22 +34,28 @@ import {
   type GithubImportPlan,
 } from "./ingest";
 import {
-  getIndexStats,
-  rebuildIndexes,
-  resetEmbeddingIndex,
-  retrievePipeline,
-  type RetrievalResult,
-} from "../rag/pipeline";
-import {
   fetchSidecarHealth,
-  getPythonRagPreferred,
-  migrateKbToSidecar,
-  setPythonRagPreferred,
   sidecarSearch,
+  sidecarStatus,
   startSidecar,
   stopSidecar,
+  type RagSidecarStatus,
   type SidecarHealth,
 } from "../rag/localSidecar";
+import {
+  browseKnowledgeRecords,
+  deleteKnowledgeRecord,
+  downloadTextFile,
+  exportKnowledgeJsonl,
+  fetchKnowledgeStats,
+  isPythonKbReady,
+  migrateKbToSidecar,
+  reconcileSnapshot,
+  updateKnowledgeRecord,
+  type KnowledgeStatsDto,
+  type KbBrowseSource,
+  type ReconcileSnapshot,
+} from "./kbApi";
 import { fingerprintQuestion } from "./normalize";
 
 export type KbSection = "overview" | "browse" | "import" | "rag" | "personal";
@@ -139,15 +145,42 @@ function OverviewSection({
   onGo: (s: KbSection) => void;
   onRefresh: () => void;
 }) {
+  const [pyStats, setPyStats] = useState<KnowledgeStatsDto | null>(null);
+  const [pyErr, setPyErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        if (!(await isPythonKbReady())) {
+          if (!cancelled) {
+            setPyStats(null);
+            setPyErr("Python KB not ready");
+          }
+          return;
+        }
+        const s = await fetchKnowledgeStats();
+        if (!cancelled) {
+          setPyStats(s);
+          setPyErr(null);
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setPyStats(null);
+          setPyErr(e instanceof Error ? e.message : String(e));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [stats.total, stats.lastSaveAt]);
+
   const history = getImportHistory();
   const meta = getPersistMeta();
   const diag = getKbStorageDiagnostics();
   const [cleanupMsg, setCleanupMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const indexStats = useMemo(
-    () => getIndexStats(getKbItems(), "ngram-hash"),
-    [stats.total, stats.lastIndexUpdate]
-  );
 
   const onExport = () => {
     const blob = new Blob([exportJsonl()], { type: "application/x-ndjson" });
@@ -208,7 +241,6 @@ function OverviewSection({
         setCleanupMsg(
           `Topics fixed ${r.topicNormalized} · exact merges ${r.merged}`
         );
-        rebuildIndexes(getKbItems(), "ngram-hash");
         markIndexUpdated();
         onRefresh();
       })
@@ -217,13 +249,35 @@ function OverviewSection({
 
   return (
     <div className="kb-section">
-      <p className="hint">Live counts from durable store. No hardcoded stats.</p>
+      <p className="hint">
+        Canonical KB = Python SQLite when ready. Local durable store stays backup.
+      </p>
       {(diag.error || stats.initError) && (
         <p className="error">
           Persistence error: {diag.error || stats.initError}
         </p>
       )}
       <p className="hint">{diag.note}</p>
+      {pyStats && (
+        <div className="kb-stat-grid">
+          <StatCard
+            label="Python total (canonical)"
+            value={pyStats.total}
+            sub={pyStats.db_path}
+          />
+          <StatCard label="Python active" value={pyStats.active} />
+          <StatCard label="Python disabled" value={pyStats.disabled} />
+          <StatCard label="Python bundled" value={pyStats.bundled} />
+          <StatCard label="Python imported" value={pyStats.imported} />
+          <StatCard
+            label="Python topics"
+            value={pyStats.topics}
+            sub={`FTS ${pyStats.fts_docs} · emb ${pyStats.embedding_docs}`}
+          />
+        </div>
+      )}
+      {pyErr && !pyStats && <p className="hint">Python stats: {pyErr}</p>}
+      <p className="label">Local backup store</p>
       <div className="kb-stat-grid">
         <StatCard
           label="Runtime"
@@ -263,26 +317,17 @@ function OverviewSection({
                 : "Never"
           }
         />
-        <StatCard label="Keyword docs" value={indexStats.keywordDocs} />
-        <StatCard label="BM25 docs" value={indexStats.bm25Docs} />
         <StatCard
-          label="N-gram (lexical)"
-          value={indexStats.ngramDocs}
-          sub="Not neural vectors"
+          label="Retrieval"
+          value="Python"
+          sub="TS BM25/n-gram removed (Phase 8)"
         />
         <StatCard
-          label="Vector / embeddings"
-          value="Unavailable"
-          sub="Not implemented"
-        />
-        <StatCard
-          label="Last index rebuild"
+          label="Last local touch"
           value={
-            indexStats.lastRebuild
-              ? new Date(indexStats.lastRebuild).toLocaleString()
-              : stats.lastIndexUpdate
-                ? new Date(stats.lastIndexUpdate).toLocaleString()
-                : "Not yet"
+            stats.lastIndexUpdate
+              ? new Date(stats.lastIndexUpdate).toLocaleString()
+              : "—"
           }
         />
       </div>
@@ -297,7 +342,7 @@ function OverviewSection({
             Import sources
           </button>
           <button type="button" onClick={() => onGo("rag")}>
-            RAG & indexes
+            Backend & RAG
           </button>
           <button type="button" onClick={() => onGo("personal")}>
             Personal context
@@ -397,13 +442,47 @@ function BrowseSection({
   const [editQ, setEditQ] = useState("");
   const [editA, setEditA] = useState("");
   const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [records, setRecords] = useState<KbRecord[]>([]);
+  const [total, setTotal] = useState(0);
+  const [browseSource, setBrowseSource] = useState<KbBrowseSource>("local");
+  const [loadErr, setLoadErr] = useState<string | null>(null);
 
   const topics = useMemo(() => listTopics(), [tick]);
   const sources = useMemo(() => listSources(), [tick]);
 
-  const { records, total } = useMemo(
-    () =>
-      browseKb({
+  useEffect(() => {
+    setPage(0);
+  }, [query, topic, difficulty, source, status]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      setLoadErr(null);
+      try {
+        if (await isPythonKbReady()) {
+          const res = await browseKnowledgeRecords({
+            query,
+            topic: topic || undefined,
+            difficulty: difficulty || undefined,
+            source: source || undefined,
+            status,
+            limit: PAGE_SIZE,
+            offset: page * PAGE_SIZE,
+          });
+          if (cancelled) return;
+          setRecords(res.records);
+          setTotal(res.total);
+          setBrowseSource("python");
+          return;
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setLoadErr(e instanceof Error ? e.message : String(e));
+        }
+      }
+      if (cancelled) return;
+      const local = browseKb({
         query,
         topic: topic || undefined,
         difficulty: difficulty || undefined,
@@ -411,9 +490,15 @@ function BrowseSection({
         status,
         limit: PAGE_SIZE,
         offset: page * PAGE_SIZE,
-      }),
-    [query, topic, difficulty, source, status, page, tick]
-  );
+      });
+      setRecords(local.records);
+      setTotal(local.total);
+      setBrowseSource("local");
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [query, topic, difficulty, source, status, page, tick]);
 
   const selected = useMemo(
     () => records.find((r) => r.id === selectedId) || null,
@@ -427,14 +512,30 @@ function BrowseSection({
     }
   }, [selected]);
 
-  useEffect(() => {
-    setPage(0);
-  }, [query, topic, difficulty, source, status]);
-
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const runMutate = async (fn: () => Promise<void>, okMsg: string) => {
+    setBusy(true);
+    try {
+      await fn();
+      setMsg(okMsg);
+      onChanged();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="kb-section">
+      <p className="hint">
+        Browse source:{" "}
+        {browseSource === "python"
+          ? "Python SQLite (canonical)"
+          : "local backup (Python not ready)"}
+        {loadErr ? ` · python err: ${loadErr}` : ""}
+      </p>
       <div className="kb-filters">
         <label className="settings-row">
           Search
@@ -615,31 +716,47 @@ function BrowseSection({
                 <button
                   type="button"
                   className="primary"
-                  onClick={() => {
-                    updateRecord(selected.id, {
-                      question: editQ,
-                      answer: editA,
-                    });
-                    setMsg("Saved.");
-                    onChanged();
-                  }}
+                  disabled={busy}
+                  onClick={() =>
+                    void runMutate(async () => {
+                      if (browseSource === "python") {
+                        await updateKnowledgeRecord(selected.id, {
+                          question: editQ,
+                          answer: editA,
+                        });
+                      } else {
+                        updateRecord(selected.id, {
+                          question: editQ,
+                          answer: editA,
+                        });
+                      }
+                    }, "Saved.")
+                  }
                 >
                   Save edits
                 </button>
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() => {
                     const next =
                       selected.status === "active" ? "disabled" : "active";
-                    setRecordStatus(selected.id, next);
-                    setMsg(`Status → ${next}`);
-                    onChanged();
+                    void runMutate(async () => {
+                      if (browseSource === "python") {
+                        await updateKnowledgeRecord(selected.id, {
+                          status: next,
+                        });
+                      } else {
+                        setRecordStatus(selected.id, next);
+                      }
+                    }, `Status → ${next}`);
                   }}
                 >
                   {selected.status === "active" ? "Disable" : "Enable"}
                 </button>
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() => {
                     if (
                       !window.confirm(
@@ -647,10 +764,14 @@ function BrowseSection({
                       )
                     )
                       return;
-                    deleteRecord(selected.id);
-                    setSelectedId(null);
-                    setMsg("Deleted.");
-                    onChanged();
+                    void runMutate(async () => {
+                      if (browseSource === "python") {
+                        await deleteKnowledgeRecord(selected.id);
+                      } else {
+                        deleteRecord(selected.id);
+                      }
+                      setSelectedId(null);
+                    }, "Deleted.");
                   }}
                 >
                   Delete
@@ -1147,16 +1268,6 @@ function ImportSection({ onImported }: { onImported: () => void }) {
   );
 }
 
-function routeLabel(r: RetrievalResult): string {
-  if (r.answerRoute === "direct-kb") {
-    return "Progressive: KB first → LLM enhance";
-  }
-  if (r.answerRoute === "llm-context") {
-    return "Progressive: KB context → LLM enhance";
-  }
-  return "LLM only (no valid KB match)";
-}
-
 function RagSection({
   tick,
   onRebuilt,
@@ -1165,35 +1276,23 @@ function RagSection({
   onRebuilt: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const [result, setResult] = useState<RetrievalResult | null>(null);
   const [msg, setMsg] = useState("");
-  const [preferPy, setPreferPy] = useState(() => getPythonRagPreferred());
   const [sidecarHealth, setSidecarHealth] = useState<SidecarHealth | null>(null);
+  const [supervisor, setSupervisor] = useState<RagSidecarStatus | null>(null);
   const [sidecarDiag, setSidecarDiag] = useState<string>("");
   const [sidecarBusy, setSidecarBusy] = useState(false);
-  const items = useMemo(() => getKbItems(), [tick]);
-  const indexStats = useMemo(
-    () => getIndexStats(items, "ngram-hash"),
-    [tick, items]
-  );
+  const [reconcile, setReconcile] = useState<ReconcileSnapshot | null>(null);
 
   const refreshSidecar = useCallback(async () => {
-    const h = await fetchSidecarHealth();
+    const [h, st] = await Promise.all([fetchSidecarHealth(), sidecarStatus()]);
     setSidecarHealth(h);
+    setSupervisor(st);
+    setReconcile(await reconcileSnapshot());
   }, []);
 
   useEffect(() => {
     void refreshSidecar();
   }, [refreshSidecar, tick]);
-
-  const runTest = () => {
-    const q = query.trim();
-    if (!q) return;
-    const r = retrievePipeline(getKbItems(), q, {
-      embeddingProvider: "ngram-hash",
-    });
-    setResult(r);
-  };
 
   const runSidecarTest = async () => {
     const q = query.trim();
@@ -1228,30 +1327,44 @@ function RagSection({
     }
   };
 
-  const rebuild = () => {
-    const st = rebuildIndexes(getKbItems(), "ngram-hash");
-    markIndexUpdated();
-    setMsg(
-      `Rebuilt keyword=${st.keywordDocs} BM25=${st.bm25Docs} ngram=${st.ngramDocs} (${st.ngramVersion})`
-    );
-    onRebuilt();
-  };
-
   return (
     <div className="kb-section">
       <p className="hint">
-        In-process TS: exact, alias, keyword, BM25, n-gram hash, RRF. Python
-        sidecar: SQLite FTS5 + hybrid RRF + optional neural embed/rerank.
+        Ask + retrieval = Python only. TS BM25/n-gram pipeline deleted (Phase 8).
+        Local KB store remains backup until reconcile verified.
       </p>
 
       <div className="settings-section">
-        <p className="label">Python RAG sidecar</p>
+        <p className="label">Python backend (RAG + canonical KB)</p>
         <p className="hint">
-          Health:{" "}
+          Ready:{" "}
           {sidecarHealth?.ok
-            ? `up · records=${sidecarHealth.records ?? "?"} · embed=${sidecarHealth.embed_ready ? "ready" : "off"} · rerank=${sidecarHealth.rerank_ready ? "ready" : "off"}`
-            : `down${sidecarHealth?.error ? ` (${sidecarHealth.error})` : ""}`}
+            ? `yes · records=${sidecarHealth.records ?? "?"} · embed=${sidecarHealth.embed_ready ? "on" : "off"} · stt=${sidecarHealth.stt_loaded ? "loaded" : "lazy"} · LLM separate (/llm/health)`
+            : `no${sidecarHealth?.error ? ` (${sidecarHealth.error})` : ""} — Ask blocked until backend ready`}
         </p>
+        {supervisor && (
+          <p className="hint">
+            Supervisor: {supervisor.running ? "running" : "stopped"}
+            {supervisor.pid != null ? ` · pid ${supervisor.pid}` : ""}
+            {supervisor.watching ? " · watchdog on" : ""}
+            {supervisor.restarts ? ` · restarts ${supervisor.restarts}` : ""}
+            {supervisor.error ? ` · ${supervisor.error}` : ""}
+          </p>
+        )}
+        {reconcile && (
+          <p className="hint">
+            Reconcile: FE {reconcile.frontendTotal} (active {reconcile.frontendActive})
+            {" · "}
+            Python{" "}
+            {reconcile.pythonTotal == null
+              ? "—"
+              : `${reconcile.pythonTotal} (active ${reconcile.pythonActive})`}
+            {reconcile.delta != null
+              ? ` · delta ${reconcile.delta > 0 ? "+" : ""}${reconcile.delta}`
+              : ""}
+            {reconcile.error ? ` · ${reconcile.error}` : ""}
+          </p>
+        )}
         <div className="settings-row">
           <button
             type="button"
@@ -1263,7 +1376,7 @@ function RagSection({
                 setMsg(
                   st.error
                     ? st.error
-                    : `Sidecar start ok · ${st.baseUrl || "http://127.0.0.1:8787"}`
+                    : `Backend start ok · ${st.baseUrl || "http://127.0.0.1:8787"}`
                 );
                 await refreshSidecar();
               } catch (e) {
@@ -1273,7 +1386,7 @@ function RagSection({
               }
             }}
           >
-            Start sidecar
+            Start backend
           </button>
           <button
             type="button"
@@ -1282,7 +1395,7 @@ function RagSection({
               setSidecarBusy(true);
               try {
                 await stopSidecar();
-                setMsg("Sidecar stopped");
+                setMsg("Backend stopped");
                 await refreshSidecar();
               } catch (e) {
                 setMsg(e instanceof Error ? e.message : String(e));
@@ -1298,13 +1411,56 @@ function RagSection({
           </button>
           <button
             type="button"
+            disabled={sidecarBusy}
+            onClick={() => {
+              downloadTextFile(
+                `kb-backup-fe-${new Date().toISOString().slice(0, 10)}.jsonl`,
+                exportJsonl()
+              );
+              setMsg("Downloaded FE KB backup JSONL");
+            }}
+          >
+            Backup FE JSONL
+          </button>
+          <button
+            type="button"
             disabled={sidecarBusy || !sidecarHealth?.ok}
             onClick={async () => {
               setSidecarBusy(true);
               try {
+                const text = await exportKnowledgeJsonl();
+                downloadTextFile(
+                  `kb-backup-python-${new Date().toISOString().slice(0, 10)}.jsonl`,
+                  text
+                );
+                setMsg("Downloaded Python KB export");
+              } catch (e) {
+                setMsg(e instanceof Error ? e.message : String(e));
+              } finally {
+                setSidecarBusy(false);
+              }
+            }}
+          >
+            Backup Python JSONL
+          </button>
+          <button
+            type="button"
+            disabled={sidecarBusy || !sidecarHealth?.ok}
+            onClick={async () => {
+              setSidecarBusy(true);
+              try {
+                downloadTextFile(
+                  `kb-backup-fe-pre-migrate-${Date.now()}.jsonl`,
+                  exportJsonl()
+                );
                 const rep = await migrateKbToSidecar(false);
+                const snap = await reconcileSnapshot();
+                setReconcile(snap);
                 setMsg(
-                  `Migrated → SQLite: +${rep.added} updated ${rep.updated} dup ${rep.skipped_duplicate}`
+                  `Migrated → SQLite: +${rep.added} updated ${rep.updated} dup ${rep.skipped_duplicate}` +
+                    (snap.pythonTotal != null
+                      ? ` · now Python ${snap.pythonTotal} vs FE ${snap.frontendTotal}`
+                      : "")
                 );
                 await refreshSidecar();
               } catch (e) {
@@ -1314,87 +1470,14 @@ function RagSection({
               }
             }}
           >
-            Push KB JSONL → sidecar
-          </button>
-        </div>
-        <label className="settings-row">
-          <input
-            type="checkbox"
-            checked={preferPy}
-            onChange={(e) => {
-              const on = e.target.checked;
-              setPreferPy(on);
-              setPythonRagPreferred(on);
-            }}
-          />
-          Prefer Python sidecar for Ask (fallback to TS if down)
-        </label>
-      </div>
-
-      <div className="kb-stat-grid">
-        <StatCard label="KB records" value={indexStats.kbTotal} />
-        <StatCard label="Active records" value={indexStats.kbActive} />
-        <StatCard label="Keyword docs" value={indexStats.keywordDocs} />
-        <StatCard label="BM25 docs" value={indexStats.bm25Docs} />
-        <StatCard
-          label="N-gram docs"
-          value={indexStats.ngramDocs}
-          sub={indexStats.ngramVersion}
-        />
-        <StatCard
-          label="N-gram channel"
-          value="lexical hash"
-          sub="Not a neural embedding model"
-        />
-        <StatCard
-          label="Neural embeddings"
-          value="Unavailable"
-          sub="Planned — not wired"
-        />
-        <StatCard
-          label="Last rebuild"
-          value={
-            indexStats.lastRebuild
-              ? new Date(indexStats.lastRebuild).toLocaleString()
-              : "Not yet"
-          }
-        />
-      </div>
-
-      <div className="settings-section">
-        <p className="label">Rebuild</p>
-        <div className="settings-row">
-          <button type="button" onClick={rebuild}>
-            Rebuild indexes
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (
-                !window.confirm(
-                  "Reset KB to bundled v2 migration? Session imports lost."
-                )
-              )
-                return;
-              resetKbFromV2();
-              resetEmbeddingIndex();
-              rebuildIndexes(getKbItems(), "ngram-hash");
-              markIndexUpdated();
-              setMsg("Reset to bundled KB + indexes rebuilt.");
-              onRebuilt();
-            }}
-          >
-            Reset to bundled KB
+            Reconcile push FE → Python
           </button>
         </div>
         {msg && <p className="hint">{msg}</p>}
       </div>
 
       <div className="settings-section">
-        <p className="label">Retrieval test</p>
-        <p className="hint">
-          Same pipeline + answer route as production Ask / mic submit.
-        </p>
+        <p className="label">Python retrieval test</p>
         <label className="settings-row">
           Query
           <input
@@ -1402,124 +1485,41 @@ function RagSection({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ask like an interviewer…"
             onKeyDown={(e) => {
-              if (e.key === "Enter") runTest();
+              if (e.key === "Enter") void runSidecarTest();
             }}
           />
         </label>
         <div className="settings-row">
-          <button type="button" className="primary" onClick={runTest}>
-            Run TS retrieval
-          </button>
           <button
             type="button"
+            className="primary"
             disabled={sidecarBusy || !sidecarHealth?.ok}
             onClick={() => void runSidecarTest()}
           >
             Run Python retrieval
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (
+                !window.confirm(
+                  "Reset local backup KB to bundled v2? Session imports lost."
+                )
+              )
+                return;
+              resetKbFromV2();
+              markIndexUpdated();
+              setMsg("Local backup reset to bundled KB.");
+              onRebuilt();
+            }}
+          >
+            Reset local backup KB
           </button>
         </div>
         {sidecarDiag && (
           <pre className="hint" style={{ whiteSpace: "pre-wrap" }}>
             {sidecarDiag}
           </pre>
-        )}
-        {result && (
-          <>
-            <p className="hint">
-              Query: {result.normalizedQuery?.original || query}
-            </p>
-            <p className="hint">
-              Normalized: {result.normalizedQuery?.canonical || "—"} · mode{" "}
-              {result.mode} · {Math.round(result.retrievalMs)}ms · candidates{" "}
-              {result.hits.length}
-            </p>
-            <p className="hint">
-              Concepts: {(result.queryAnalysis?.concepts || []).join(", ") || "—"} ·
-              intent {result.queryAnalysis?.intent || "—"} · coverage{" "}
-              {(((result.conceptCoverage ?? 0) * 100) | 0)}%
-            </p>
-            {(() => {
-              const primary =
-                result.usedHits[0] || result.selectedHits[0] || result.hits[0];
-              const supp = (
-                result.selectedHits.length
-                  ? result.selectedHits
-                  : result.hits
-              ).filter((h) => h.id !== primary?.id);
-              return (
-                <>
-                  <p className="label">Primary</p>
-                  <p className="hint">
-                    {primary
-                      ? `1. ${primary.question} — ${primary.score.toFixed(2)} (${primary.selectionRole || "retrieved"}; ${primary.selectionReason || "—"})`
-                      : "—"}
-                  </p>
-                  <p className="label">Supplementary</p>
-                  {supp.length === 0 ? (
-                    <p className="hint">None</p>
-                  ) : (
-                    <ul className="setup-list">
-                      {supp.slice(0, 4).map((h, i) => (
-                        <li key={h.id}>
-                          {i + 2}. {h.question} — {h.score.toFixed(2)} (
-                          {h.selectionRole || "retrieved"}; {h.selectionReason || "—"})
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              );
-            })()}
-            <p className="hint">
-              Route: {routeLabel(result)}
-              {result.answerRoute === "direct-kb"
-                ? " · LLM not used"
-                : " · LLM generation used"}
-              {" · "}
-              confidence {result.confidence.toFixed(3)} ({result.confidenceBand})
-            </p>
-            {result.likelyUnrelated && result.answerRoute === "llm-fallback" && (
-              <p className="error">
-                Warning: coverage insufficient — LLM without weak KB citations.
-              </p>
-            )}
-            {result.log?.selectionNotes?.map((w) => (
-              <p key={w} className="hint">
-                {w}
-              </p>
-            ))}
-            {result.hits.length === 0 ? (
-              <p className="hint">No hits.</p>
-            ) : (
-              <table className="kb-table">
-                <thead>
-                  <tr>
-                    <th>Score</th>
-                    <th>Status</th>
-                    <th>Match</th>
-                    <th>Topic</th>
-                    <th>Question</th>
-                    <th>Reason</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.hits.map((h) => (
-                    <tr key={h.id}>
-                      <td>{h.score.toFixed(3)}</td>
-                      <td>{h.selectionRole || "retrieved"}</td>
-                      <td>{(h.matchTypes || []).join("+") || "—"}</td>
-                      <td>{h.topic}</td>
-                      <td>
-                        {h.question.slice(0, 70)}
-                        {h.likelyUnrelated ? " ⚠" : ""}
-                      </td>
-                      <td>{h.selectionReason || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </>
         )}
       </div>
     </div>

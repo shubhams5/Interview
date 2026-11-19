@@ -152,6 +152,37 @@ class KnowledgeRepository:
         ).fetchall()
         return [_row_to_dict(r) for r in rows]
 
+    def list_records(
+        self,
+        *,
+        status: Optional[str] = None,
+        topic_key: Optional[str] = None,
+        q: Optional[str] = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> tuple[list[dict[str, Any]], int]:
+        where: list[str] = []
+        args: list[Any] = []
+        if status:
+            where.append("status = ?")
+            args.append(status)
+        if topic_key:
+            where.append("topic_key = ?")
+            args.append(topic_key)
+        if q and q.strip():
+            like = f"%{q.strip()}%"
+            where.append("(question LIKE ? OR answer LIKE ? OR id LIKE ?)")
+            args.extend([like, like, like])
+        clause = (" WHERE " + " AND ".join(where)) if where else ""
+        total = self.conn.execute(
+            f"SELECT COUNT(*) AS c FROM knowledge_records{clause}", args
+        ).fetchone()["c"]
+        rows = self.conn.execute(
+            f"SELECT * FROM knowledge_records{clause} ORDER BY updated_at DESC LIMIT ? OFFSET ?",
+            [*args, max(1, min(limit, 5000)), max(0, offset)],
+        ).fetchall()
+        return [_row_to_dict(r) for r in rows], int(total)
+
     def iter_active_for_embedding(self, limit: int = 5000) -> list[dict[str, Any]]:
         return self.list_active(limit=limit)
 
@@ -160,6 +191,19 @@ class KnowledgeRepository:
             "SELECT * FROM knowledge_records WHERE id = ?", (record_id,)
         ).fetchone()
         return _row_to_dict(row) if row else None
+
+    def delete(self, record_id: str) -> bool:
+        self._remove_fts(record_id)
+        self.invalidate_embeddings(record_id)
+        cur = self.conn.execute(
+            "DELETE FROM knowledge_records WHERE id = ?", (record_id,)
+        )
+        self.conn.commit()
+        return (cur.rowcount or 0) > 0
+
+    def export_jsonl(self, *, status: Optional[str] = None) -> str:
+        rows, _ = self.list_records(status=status, limit=50000, offset=0)
+        return "\n".join(json.dumps(r, ensure_ascii=False) for r in rows)
 
     def fts_search(self, query: str, limit: int = 20) -> list[tuple[str, float]]:
         q = re.sub(r"[^\w\s+#.\-]", " ", query).strip()
@@ -196,13 +240,98 @@ class KnowledgeRepository:
             out.append((r["id"], 1.0 / (1.0 + abs(raw))))
         return out
 
+    def _topic_fields(self, raw: KnowledgeRecordIn) -> tuple[str, str]:
+        tkey = topic_key(raw.topic)
+        tlabel = (
+            topic_label(tkey)
+            if raw.topic.lower()
+            in ("javascript", "js", "nodejs", "reactjs", "react")
+            or not raw.topic
+            else raw.topic
+        )
+        if tkey in ("javascript", "node.js", "react", "typescript"):
+            tlabel = topic_label(tkey)
+        return tkey, tlabel
+
+    def _apply_update(
+        self,
+        *,
+        record_id: str,
+        raw: KnowledgeRecordIn,
+        q: str,
+        a: str,
+        tkey: str,
+        tlabel: str,
+        ch: str,
+        now: str,
+    ) -> None:
+        status = raw.status or "active"
+        source_json = json.dumps(raw.source.model_dump()) if raw.source else None
+        sources_json = json.dumps([s.model_dump() for s in (raw.sources or [])])
+        self.conn.execute(
+            """
+            UPDATE knowledge_records SET
+              question = ?,
+              answer = ?,
+              topic = ?,
+              topic_key = ?,
+              subtopics_json = ?,
+              difficulty = ?,
+              aliases_json = ?,
+              tags_json = ?,
+              status = ?,
+              origin = ?,
+              source_json = COALESCE(?, source_json),
+              sources_json = ?,
+              code = ?,
+              content_hash = ?,
+              updated_at = ?
+            WHERE id = ?
+            """,
+            (
+                q,
+                a,
+                tlabel,
+                tkey,
+                json.dumps(raw.subtopics or []),
+                raw.difficulty,
+                json.dumps(raw.aliases or []),
+                json.dumps(raw.tags or []),
+                status,
+                raw.origin,
+                source_json,
+                sources_json,
+                raw.code,
+                ch,
+                now,
+                record_id,
+            ),
+        )
+        self.invalidate_embeddings(record_id)
+        if status == "active":
+            self._reindex_fts(record_id)
+        else:
+            self._remove_fts(record_id)
+
     def upsert_many(
         self, records: list[KnowledgeRecordIn], replace_duplicates: bool = False
     ) -> ImportReport:
+        """
+        Upsert rules (Phase 5):
+        1. Match by id first — preserve FE ids; update when content changes.
+        2. Else match by question fingerprint — skip or replace.
+        3. Else insert (keep provided id when present).
+        """
         report = ImportReport(ok=True)
         by_fp: dict[str, str] = {}
-        for row in self.conn.execute("SELECT id, question FROM knowledge_records").fetchall():
+        by_id: dict[str, str] = {}
+        hash_by_id: dict[str, str] = {}
+        for row in self.conn.execute(
+            "SELECT id, question, content_hash FROM knowledge_records"
+        ).fetchall():
+            by_id[row["id"]] = row["id"]
             by_fp[fingerprint_question(row["question"])] = row["id"]
+            hash_by_id[row["id"]] = row["content_hash"] or ""
 
         changed_ids: list[str] = []
 
@@ -212,80 +341,56 @@ class KnowledgeRepository:
             if not q or not a:
                 report.skipped_malformed += 1
                 continue
-            tkey = topic_key(raw.topic)
-            tlabel = (
-                topic_label(tkey)
-                if raw.topic.lower()
-                in ("javascript", "js", "nodejs", "reactjs", "react")
-                or not raw.topic
-                else raw.topic
-            )
-            if tkey in ("javascript", "node.js", "react", "typescript"):
-                tlabel = topic_label(tkey)
+            tkey, tlabel = self._topic_fields(raw)
             fp = fingerprint_question(q)
             ch = content_hash(q, a)
-            existing_id = by_fp.get(fp)
             now = _now()
             status = raw.status or "active"
-            source_json = json.dumps(raw.source.model_dump()) if raw.source else None
-            sources_json = json.dumps([s.model_dump() for s in (raw.sources or [])])
-            subtopics_json = json.dumps(raw.subtopics or [])
-            aliases_json = json.dumps(raw.aliases or [])
-            tags_json = json.dumps(raw.tags or [])
+            rid_in = (raw.id or "").strip()
 
-            if existing_id:
+            if rid_in and rid_in in by_id:
+                if hash_by_id.get(rid_in) == ch and not replace_duplicates:
+                    report.skipped_duplicate += 1
+                    continue
+                self._apply_update(
+                    record_id=rid_in,
+                    raw=raw,
+                    q=q,
+                    a=a,
+                    tkey=tkey,
+                    tlabel=tlabel,
+                    ch=ch,
+                    now=now,
+                )
+                by_fp[fp] = rid_in
+                hash_by_id[rid_in] = ch
+                changed_ids.append(rid_in)
+                report.updated += 1
+                continue
+
+            existing_fp_id = by_fp.get(fp)
+            if existing_fp_id:
                 if replace_duplicates:
-                    self.conn.execute(
-                        """
-                        UPDATE knowledge_records SET
-                          question = ?,
-                          answer = ?,
-                          topic = ?,
-                          topic_key = ?,
-                          subtopics_json = ?,
-                          difficulty = ?,
-                          aliases_json = ?,
-                          tags_json = ?,
-                          status = ?,
-                          origin = ?,
-                          source_json = COALESCE(?, source_json),
-                          sources_json = ?,
-                          code = ?,
-                          content_hash = ?,
-                          updated_at = ?
-                        WHERE id = ?
-                        """,
-                        (
-                            q,
-                            a,
-                            tlabel,
-                            tkey,
-                            subtopics_json,
-                            raw.difficulty,
-                            aliases_json,
-                            tags_json,
-                            status,
-                            raw.origin,
-                            source_json,
-                            sources_json,
-                            raw.code,
-                            ch,
-                            now,
-                            existing_id,
-                        ),
+                    self._apply_update(
+                        record_id=existing_fp_id,
+                        raw=raw,
+                        q=q,
+                        a=a,
+                        tkey=tkey,
+                        tlabel=tlabel,
+                        ch=ch,
+                        now=now,
                     )
-                    self.invalidate_embeddings(existing_id)
-                    if status == "active":
-                        self._reindex_fts(existing_id)
-                    else:
-                        self._remove_fts(existing_id)
-                    changed_ids.append(existing_id)
+                    hash_by_id[existing_fp_id] = ch
+                    changed_ids.append(existing_fp_id)
                     report.updated += 1
                 else:
                     report.skipped_duplicate += 1
                 continue
 
-            rid = (raw.id or "").strip() or f"{tkey}-{uuid4().hex[:10]}"
+            rid = rid_in or f"{tkey}-{uuid4().hex[:10]}"
+            source_json = json.dumps(raw.source.model_dump()) if raw.source else None
+            sources_json = json.dumps([s.model_dump() for s in (raw.sources or [])])
             self.conn.execute(
                 """
                 INSERT INTO knowledge_records(
@@ -300,10 +405,10 @@ class KnowledgeRepository:
                     a,
                     tlabel,
                     tkey,
-                    subtopics_json,
+                    json.dumps(raw.subtopics or []),
                     raw.difficulty,
-                    aliases_json,
-                    tags_json,
+                    json.dumps(raw.aliases or []),
+                    json.dumps(raw.tags or []),
                     status,
                     raw.origin,
                     source_json,
@@ -317,6 +422,8 @@ class KnowledgeRepository:
             if status == "active":
                 self._reindex_fts(rid)
             by_fp[fp] = rid
+            by_id[rid] = rid
+            hash_by_id[rid] = ch
             changed_ids.append(rid)
             report.added += 1
 

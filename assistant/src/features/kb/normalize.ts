@@ -1,16 +1,16 @@
 import type { KbRecord } from "./types";
 import {
-  fingerprintQuestion as ragFingerprint,
-  normalizeQuestion as ragNormalize,
-} from "../rag/queryNormalize";
+  fingerprintQuestion as kbFingerprint,
+  normalizeQuestion as kbNormalize,
+} from "./queryNormalize";
 
-/** Shared with retrieval — deterministic, no LLM. */
+/** Deterministic question normalize — shared with duplicates. */
 export function normalizeQuestion(q: string): string {
-  return ragNormalize(q);
+  return kbNormalize(q);
 }
 
 export function fingerprintQuestion(q: string): string {
-  return ragFingerprint(q);
+  return kbFingerprint(q);
 }
 
 export function validateRecord(raw: unknown): { ok: true; record: KbRecord } | { ok: false; error: string } {

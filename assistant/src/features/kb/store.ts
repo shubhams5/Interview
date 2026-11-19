@@ -318,11 +318,9 @@ export function markIndexUpdated(): void {
   lastIndexUpdate = new Date().toISOString();
 }
 
+/** Legacy hook — TS retrieval indexes removed (Phase 8). */
 export function invalidateRetrievalIndexes(): void {
   markIndexUpdated();
-  void import("../rag/pipeline")
-    .then((m) => m.resetEmbeddingIndex())
-    .catch(() => undefined);
 }
 
 export function getImportHistory(): ImportActivity[] {

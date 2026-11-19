@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { pushOpenRouterKeyToBackend } from "../rag/localSidecar";
 import { isTauriRuntime } from "../setup/runtime";
 
 const BROWSER_KEY = "interview-assistant:openrouter-key";
@@ -64,19 +65,26 @@ export async function saveOpenRouterKey(key: string): Promise<CredentialSource> 
   const trimmed = key.trim();
   if (!trimmed) throw new Error("API key empty");
 
+  let meta: CredentialSource;
   if (isTauriRuntime()) {
     try {
       await keyringSet(trimmed);
-      return { source: "keyring", hasKey: true, bundledRisk: false };
+      meta = { source: "keyring", hasKey: true, bundledRisk: false };
     } catch {
-      // Fallback if Rust keyring command unavailable (old build)
       localStorage.setItem(BROWSER_KEY, trimmed);
-      return { source: "localStorage", hasKey: true, bundledRisk: false };
+      meta = { source: "localStorage", hasKey: true, bundledRisk: false };
     }
+  } else {
+    localStorage.setItem(BROWSER_KEY, trimmed);
+    meta = { source: "localStorage", hasKey: true, bundledRisk: false };
   }
-
-  localStorage.setItem(BROWSER_KEY, trimmed);
-  return { source: "localStorage", hasKey: true, bundledRisk: false };
+  // Phase 3: sync to Python backend (Ask orchestration). Never log key.
+  try {
+    await pushOpenRouterKeyToBackend(trimmed);
+  } catch {
+    /* backend may be down */
+  }
+  return meta;
 }
 
 export async function clearOpenRouterKey(): Promise<void> {
@@ -92,9 +100,25 @@ export async function clearOpenRouterKey(): Promise<void> {
   } catch {
     /* ignore */
   }
+  try {
+    await pushOpenRouterKeyToBackend("");
+  } catch {
+    /* ignore */
+  }
 }
 
 export async function credentialStatus(): Promise<CredentialSource> {
   const { meta } = await resolveOpenRouterKey();
   return meta;
+}
+
+/** Push existing keyring/local key to backend when it starts. */
+export async function syncOpenRouterKeyToBackend(): Promise<void> {
+  const { key } = await resolveOpenRouterKey();
+  if (!key) return;
+  try {
+    await pushOpenRouterKeyToBackend(key);
+  } catch {
+    /* ignore */
+  }
 }

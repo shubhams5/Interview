@@ -8,7 +8,7 @@ import {
   questionIntent,
   stripQuestionPrefixes,
   tokenize,
-} from "../rag/queryNormalize";
+} from "./queryNormalize";
 import { canonicalizeTopic } from "./topicNormalize";
 import type { KbRecord, KbSource } from "./types";
 

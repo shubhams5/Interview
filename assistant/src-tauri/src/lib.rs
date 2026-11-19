@@ -7,6 +7,11 @@ mod wasapi_loopback;
 mod wasapi_stub;
 
 #[cfg(windows)]
+mod mic_capture;
+#[cfg(not(windows))]
+mod mic_capture_stub;
+
+#[cfg(windows)]
 use wasapi_loopback::{
     list_audio_devices, start_system_capture, stop_system_capture, system_capture_status,
     LoopbackManager,
@@ -16,6 +21,11 @@ use wasapi_stub::{
     list_audio_devices, start_system_capture, stop_system_capture, system_capture_status,
     LoopbackManager,
 };
+
+#[cfg(windows)]
+use mic_capture::{start_mic_capture, stop_mic_capture, mic_capture_status, MicManager};
+#[cfg(not(windows))]
+use mic_capture_stub::{start_mic_capture, stop_mic_capture, mic_capture_status, MicManager};
 
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
@@ -86,8 +96,11 @@ fn quit_app(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = set_click_through(window, false);
     }
-    // Release WASAPI loopback if running
+    // Release WASAPI loopback / CPAL mic if running
     if let Some(state) = app.try_state::<LoopbackManager>() {
+        state.stop();
+    }
+    if let Some(state) = app.try_state::<MicManager>() {
         state.stop();
     }
     if let Some(rag) = app.try_state::<rag_sidecar::RagSidecarState>() {
@@ -448,6 +461,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(LoopbackManager::default())
+        .manage(MicManager::default())
         .manage(rag_sidecar::RagSidecarState::default())
         .invoke_handler(tauri::generate_handler![
             set_window_opacity,
@@ -467,6 +481,9 @@ pub fn run() {
             start_system_capture,
             stop_system_capture,
             system_capture_status,
+            start_mic_capture,
+            stop_mic_capture,
+            mic_capture_status,
             kb_persist::kb_store_path,
             kb_persist::kb_load_store,
             kb_persist::kb_save_store,
@@ -493,6 +510,8 @@ pub fn run() {
             {
                 build_tray(app.handle())?;
                 register_shortcuts(app.handle())?;
+                // Phase 6: auto-start Python backend (RAG_AUTO_START=0 to skip)
+                rag_sidecar::auto_start(app.handle());
             }
             Ok(())
         })

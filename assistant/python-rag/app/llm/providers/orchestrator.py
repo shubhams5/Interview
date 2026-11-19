@@ -1,0 +1,196 @@
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from typing import Any, AsyncIterator, Literal, Optional
+
+from app.llm.providers.base import LlmProvider, ProviderResult
+from app.llm.providers.ollama import OllamaProvider
+from app.llm.providers.openrouter import OpenRouterProvider
+
+log = logging.getLogger("rag.llm.orch")
+
+ProviderMode = Literal[
+    "openrouter",
+    "ollama",
+    "openrouter-then-ollama",
+    "ollama-then-openrouter",
+]
+
+
+def provider_order(mode: ProviderMode) -> list[str]:
+    if mode == "ollama":
+        return ["ollama"]
+    if mode == "openrouter":
+        return ["openrouter"]
+    if mode == "ollama-then-openrouter":
+        return ["ollama", "openrouter"]
+    return ["openrouter", "ollama"]
+
+
+@dataclass
+class OrchestratorMeta:
+    provider: str = ""
+    model: str = ""
+    used_fallback: bool = False
+    fallback_from: Optional[str] = None
+    error: Optional[str] = None
+    extras: dict[str, Any] = field(default_factory=dict)
+
+
+class LlmOrchestrator:
+    """
+    Explicit primary/fallback. Fallback only if primary yields zero tokens.
+    Never silent mid-stream switch after tokens emitted.
+    """
+
+    def __init__(
+        self,
+        openrouter: OpenRouterProvider,
+        ollama: OllamaProvider,
+        mode: ProviderMode = "openrouter",
+        openrouter_model: Optional[str] = None,
+        ollama_model: Optional[str] = None,
+    ):
+        self.openrouter = openrouter
+        self.ollama = ollama
+        self.mode: ProviderMode = mode
+        self.openrouter_model = openrouter_model
+        self.ollama_model = ollama_model
+        self.last_meta = OrchestratorMeta()
+
+    def configure(
+        self,
+        *,
+        mode: Optional[ProviderMode] = None,
+        openrouter_api_key: Optional[str] = None,
+        openrouter_model: Optional[str] = None,
+        ollama_base_url: Optional[str] = None,
+        ollama_model: Optional[str] = None,
+        ollama_keep_alive: Optional[str] = None,
+    ) -> None:
+        if mode:
+            self.mode = mode
+        if openrouter_api_key is not None:
+            self.openrouter.api_key = openrouter_api_key
+        if openrouter_model is not None:
+            self.openrouter_model = openrouter_model
+            self.openrouter.model = openrouter_model or self.openrouter.model
+        if ollama_base_url is not None:
+            self.ollama.base_url = ollama_base_url
+        if ollama_model is not None:
+            self.ollama_model = ollama_model
+            self.ollama.model = ollama_model or self.ollama.model
+        if ollama_keep_alive is not None:
+            self.ollama.keep_alive = ollama_keep_alive
+
+    def _provider(self, name: str) -> LlmProvider:
+        if name == "ollama":
+            return self.ollama
+        return self.openrouter
+
+    def _model_for(self, name: str) -> Optional[str]:
+        if name == "ollama":
+            return self.ollama_model or getattr(self.ollama, "model", None)
+        return self.openrouter_model or getattr(self.openrouter, "model", None)
+
+    async def health(self) -> dict[str, Any]:
+        or_h = await self.openrouter.health()
+        ol_h = await self.ollama.health()
+        return {
+            "mode": self.mode,
+            "openrouter": or_h,
+            "ollama": ol_h,
+            "order": provider_order(self.mode),
+        }
+
+    async def complete(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        max_tokens: int = 250,
+        temperature: float = 0.2,
+        mode: Optional[ProviderMode] = None,
+    ) -> ProviderResult:
+        order = provider_order(mode or self.mode)
+        last_err: Optional[str] = None
+        for i, name in enumerate(order):
+            prov = self._provider(name)
+            model = self._model_for(name)
+            result = await prov.complete(
+                messages,
+                model=model,
+                max_tokens=max_tokens,
+                temperature=temperature,
+            )
+            if result.error:
+                last_err = result.error
+                log.warning("LLM %s failed before output: %s", name, result.error)
+                if i < len(order) - 1:
+                    continue
+                self.last_meta = OrchestratorMeta(
+                    provider=name, model=model or "", error=result.error
+                )
+                return result
+            if not (result.text or "").strip():
+                last_err = "empty response"
+                if i < len(order) - 1:
+                    continue
+            used_fallback = i > 0
+            self.last_meta = OrchestratorMeta(
+                provider=name,
+                model=result.model,
+                used_fallback=used_fallback,
+                fallback_from=order[0] if used_fallback else None,
+            )
+            return result
+        self.last_meta = OrchestratorMeta(error=last_err or "all providers failed")
+        return ProviderResult(error=last_err or "all providers failed")
+
+    async def stream(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        max_tokens: int = 250,
+        temperature: float = 0.2,
+        mode: Optional[ProviderMode] = None,
+    ) -> AsyncIterator[str]:
+        order = provider_order(mode or self.mode)
+        last_err: Optional[str] = None
+        for i, name in enumerate(order):
+            prov = self._provider(name)
+            model = self._model_for(name)
+            yielded = 0
+            try:
+                async for tok in prov.stream(
+                    messages,
+                    model=model,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                ):
+                    yielded += 1
+                    if yielded == 1:
+                        self.last_meta = OrchestratorMeta(
+                            provider=name,
+                            model=model or "",
+                            used_fallback=i > 0,
+                            fallback_from=order[0] if i > 0 else None,
+                        )
+                    yield tok
+                if yielded > 0:
+                    return
+                last_err = f"{name} produced no tokens"
+            except Exception as e:  # noqa: BLE001
+                last_err = str(e)
+                log.warning("LLM stream %s failed (yielded=%s): %s", name, yielded, e)
+                if yielded > 0:
+                    # Do not switch after tokens already sent
+                    self.last_meta.error = last_err
+                    raise
+                if i >= len(order) - 1:
+                    self.last_meta = OrchestratorMeta(
+                        provider=name, model=model or "", error=last_err
+                    )
+                    raise
+                continue
+        raise RuntimeError(last_err or "all providers failed")

@@ -42,8 +42,8 @@ export function collectSetupStatus(): SetupItem[] {
         ? "Mic STT (local server or browser)"
         : "Web Speech API present",
       fix: isTauriRuntime()
-        ? "WebView2 Web Speech unreliable. Start python scripts/local_stt_server.py or use Type Q / browser npm run dev."
-        : "Missing in this browser. Use Chrome/Edge, local STT server, or Type Q.",
+        ? "Start unified backend STT (python-rag :8787, faster-whisper) or Type Q."
+        : "Missing. Start python-rag backend or Type Q.",
     },
     {
       id: "openrouter",
