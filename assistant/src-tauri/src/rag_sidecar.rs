@@ -65,124 +65,182 @@ fn clear_err(meta: &SupervisorMeta) {
     }
 }
 
-fn python_candidates(rag_dir: &Path) -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    if let Ok(p) = std::env::var("RAG_PYTHON") {
-        out.push(PathBuf::from(p));
-    }
+/// Venv interpreter under a python-rag tree (Windows / Unix).
+fn venv_python(rag_dir: &Path) -> Option<PathBuf> {
     #[cfg(windows)]
-    {
-        out.push(rag_dir.join(".venv").join("Scripts").join("python.exe"));
-        out.push(rag_dir.join("venv").join("Scripts").join("python.exe"));
-    }
+    let cands = [
+        rag_dir.join(".venv").join("Scripts").join("python.exe"),
+        rag_dir.join("venv").join("Scripts").join("python.exe"),
+    ];
     #[cfg(not(windows))]
-    {
-        out.push(rag_dir.join(".venv").join("bin").join("python"));
-        out.push(rag_dir.join("venv").join("bin").join("python"));
-    }
-    if let Ok(local) = std::env::var("LOCALAPPDATA") {
-        out.push(
-            PathBuf::from(&local)
-                .join("Programs")
-                .join("Python")
-                .join("Python312")
-                .join("python.exe"),
-        );
-        out.push(
-            PathBuf::from(&local)
-                .join("Programs")
-                .join("Python")
-                .join("Python311")
-                .join("python.exe"),
-        );
-    }
-    out.push(PathBuf::from("python"));
-    out.push(PathBuf::from("python3"));
-    out
+    let cands = [
+        rag_dir.join(".venv").join("bin").join("python"),
+        rag_dir.join("venv").join("bin").join("python"),
+    ];
+    cands.into_iter().find(|p| p.is_file())
 }
 
-fn resolve_python(rag_dir: &Path) -> Result<PathBuf, String> {
-    for c in python_candidates(rag_dir) {
-        if c.as_os_str().is_empty() {
-            continue;
-        }
-        if c.is_absolute() && !c.exists() {
-            continue;
-        }
-        let ok = Command::new(&c)
-            .arg("--version")
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false);
-        if ok {
-            return Ok(c);
-        }
+fn is_rag_source_dir(p: &Path) -> bool {
+    p.is_dir() && p.join("app").join("main.py").is_file()
+}
+
+fn has_venv(rag_dir: &Path) -> bool {
+    venv_python(rag_dir).is_some()
+}
+
+/// Prefer dirs that already have a project venv (dev + post-install).
+fn pick_rag_dir(candidates: Vec<PathBuf>) -> Option<PathBuf> {
+    let valid: Vec<PathBuf> = candidates
+        .into_iter()
+        .filter(|p| is_rag_source_dir(p))
+        .collect();
+    if valid.is_empty() {
+        return None;
     }
-    Err("No Python found. Set RAG_PYTHON or create python-rag/.venv".into())
+    if let Some(with_venv) = valid.iter().find(|p| has_venv(p)) {
+        return Some(with_venv.clone());
+    }
+    Some(valid[0].clone())
+}
+
+/// Verify selected interpreter can import FastAPI before spawn.
+fn verify_fastapi(py: &Path) -> Result<(), String> {
+    let out = Command::new(py)
+        .args(["-c", "import fastapi; print(fastapi.__version__)"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| format!("Failed to probe interpreter {py:?}: {e}"))?;
+    if out.status.success() {
+        let ver = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        eprintln!("[backend] fastapi OK ({ver}) via {py:?}");
+        return Ok(());
+    }
+    let err = String::from_utf8_lossy(&out.stderr);
+    let tip = python_missing_deps_hint(py);
+    Err(format!(
+        "Interpreter {py:?} cannot import fastapi.\n{err}\n{tip}"
+    ))
+}
+
+fn python_missing_deps_hint(py: &Path) -> String {
+    let py_disp = py.display().to_string();
+    format!(
+        "Fix (Git Bash):\n  \"{py_disp}\" -m pip install -r requirements.txt\n  \"{py_disp}\" -m pip install faster-whisper\nOr recreate venv under python-rag (see docs/PACKAGING.md)."
+    )
+}
+
+fn missing_python_error(rag_dir: &Path) -> String {
+    #[cfg(windows)]
+    let venv_py = rag_dir.join(".venv").join("Scripts").join("python.exe");
+    #[cfg(not(windows))]
+    let venv_py = rag_dir.join(".venv").join("bin").join("python");
+    format!(
+        "No usable Python for backend at {rag_dir:?}.\n\
+         Do not use bare system Python — install a project venv or set RAG_PYTHON.\n\
+         Dev / install (Git Bash):\n\
+           cd \"{rag}\"\n\
+           python -m venv .venv\n\
+           \"{venv}\" -m pip install -r requirements.txt\n\
+           \"{venv}\" -m pip install faster-whisper\n\
+         Packaged: set RAG_PYTHON to that venv python, or create .venv inside the bundled python-rag folder.\n\
+         Override: RAG_PYTHON=C:/path/to/python.exe  RAG_SIDECAR_DIR=C:/path/to/python-rag",
+        rag = rag_dir.display(),
+        venv = venv_py.display(),
+    )
+}
+
+/// Resolve interpreter: RAG_PYTHON (explicit) or `{rag_dir}/.venv` only.
+/// Never silent-fallback to PATH / Installer Python without fastapi.
+fn resolve_python(rag_dir: &Path) -> Result<PathBuf, String> {
+    if let Ok(p) = std::env::var("RAG_PYTHON") {
+        let pb = PathBuf::from(p.trim());
+        if pb.as_os_str().is_empty() {
+            return Err("RAG_PYTHON is empty".into());
+        }
+        if !pb.exists() {
+            return Err(format!(
+                "RAG_PYTHON points to missing file: {pb:?}\n{}",
+                missing_python_error(rag_dir)
+            ));
+        }
+        verify_fastapi(&pb)?;
+        eprintln!("[backend] interpreter (RAG_PYTHON): {}", pb.display());
+        return Ok(pb);
+    }
+
+    if let Some(venv) = venv_python(rag_dir) {
+        verify_fastapi(&venv)?;
+        eprintln!("[backend] interpreter (project .venv): {}", venv.display());
+        return Ok(venv);
+    }
+
+    Err(missing_python_error(rag_dir))
 }
 
 fn resolve_rag_dir(app: &AppHandle) -> Result<PathBuf, String> {
     if let Ok(p) = std::env::var("RAG_SIDECAR_DIR") {
         let pb = PathBuf::from(p);
-        if pb.is_dir() {
+        if is_rag_source_dir(&pb) {
+            eprintln!("[backend] rag_dir (RAG_SIDECAR_DIR): {}", pb.display());
             return Ok(pb);
         }
+        return Err(format!(
+            "RAG_SIDECAR_DIR is not a python-rag tree (need app/main.py): {pb:?}"
+        ));
     }
-    // Packaged: resource_dir/python-rag (Phase 9 bundle)
+
+    let mut cands: Vec<PathBuf> = Vec::new();
+
+    // Dev first: source tree with .venv (avoid resources/ copy that has no venv)
+    if cfg!(debug_assertions) {
+        if let Ok(cwd) = std::env::current_dir() {
+            cands.push(cwd.join("python-rag"));
+            cands.push(cwd.join("assistant").join("python-rag"));
+        }
+        if let Ok(res) = app.path().resource_dir() {
+            // target/debug → ../../../python-rag (sibling of src-tauri)
+            if let Ok(p) = res
+                .join("..")
+                .join("..")
+                .join("..")
+                .join("python-rag")
+                .canonicalize()
+            {
+                cands.push(p);
+            }
+            // resource_dir often = src-tauri → ../python-rag
+            if let Ok(p) = res.join("..").join("python-rag").canonicalize() {
+                cands.push(p);
+            }
+        }
+    }
+
+    // Packaged / prepared resources (may lack .venv until operator creates one)
     if let Ok(res) = app.path().resource_dir() {
-        for cand in [
-            res.join("python-rag"),
-            res.join("resources").join("python-rag"),
-        ] {
-            if cand.is_dir() && cand.join("app").is_dir() {
-                return Ok(cand);
-            }
-        }
-        // Dev: target/debug → ../../../python-rag
-        let cand2 = res
-            .join("..")
-            .join("..")
-            .join("..")
-            .join("python-rag")
-            .canonicalize()
-            .ok();
-        if let Some(p) = cand2 {
-            if p.is_dir() {
-                return Ok(p);
-            }
-        }
+        cands.push(res.join("python-rag"));
+        cands.push(res.join("resources").join("python-rag"));
     }
-    // Next to executable (portable layouts)
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            for cand in [
-                dir.join("python-rag"),
-                dir.join("resources").join("python-rag"),
-            ] {
-                if cand.is_dir() && cand.join("app").is_dir() {
-                    return Ok(cand);
-                }
-            }
+            cands.push(dir.join("python-rag"));
+            cands.push(dir.join("resources").join("python-rag"));
         }
     }
-    let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
-    for rel in [
-        PathBuf::from("python-rag"),
-        PathBuf::from("assistant").join("python-rag"),
-        cwd.join("python-rag"),
-    ] {
-        let p = if rel.is_absolute() {
-            rel
-        } else {
-            cwd.join(&rel)
-        };
-        if p.is_dir() && p.join("app").is_dir() {
-            return Ok(p);
+    // Release cwd fallbacks last
+    if !cfg!(debug_assertions) {
+        if let Ok(cwd) = std::env::current_dir() {
+            cands.push(cwd.join("python-rag"));
+            cands.push(cwd.join("assistant").join("python-rag"));
         }
     }
-    Err("python-rag directory not found. Set RAG_SIDECAR_DIR or run npm run package:prepare.".into())
+
+    let chosen = pick_rag_dir(cands).ok_or_else(|| {
+        "python-rag directory not found. Set RAG_SIDECAR_DIR or run npm run package:prepare."
+            .to_string()
+    })?;
+    eprintln!("[backend] rag_dir: {}", chosen.display());
+    Ok(chosen)
 }
 
 /// Bundled KB seed path for empty SQLite (questions.v2.json or records.jsonl).
@@ -604,5 +662,100 @@ pub fn auto_start(app: &AppHandle) {
     }
     if let Err(e) = start_inner(app, &state, true) {
         set_err(&state.meta, e);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    fn touch_rag_tree(root: &Path) {
+        fs::create_dir_all(root.join("app")).unwrap();
+        fs::write(root.join("app").join("main.py"), b"# test\n").unwrap();
+    }
+
+    fn touch_venv(root: &Path) {
+        #[cfg(windows)]
+        {
+            let p = root.join(".venv").join("Scripts");
+            fs::create_dir_all(&p).unwrap();
+            fs::write(p.join("python.exe"), b"").unwrap();
+        }
+        #[cfg(not(windows))]
+        {
+            let p = root.join(".venv").join("bin");
+            fs::create_dir_all(&p).unwrap();
+            fs::write(p.join("python"), b"").unwrap();
+        }
+    }
+
+    #[test]
+    fn pick_rag_dir_prefers_venv() {
+        let tmp = std::env::temp_dir().join(format!("ia-rag-pick-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let bare = tmp.join("bare");
+        let with = tmp.join("with-venv");
+        touch_rag_tree(&bare);
+        touch_rag_tree(&with);
+        touch_venv(&with);
+        let chosen = pick_rag_dir(vec![bare.clone(), with.clone()]).unwrap();
+        assert_eq!(chosen, with);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn pick_rag_dir_rejects_non_source() {
+        let tmp = std::env::temp_dir().join(format!("ia-rag-bad-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        assert!(pick_rag_dir(vec![tmp.clone()]).is_none());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn venv_python_detects_layout() {
+        let tmp = std::env::temp_dir().join(format!("ia-rag-venv-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        touch_rag_tree(&tmp);
+        assert!(venv_python(&tmp).is_none());
+        touch_venv(&tmp);
+        assert!(venv_python(&tmp).is_some());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn resolve_python_errors_without_venv_or_env() {
+        let tmp = std::env::temp_dir().join(format!("ia-rag-novenv-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        touch_rag_tree(&tmp);
+        // Ensure RAG_PYTHON unset for this assertion
+        let prev = std::env::var_os("RAG_PYTHON");
+        std::env::remove_var("RAG_PYTHON");
+        let err = resolve_python(&tmp).unwrap_err();
+        assert!(err.contains("No usable Python"), "{err}");
+        assert!(err.contains("venv"), "{err}");
+        match prev {
+            Some(v) => std::env::set_var("RAG_PYTHON", v),
+            None => std::env::remove_var("RAG_PYTHON"),
+        }
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn missing_rag_python_env_is_explicit() {
+        let tmp = std::env::temp_dir().join(format!("ia-rag-misspy-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        touch_rag_tree(&tmp);
+        let prev = std::env::var_os("RAG_PYTHON");
+        let missing = tmp.join("no-such-python.exe");
+        std::env::set_var("RAG_PYTHON", &missing);
+        let err = resolve_python(&tmp).unwrap_err();
+        assert!(err.contains("missing file"), "{err}");
+        match prev {
+            Some(v) => std::env::set_var("RAG_PYTHON", v),
+            None => std::env::remove_var("RAG_PYTHON"),
+        }
+        let _ = fs::remove_dir_all(&tmp);
     }
 }

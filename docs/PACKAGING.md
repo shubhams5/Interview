@@ -10,18 +10,42 @@
 | KB seed | `resources/data/questions.v2.json` (or `records.jsonl`) |
 | Runtime data | `%APPDATA%/…/rag` (SQLite, auth token) — not in installer |
 
-**Not bundled:** `.venv`, model weights, HuggingFace caches. System Python 3.11+ (or `RAG_PYTHON`) required on target machine. Prefer creating `python-rag/.venv` after install.
+**Not bundled:** `.venv`, model weights, HuggingFace caches.
+
+**Interpreter policy:** supervisor uses only `RAG_PYTHON` or `{python-rag}/.venv` (verified `import fastapi`). No silent PATH / Installer-Python fallback.
+
+## Dev — create env + start desktop (Windows Git Bash)
+
+```bash
+cd /d/Projects/Interview/assistant/python-rag
+python -m venv .venv
+./.venv/Scripts/python.exe -m pip install -U pip
+./.venv/Scripts/python.exe -m pip install -r requirements.txt
+./.venv/Scripts/python.exe -m pip install faster-whisper
+./.venv/Scripts/python.exe -c "import fastapi; print(fastapi.__version__)"
+
+cd /d/Projects/Interview/assistant
+npm install
+npm run tauri:dev
+```
+
+Expect log: `[backend] interpreter (project .venv): ...` and `[backend] fastapi OK`.
+
+If `resources/python-rag` was prepared earlier without a venv, supervisor still prefers **source** `assistant/python-rag/.venv` in debug builds.
+
+## Packaged machine
+
+1. Install Python 3.11+.
+2. After app install (or from repo resources copy), create venv **inside** the bundled `python-rag` folder (see `PYTHON_RUNTIME.txt`), **or** set `RAG_PYTHON` to that interpreter.
+3. Launch app.
 
 ## Build (Windows)
 
 ```bash
-cd assistant
+cd /d/Projects/Interview/assistant
 npm install
-npm run package:prepare          # copy python-rag → src-tauri/resources
-# optional: create venv for local run
-cd python-rag && python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
-cd ..
-npm run tauri:build              # also runs package:prepare
+npm run package:prepare          # copy source only — never .venv
+npm run tauri:build
 ```
 
 Installer artifacts under `src-tauri/target/release/bundle/`.
@@ -31,8 +55,8 @@ Installer artifacts under `src-tauri/target/release/bundle/`.
 | Env | Meaning |
 |-----|---------|
 | `RAG_AUTO_START=0` | Skip supervisor auto-start |
-| `RAG_PYTHON` | Python executable |
-| `RAG_SIDECAR_DIR` | Override python-rag path |
+| `RAG_PYTHON` | **Required** absolute python if no `.venv` under rag dir |
+| `RAG_SIDECAR_DIR` | Override python-rag source tree |
 | `RAG_TOKEN` | Override per-install token (dev) |
 | `RAG_PORT` | Default `8787` |
 | `RAG_BUNDLED_KB` | Seed JSON/JSONL path |

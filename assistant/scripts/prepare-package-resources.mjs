@@ -4,7 +4,15 @@
  *
  * Run: node scripts/prepare-package-resources.mjs
  */
-import { cpSync, existsSync, mkdirSync, rmSync, statSync, readdirSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  rmSync,
+  statSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -75,5 +83,23 @@ if (!kbCopied) {
   console.warn("warn: no KB seed file found (questions.v2.json / records.jsonl)");
 }
 
+// Runtime hint (do not copy .venv — create on target machine)
+const hint = `Interview Assistant — Python runtime (not bundled)
+
+This folder is FastAPI *source* only. .venv is intentionally excluded.
+
+On the install / test machine (Git Bash):
+
+  cd "$(dirname "$0")"
+  python -m venv .venv
+  .venv/Scripts/python.exe -m pip install -r requirements.txt
+  .venv/Scripts/python.exe -m pip install faster-whisper
+
+Or set RAG_PYTHON to an absolute path of a Python that already has fastapi.
+
+Supervisor will refuse bare system Python without fastapi.
+`;
+writeFileSync(join(dest, "PYTHON_RUNTIME.txt"), hint, "utf8");
+
 console.log("prepared", relative(assistantRoot, dest));
-console.log("ok");
+console.log("ok (.venv not copied — see PYTHON_RUNTIME.txt)");
