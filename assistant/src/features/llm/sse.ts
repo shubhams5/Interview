@@ -14,7 +14,14 @@ export function* parseSseDataLine(line: string): Generator<string> {
     if (json.error?.message) {
       throw new LlmError(json.error.message, "server");
     }
-    const token = json.choices?.[0]?.delta?.content;
+    if (!Array.isArray(json.choices) && !json.error) {
+      // Malformed chunk without choices — skip (partial SSE)
+      return;
+    }
+    const choice = json.choices?.[0] as
+      | { delta?: { content?: string }; message?: { content?: string } }
+      | undefined;
+    const token = choice?.delta?.content ?? choice?.message?.content;
     if (token) yield token;
   } catch (err) {
     if (err instanceof LlmError) throw err;

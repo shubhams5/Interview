@@ -251,17 +251,22 @@ export function selectAnswerRecords(
   const concepts = analysis.concepts.length ? analysis.concepts : [];
   notes.push(analysis.reason);
 
-  const retrieved = hits.map((h) => ({
+  // Preserve ranked candidates — selection never drops top hits from retrieved list
+  const retrieved = hits.map((h, idx) => ({
     ...h,
     selectionRole: "retrieved" as const,
-    selectionReason: h.selectionReason || "Ranked candidate",
+    selectionReason: h.selectionReason || `Ranked candidate #${idx + 1}`,
   }));
 
   const selected: RetrievedHit[] = [];
   let uncovered = new Set(concepts);
 
-  // Pass 1: greedy cover
-  const pool = [...retrieved].filter((h) => relevanceOk(h, minHitScore));
+  // Pass 1: greedy cover — floor relaxed for already-ranked top hits
+  const pool = [...retrieved].filter((h, idx) => {
+    if (h.likelyUnrelated) return false;
+    if (idx < 2 && analysis.intent === "single") return true; // keep best + second
+    return relevanceOk(h, minHitScore);
+  });
   while (uncovered.size > 0 && selected.length < maxSelected) {
     let best: RetrievedHit | null = null;
     let bestGain: string[] = [];
@@ -290,18 +295,32 @@ export function selectAnswerRecords(
     });
   }
 
-  // Pass 2: single-concept — take top relevant only
-  if (concepts.length <= 1 && selected.length === 0 && pool[0]) {
-    const top = pool[0];
-    selected.push({
-      ...top,
-      selectionRole: "selected",
-      selectionReason: "Best single-concept match",
-      contributedToAnswer: false,
-    });
-    uncovered = new Set(
-      concepts.filter((c) => !hitCoversConcept(top, c))
-    );
+  // Pass 2: single-concept — keep best (+ second when available) even if low score
+  if (concepts.length <= 1 && selected.length === 0) {
+    const top =
+      pool[0] ||
+      retrieved.find((h) => !h.likelyUnrelated) ||
+      retrieved[0];
+    if (top) {
+      selected.push({
+        ...top,
+        selectionRole: "selected",
+        selectionReason: "Best single-concept match (score not used to discard)",
+        contributedToAnswer: false,
+      });
+      uncovered = new Set(concepts.filter((c) => !hitCoversConcept(top, c)));
+      const second = retrieved.find(
+        (h) => h.id !== top.id && !h.likelyUnrelated && relevanceOk(h, Math.min(minHitScore, 0.15))
+      );
+      if (second && selected.length < maxSelected) {
+        selected.push({
+          ...second,
+          selectionRole: "selected",
+          selectionReason: "Supplementary single-concept context",
+          contributedToAnswer: false,
+        });
+      }
+    }
   }
 
   // If comparison and top hit covers only a subset, keep multi-select even when first score is high
@@ -327,22 +346,29 @@ export function selectAnswerRecords(
     ? coveredConcepts.length / concepts.length
     : selected.length ? 1 : 0;
 
+  // Non-selected stay as retrieved (candidate preserved) unless genuinely unrelated
   const rejected = retrieved
     .filter((h) => !selected.some((s) => s.id === h.id))
     .map((h) => {
-      let reason = "Not selected — no new concept coverage";
-      if (h.likelyUnrelated) reason = "Rejected — likely unrelated";
-      else if (!relevanceOk(h, minHitScore)) reason = "Rejected — below relevance floor";
-      else if (selected.length >= maxSelected) reason = "Rejected — selection budget filled";
+      if (h.likelyUnrelated) {
+        return {
+          ...h,
+          selectionRole: "rejected" as const,
+          selectionReason: "Rejected — likely unrelated",
+          contributedToAnswer: false,
+        };
+      }
+      let reason = "Candidate retained — not used in answer composition";
+      if (selected.length >= maxSelected) reason = "Candidate retained — selection budget filled";
       else {
         const already = conceptsCoveredBy(h, coveredConcepts);
         if (already.length && conceptsCoveredBy(h, missingConcepts).length === 0) {
-          reason = `Rejected — concepts already covered (${already.join(", ") || "overlap"})`;
+          reason = `Candidate retained — concepts already covered (${already.join(", ") || "overlap"})`;
         }
       }
       return {
         ...h,
-        selectionRole: "rejected" as const,
+        selectionRole: "retrieved" as const,
         selectionReason: reason,
         contributedToAnswer: false,
       };
@@ -396,11 +422,16 @@ export function selectAnswerRecords(
   let confidenceBand: SelectionDecision["confidenceBand"] = "none";
   let confidence = top?.score ?? 0;
 
-  if (selected.length === 0 || coveredConcepts.length === 0) {
+  if (selected.length === 0) {
     answerRoute = "llm-fallback";
     confidenceBand = "low";
     confidence = Math.min(confidence, 0.34);
-    notes.push("Insufficient concept coverage — LLM fallback without weak KB citations");
+    notes.push("No selectable candidates — LLM without KB context");
+  } else if (coveredConcepts.length === 0 && selected.every((h) => h.likelyUnrelated)) {
+    answerRoute = "llm-fallback";
+    confidenceBand = "low";
+    confidence = Math.min(confidence, 0.34);
+    notes.push("All candidates flagged unrelated — LLM without KB context");
   } else if (singleCoversAll) {
     // Only when the stored QUESTION already enumerates every compared concept
     answerRoute = "direct-kb";
@@ -478,9 +509,17 @@ export function selectAnswerRecords(
         : "LLM + context: generate grounded answer from selected records"
     );
   } else {
-    answerRoute = "llm-fallback";
+    // Weak but relevant — still pass top selected to LLM (Route C)
+    answerRoute = "llm-context";
     confidenceBand = "low";
-    notes.push("Coverage too weak for grounded context");
+    confidence = Math.min(Math.max(confidence, 0.28), 0.55);
+    used = selected.slice(0, Math.min(3, maxSelected)).map((h) => ({
+      ...h,
+      selectionRole: "used" as const,
+      selectionReason: "Weak but relevant — LLM grounded context",
+      contributedToAnswer: true,
+    }));
+    notes.push("Weak coverage — keep highest-ranked candidates as LLM context");
   }
 
   // Annotate selected that aren't used

@@ -529,7 +529,7 @@ export default function App() {
       setSources([]);
 
       const timings: PipelineTimings = {};
-      if (speechFinalizeMs != null) timings.speechFinalizeMs = speechFinalizeMs;
+      if (speechFinalizeMs != null) timings.sttFinalizeMs = speechFinalizeMs;
 
       const tRetrieve = nowMs();
       const retrieved = retrievePipeline(getKbItems(), q, {
@@ -541,7 +541,6 @@ export default function App() {
       timings.retrievalMs = retrieved.retrievalMs || nowMs() - tRetrieve;
       const route = retrieved.answerRoute;
 
-      // Progressive: best valid KB first (never discard solely for low confidence)
       const bestKb =
         retrieved.usedHits.find((h) => h.answer?.trim() && !h.likelyUnrelated) ||
         retrieved.selectedHits.find((h) => h.answer?.trim() && !h.likelyUnrelated) ||
@@ -549,10 +548,7 @@ export default function App() {
           ? retrieved.cached || retrieved.usedHits[0] || retrieved.selectedHits[0]
           : null) ||
         retrieved.hits.find(
-          (h) =>
-            h.answer?.trim() &&
-            h.selectionRole !== "rejected" &&
-            !h.likelyUnrelated
+          (h) => h.answer?.trim() && h.selectionRole !== "rejected" && !h.likelyUnrelated
         ) ||
         null;
 
@@ -566,10 +562,9 @@ export default function App() {
           out.push(h);
         };
         push(bestKb || undefined);
-        for (const h of retrieved.selectedHits) push(h);
         for (const h of retrieved.usedHits) push(h);
+        for (const h of retrieved.selectedHits) push(h);
         for (const h of retrieved.hits) push(h);
-        // Keep best + at least second distinct when available
         return out.slice(0, 5);
       })();
 
@@ -583,13 +578,12 @@ export default function App() {
       setSources(contextPool.length ? contextPool : []);
 
       const toLlmContext = (hits: typeof contextPool) =>
-        hits.map((h, i) => ({
+        hits.map((h) => ({
           question: h.question,
           answer: h.answer,
           topic: h.topic,
           source: h.sourceTitle || h.sourceUrl,
           score: h.score,
-          ...(i === 0 ? {} : {}),
         }));
 
       const llmOpts = {
@@ -634,8 +628,39 @@ export default function App() {
         if (meta.usedFallback) timings.llmFallback = true;
       };
 
-      // --- Progressive path: show KB immediately, then enhance ---
-      if (bestKb && initialKbAnswer.trim()) {
+      const meaningfulMin = 16;
+
+      // --- Route A: strong exact / Direct KB — skip LLM ---
+      if (
+        route === "direct-kb" &&
+        initialKbAnswer.trim() &&
+        (retrieved.mode === "exact" ||
+          retrieved.mode === "alias" ||
+          retrieved.confidenceBand === "high")
+      ) {
+        timings.cachedAnswerMs = timings.retrievalMs;
+        setSession((prev) =>
+          applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+            answer: initialKbAnswer,
+            mode: "kb",
+            enhancing: false,
+            enhanceError: undefined,
+            timingsLabel: formatTimings({
+              ...timings,
+              llmProvider: "kb",
+              llmModel: `${retrieved.mode}/${retrieved.confidenceBand}`,
+            }),
+          })
+        );
+        submitLockRef.current = false;
+        return;
+      }
+
+      // --- Routes B/C: show KB (if any), stream LLM with contextPool ---
+      const hasKbContext = contextPool.length > 0 && Boolean(bestKb?.answer?.trim());
+      const promptMode = hasKbContext ? ("enhance" as const) : ("answer" as const);
+
+      if (hasKbContext && initialKbAnswer.trim()) {
         timings.cachedAnswerMs = timings.retrievalMs;
         setSession((prev) =>
           applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
@@ -650,153 +675,111 @@ export default function App() {
             }),
           })
         );
-
-        if (mode === "openrouter" && !keyOk) {
-          setSession((prev) =>
-            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-              answer: initialKbAnswer,
-              mode: "kb",
-              enhancing: false,
-              enhanceError: "Enhancement skipped — OpenRouter key missing",
-              timingsLabel: formatTimings(timings),
-            })
-          );
-          submitLockRef.current = false;
-          return;
-        }
-
-        try {
-          let assembled = "";
-          let replaced = false;
-          const meaningfulMin = 24;
-          for await (const token of streamAnswerProvider(
-            {
-              question: q,
-              context: toLlmContext(contextPool),
-              personalContext: personal,
-              includePersonalContext: includePersonal,
-              signal: controller.signal,
-              promptMode: "enhance",
-              ...llmOpts,
-            },
-            onLlmMeta
-          )) {
-            assembled += token;
-            if (!replaced && assembled.trim().length < meaningfulMin) {
-              setSession((prev) => {
-                if (
-                  prev.requestId !== submitMeta.requestId ||
-                  prev.clearEpoch !== submitMeta.clearEpoch
-                )
-                  return prev;
-                return {
-                  ...prev,
-                  enhancing: true,
-                  mode: "kb-enhancing",
-                  timingsLabel: formatTimings(timings),
-                };
-              });
-              continue;
-            }
-            replaced = true;
-            setSession((prev) =>
-              applyStreaming(prev, submitMeta.requestId, submitMeta.clearEpoch, assembled, {
-                mode: "ai-enhanced",
-                enhancing: false,
-                timingsLabel: formatTimings(timings),
-              })
-            );
-          }
-          if (!controller.signal.aborted) {
-            if (assembled.trim().length >= meaningfulMin) {
-              setSession((prev) =>
-                applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-                  answer: assembled,
-                  mode: "ai-enhanced",
-                  enhancing: false,
-                  enhanceError: undefined,
-                  timingsLabel: formatTimings(timings),
-                })
-              );
-            } else {
-              // Empty / tiny enhance — keep original KB
-              setSession((prev) =>
-                applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-                  answer: initialKbAnswer,
-                  mode: "kb",
-                  enhancing: false,
-                  enhanceError: assembled.trim()
-                    ? "Enhancement too short — kept KB answer"
-                    : undefined,
-                  timingsLabel: formatTimings(timings),
-                })
-              );
-            }
-          }
-        } catch (err) {
-          if (controller.signal.aborted) {
-            submitLockRef.current = false;
-            return;
-          }
-          const msg = err instanceof Error ? err.message : String(err);
-          setSession((prev) =>
-            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-              answer: initialKbAnswer,
-              mode: "kb",
-              enhancing: false,
-              enhanceError: `Enhancement failed: ${msg}`,
-              timingsLabel: formatTimings(timings),
-            })
-          );
-        } finally {
-          submitLockRef.current = false;
-        }
-        return;
       }
 
-      // --- No valid KB: normal LLM pipeline ---
-      const hits: typeof contextPool = [];
       if (mode === "openrouter" && !keyOk) {
-        setSession((prev) =>
-          applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-            status: "error",
-            answer: "No strong KB match and OpenRouter key missing.",
-            error: "Missing OpenRouter API key",
-            timingsLabel: formatTimings(timings),
-          })
-        );
+        if (initialKbAnswer.trim()) {
+          setSession((prev) =>
+            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+              answer: initialKbAnswer,
+              mode: "kb",
+              enhancing: false,
+              enhanceError: "LLM skipped — OpenRouter key missing",
+              timingsLabel: formatTimings(timings),
+            })
+          );
+        } else {
+          setSession((prev) =>
+            applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+              status: "error",
+              answer: "No KB match and OpenRouter key missing.",
+              error: "Missing OpenRouter API key",
+              timingsLabel: formatTimings(timings),
+            })
+          );
+        }
         submitLockRef.current = false;
         return;
       }
 
       try {
         let assembled = "";
+        let replaced = false;
         for await (const token of streamAnswerProvider(
           {
             question: q,
-            context: hits,
+            context: toLlmContext(contextPool),
             personalContext: personal,
             includePersonalContext: includePersonal,
             signal: controller.signal,
-            promptMode: "answer",
+            promptMode,
             ...llmOpts,
           },
           onLlmMeta
         )) {
           assembled += token;
+          if (hasKbContext && !replaced && assembled.trim().length < meaningfulMin) {
+            setSession((prev) => {
+              if (
+                prev.requestId !== submitMeta.requestId ||
+                prev.clearEpoch !== submitMeta.clearEpoch
+              )
+                return prev;
+              return {
+                ...prev,
+                enhancing: true,
+                mode: "kb-enhancing",
+                timingsLabel: formatTimings(timings),
+              };
+            });
+            continue;
+          }
+          replaced = true;
           setSession((prev) =>
             applyStreaming(prev, submitMeta.requestId, submitMeta.clearEpoch, assembled, {
+              mode: hasKbContext ? "ai-enhanced" : "llm",
+              enhancing: false,
               timingsLabel: formatTimings(timings),
             })
           );
         }
-        if (!controller.signal.aborted) {
+
+        if (controller.signal.aborted) {
+          submitLockRef.current = false;
+          return;
+        }
+
+        const text = assembled.trim();
+        if (text.length >= meaningfulMin) {
           setSession((prev) =>
             applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-              timingsLabel: formatTimings(timings),
-              answer: assembled || prev.answer || "(empty response)",
-              mode: "llm",
+              answer: assembled,
+              mode: hasKbContext ? "ai-enhanced" : "llm",
               enhancing: false,
+              enhanceError: undefined,
+              timingsLabel: formatTimings(timings),
+            })
+          );
+        } else if (initialKbAnswer.trim()) {
+          setSession((prev) =>
+            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+              answer: initialKbAnswer,
+              mode: "kb",
+              enhancing: false,
+              enhanceError: text
+                ? "Enhancement too short — kept KB answer"
+                : "LLM returned no content — kept KB answer",
+              timingsLabel: formatTimings(timings),
+            })
+          );
+        } else {
+          setSession((prev) =>
+            applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+              status: "error",
+              answer: "LLM returned no content. Try again or switch provider.",
+              error: "Empty LLM response",
+              enhancing: false,
+              timingsLabel: formatTimings(timings),
             })
           );
         }
@@ -806,14 +789,26 @@ export default function App() {
           return;
         }
         const msg = err instanceof Error ? err.message : String(err);
-        setSession((prev) =>
-          applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-            status: "error",
-            answer: `LLM failed: ${msg}`,
-            error: msg,
-            timingsLabel: formatTimings(timings),
-          })
-        );
+        if (initialKbAnswer.trim()) {
+          setSession((prev) =>
+            applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+              answer: initialKbAnswer,
+              mode: "kb",
+              enhancing: false,
+              enhanceError: `LLM failed: ${msg}`,
+              timingsLabel: formatTimings(timings),
+            })
+          );
+        } else {
+          setSession((prev) =>
+            applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+              status: "error",
+              answer: `LLM failed: ${msg}`,
+              error: msg,
+              timingsLabel: formatTimings(timings),
+            })
+          );
+        }
       } finally {
         submitLockRef.current = false;
       }
@@ -826,15 +821,17 @@ export default function App() {
       if (suppressAutoSubmitRef.current) return;
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
       const marked = speechMarkRef.current;
+      const pause = Math.max(0, settingsRef.current.pauseMs ?? 0);
       debounceRef.current = window.setTimeout(() => {
         if (suppressAutoSubmitRef.current) return;
         const cleaned = utterance.trim();
         const current = sessionRef.current;
         if (!shouldSubmitUtterance(cleaned, current.submittedQuestion)) return;
-        const speechFinalizeMs = marked != null ? nowMs() - marked : undefined;
+        const sinceMark = marked != null ? nowMs() - marked : undefined;
         speechMarkRef.current = null;
-        void runPipeline(cleaned, speechFinalizeMs);
-      }, settingsRef.current.pauseMs);
+        // Pass pause separately; runPipeline stores as speechFinalizeMs for label
+        void runPipeline(cleaned, sinceMark ?? pause);
+      }, pause);
     },
     [runPipeline]
   );
@@ -854,7 +851,9 @@ export default function App() {
       }
 
       try {
+        const tStt = nowMs();
         const fromProvider = provider ? await provider.finalizeStop() : "";
+        const sttFinalizeMs = nowMs() - tStt;
         speechRef.current = null;
         const live = sessionRef.current.livePartial;
         const combined = combineUtteranceParts([
@@ -884,15 +883,12 @@ export default function App() {
           return;
         }
 
-        speechMarkRef.current = nowMs();
         setSession((s) => applyFinalUtterance(s, combined));
         setDraft(combined);
         const current = sessionRef.current;
+        // Mic stop: submit immediately — no pauseMs debounce
         if (shouldSubmitUtterance(combined, current.submittedQuestion)) {
-          const speechFinalizeMs =
-            speechMarkRef.current != null ? nowMs() - speechMarkRef.current : undefined;
-          speechMarkRef.current = null;
-          void runPipeline(combined, speechFinalizeMs);
+          void runPipeline(combined, sttFinalizeMs);
         } else {
           setSession((s) => ({
             ...s,

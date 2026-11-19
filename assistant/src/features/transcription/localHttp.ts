@@ -184,22 +184,26 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
       window.clearInterval(this.flushTimer);
       this.flushTimer = null;
     }
-    await this.waitIdle(20_000);
-    if (this.pcmChunks.length || this.pendingPartial || this.speechStartedAt != null) {
+    await this.waitIdle(12_000);
+    const hasFinal = this.finals.length > 0 || Boolean(this.pendingPartial?.trim());
+    const needsFlush =
+      this.pcmChunks.length > 0 ||
+      Boolean(this.pendingPartial?.trim()) ||
+      (this.speechStartedAt != null && !hasFinal);
+    if (needsFlush) {
       await this.flushChunk(true);
-      await this.waitIdle(20_000);
+      await this.waitIdle(12_000);
     }
     this.teardownAudio();
-    try {
-      if (this.sessionId) {
-        await fetch(`${this.baseUrl}/session/${this.sessionId}/end`, { method: "POST" });
-      }
-    } catch {
-      /* optional */
-    }
+    const text = this.finals.length
+      ? this.finals.join(" ").trim()
+      : this.pendingPartial.trim();
+    const sid = this.sessionId;
     this.sessionId = "";
-    if (this.finals.length) return this.finals.join(" ").trim();
-    return this.pendingPartial.trim();
+    if (sid) {
+      void fetch(`${this.baseUrl}/session/${sid}/end`, { method: "POST" }).catch(() => undefined);
+    }
+    return text;
   }
 
   async dispose(): Promise<void> {
@@ -210,6 +214,7 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
   }
 
   private async waitIdle(timeoutMs: number): Promise<void> {
+    if (!this.sending && this.outstanding <= 0) return;
     const t0 = performance.now();
     while (this.sending || this.outstanding > 0) {
       if (performance.now() - t0 > timeoutMs) {

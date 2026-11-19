@@ -9,10 +9,8 @@ import {
   cleanupTopicsAndExactDuplicates,
   deleteRecord,
   exportJsonl,
-  flushKbPersist,
   getImportHistory,
   getKbItems,
-  getKbRecords,
   getPersistMeta,
   importJsonlBackup,
   kbStats,
@@ -20,7 +18,8 @@ import {
   listTopics,
   loadKbStore,
   markIndexUpdated,
-  mergeImported,
+  mergeImportedAndPersist,
+  previewCleanupTopicsAndExactDuplicates,
   previewImportDuplicates,
   resetKbFromV2,
   setRecordStatus,
@@ -41,7 +40,6 @@ import {
   type RetrievalResult,
 } from "../rag/pipeline";
 import { fingerprintQuestion } from "./normalize";
-import { groupExactDuplicates } from "./duplicates";
 
 export type KbSection = "overview" | "browse" | "import" | "rag" | "personal";
 
@@ -182,17 +180,13 @@ function OverviewSection({
   };
 
   const onCleanup = () => {
-    const groups = groupExactDuplicates(getKbRecords());
-    const preview = groups
-      .slice(0, 8)
-      .map(
-        (g) =>
-          `${g.records.length}× “${g.records[0]!.question.slice(0, 60)}”`
-      )
+    const dry = previewCleanupTopicsAndExactDuplicates();
+    const preview = dry.sample
+      .map((g) => `keep ${g.keptId} · drop ${g.removedIds.length} · ${g.question.slice(0, 50)}`)
       .join("\n");
     if (
       !window.confirm(
-        `Normalize topics + merge ${groups.length} exact-duplicate group(s)?\n\n${preview || "(none)"}\n\nNear-duplicates stay; review manually.`
+        `DRY-RUN\nTopics to rename: ${dry.topicNormalized}\nExact groups: ${dry.exactGroups}\nRecords removed on merge: ${dry.recordsToRemove}\n\n${preview || "(nothing to merge)"}\n\nApply cleanup? Near-duplicates stay.`
       )
     )
       return;
@@ -834,10 +828,18 @@ function ImportSection({ onImported }: { onImported: () => void }) {
     setErr("");
     void (async () => {
       try {
-        const rep = mergeImported(preview, false);
-        const saved = await flushKbPersist();
-        if (!saved) {
-          setErr("Persistence failed — import kept in memory only. Retry save from Overview.");
+        const headings = extractReport?.questionsDiscovered ?? preview.length;
+        const parsed = preview.length;
+        if (headings >= 50 && parsed <= 5) {
+          setErr(
+            `Parser found ~${headings} headings but only ${parsed} records — import blocked as incomplete. Fix file or extraction first.`
+          );
+          setBusy(false);
+          return;
+        }
+        const rep = await mergeImportedAndPersist(preview, false);
+        if (!rep.persisted && typeof indexedDB !== "undefined") {
+          setErr("Persistence failed — records not committed. Existing KB unchanged on disk.");
         }
         setPreview(null);
         setExtractReport(null);
@@ -850,7 +852,7 @@ function ImportSection({ onImported }: { onImported: () => void }) {
             (rep.needsLicenceReview
               ? ` · licence review ${rep.needsLicenceReview}`
               : "") +
-            ` · persisted=${Boolean(saved)}`
+            ` · persisted=${Boolean(rep.persisted)}`
         );
         setMsg("");
         setStep(9);
@@ -1240,52 +1242,61 @@ function RagSection({
         {result && (
           <>
             <p className="hint">
-              Original: {result.normalizedQuery?.original || query}
+              Query: {result.normalizedQuery?.original || query}
             </p>
             <p className="hint">
-              Normalized: {result.normalizedQuery?.canonical || "—"}
+              Normalized: {result.normalizedQuery?.canonical || "—"} · mode{" "}
+              {result.mode} · {Math.round(result.retrievalMs)}ms · candidates{" "}
+              {result.hits.length}
             </p>
             <p className="hint">
               Concepts: {(result.queryAnalysis?.concepts || []).join(", ") || "—"} ·
-              intent {result.queryAnalysis?.intent || "—"}
+              intent {result.queryAnalysis?.intent || "—"} · coverage{" "}
+              {(((result.conceptCoverage ?? 0) * 100) | 0)}%
             </p>
+            {(() => {
+              const primary =
+                result.usedHits[0] || result.selectedHits[0] || result.hits[0];
+              const supp = (
+                result.selectedHits.length
+                  ? result.selectedHits
+                  : result.hits
+              ).filter((h) => h.id !== primary?.id);
+              return (
+                <>
+                  <p className="label">Primary</p>
+                  <p className="hint">
+                    {primary
+                      ? `1. ${primary.question} — ${primary.score.toFixed(2)} (${primary.selectionRole || "retrieved"}; ${primary.selectionReason || "—"})`
+                      : "—"}
+                  </p>
+                  <p className="label">Supplementary</p>
+                  {supp.length === 0 ? (
+                    <p className="hint">None</p>
+                  ) : (
+                    <ul className="setup-list">
+                      {supp.slice(0, 4).map((h, i) => (
+                        <li key={h.id}>
+                          {i + 2}. {h.question} — {h.score.toFixed(2)} (
+                          {h.selectionRole || "retrieved"}; {h.selectionReason || "—"})
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              );
+            })()}
             <p className="hint">
-              Coverage{" "}
-              {(((result.conceptCoverage ?? 0) * 100) | 0)}% · covered{" "}
-              {(result.coveredConcepts || []).join(", ") || "—"}
-              {(result.missingConcepts || []).length
-                ? ` · missing ${result.missingConcepts!.join(", ")}`
-                : ""}
-            </p>
-            <p className="hint">
-              Mode {result.mode} · confidence {result.confidence.toFixed(3)} (
-              {result.confidenceBand}) · {Math.round(result.retrievalMs)}ms
-            </p>
-            <p className="hint">
-              Final answer route: {routeLabel(result)} · selected{" "}
-              {result.selectedHits.length} · used {result.usedHits.length} ·
-              retrieval {Math.round(result.retrievalMs)}ms
-            </p>
-            <p className="hint">
-              Best match:{" "}
-              {result.usedHits[0]?.question.slice(0, 80) ||
-                result.selectedHits[0]?.question.slice(0, 80) ||
-                result.hits[0]?.question.slice(0, 80) ||
-                "—"}
-            </p>
-            <p className="hint">
-              Sent to LLM (progressive):{" "}
-              {(result.selectedHits.length
-                ? result.selectedHits
-                : result.usedHits
-              )
-                .slice(0, 5)
-                .map((h) => h.question.slice(0, 40))
-                .join(" | ") || "(none — LLM-only fallback)"}
+              Route: {routeLabel(result)}
+              {result.answerRoute === "direct-kb"
+                ? " · LLM not used"
+                : " · LLM generation used"}
+              {" · "}
+              confidence {result.confidence.toFixed(3)} ({result.confidenceBand})
             </p>
             {result.likelyUnrelated && result.answerRoute === "llm-fallback" && (
               <p className="error">
-                Warning: coverage insufficient — LLM fallback, no weak KB citations.
+                Warning: coverage insufficient — LLM without weak KB citations.
               </p>
             )}
             {result.log?.selectionNotes?.map((w) => (
@@ -1299,8 +1310,8 @@ function RagSection({
               <table className="kb-table">
                 <thead>
                   <tr>
-                    <th>Final</th>
-                    <th>Role</th>
+                    <th>Score</th>
+                    <th>Status</th>
                     <th>Match</th>
                     <th>Topic</th>
                     <th>Question</th>

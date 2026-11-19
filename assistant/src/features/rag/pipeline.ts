@@ -163,26 +163,32 @@ export function exactMatch(kb: KbItem[], query: string): RetrievedHit | null {
   if (!nq.canonical && !nq.normalized) return null;
   const records = getKbRecords();
   const byId = new Map(records.map((r) => [r.id, r]));
+  const qFp = fingerprintQuestion(query);
+  type Cand = { item: KbItem; rank: number };
+  const cands: Cand[] = [];
   for (const item of kb) {
     const iq = normalizeQuery(item.question);
-    if (
-      (nq.canonical && iq.canonical === nq.canonical) ||
-      iq.normalized === nq.normalized ||
-      fingerprintQuestion(item.question) === fingerprintQuestion(query)
-    ) {
-      return toHit(
-        item,
-        1,
-        {
-          matchTypes: ["exact"],
-          scores: { exact: 1 },
-          contributedToAnswer: true,
-        },
-        byId.get(item.id)
-      );
-    }
+    const iFp = fingerprintQuestion(item.question);
+    let rank = 0;
+    if (iq.normalized === nq.normalized) rank = 3;
+    else if (qFp && iFp === qFp) rank = 2;
+    else if (nq.canonical && iq.canonical === nq.canonical && nq.tokens.length >= 2) rank = 1;
+    else continue;
+    cands.push({ item, rank });
   }
-  return null;
+  if (!cands.length) return null;
+  cands.sort((a, b) => b.rank - a.rank || a.item.question.length - b.item.question.length);
+  const best = cands[0]!;
+  return toHit(
+    best.item,
+    1,
+    {
+      matchTypes: ["exact"],
+      scores: { exact: 1 },
+      contributedToAnswer: true,
+    },
+    byId.get(best.item.id)
+  );
 }
 
 export function aliasMatch(query: string): RetrievedHit | null {
@@ -525,8 +531,7 @@ export function retrievePipeline(
 
   const likelyUnrelated =
     Boolean(top?.likelyUnrelated) ||
-    answerRoute === "llm-fallback" ||
-    decision.conceptCoverage < 0.34;
+    (answerRoute === "llm-fallback" && decision.used.length === 0);
 
   return {
     hits,

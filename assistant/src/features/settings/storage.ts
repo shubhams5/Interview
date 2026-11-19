@@ -16,7 +16,7 @@ export const defaults: OverlaySettings = {
   lineHeight: 1.45,
   answerMaxHeightPx: 160,
   displayMode: "compact",
-  pauseMs: 900,
+  pauseMs: 450,
   autoSubmitOnSilence: true,
   fastPathThreshold: 12,
   hybridCacheThreshold: 0.72,

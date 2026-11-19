@@ -4,7 +4,11 @@
  */
 
 import { fingerprintQuestion, normalizeQuestion } from "./normalize";
-import { morphVariants, stripQuestionPrefixes, tokenize } from "../rag/queryNormalize";
+import {
+  questionIntent,
+  stripQuestionPrefixes,
+  tokenize,
+} from "../rag/queryNormalize";
 import { canonicalizeTopic } from "./topicNormalize";
 import type { KbRecord, KbSource } from "./types";
 
@@ -28,11 +32,7 @@ function tokenSet(q: string): Set<string> {
     .replace(/[^a-z0-9+#.\s-]/g, " ")
     .split(/\s+/)
     .filter((t) => t.length > 2);
-  const out = new Set<string>();
-  for (const t of raw) {
-    for (const v of morphVariants(t)) out.add(v);
-  }
-  // Also fold fingerprint stems so "closure" ≈ "closures"
+  const out = new Set<string>(raw);
   const fp = fingerprintQuestion(q);
   if (fp) for (const t of fp.split(/\s+/)) if (t.length > 2) out.add(t);
   return out;
@@ -48,10 +48,22 @@ function canonicalToken(t: string): string {
   return s;
 }
 
-/** Compact morph-aware content key after prefix strip. */
-function contentStemKey(q: string): string {
+/** Topic words only (no interrogative) — for near-dup of Explain vs What. */
+function contentStemCore(q: string): string {
   const tokens = tokenize(stripQuestionPrefixes(q) || q);
   return tokens.map(canonicalToken).filter(Boolean).sort().join(" ");
+}
+
+/** Compact morph-aware content key after prefix strip. */
+function contentStemKey(q: string): string {
+  const core = contentStemCore(q);
+  const tokens = tokenize(stripQuestionPrefixes(q) || q);
+  // Preserve intent for short keys so What≠Why on same topic word
+  if (tokens.length <= 2) {
+    const intent = questionIntent(q);
+    if (intent) return `${intent} ${core}`.trim();
+  }
+  return core;
 }
 
 /** Content fingerprint overlap (ignores lead-in phrasing). */
@@ -129,12 +141,38 @@ export function classifyDuplicate(existing: KbRecord, incoming: KbRecord): Dupli
     };
   }
 
-  const sim = jaccard(tokenSet(existing.question), tokenSet(incoming.question));
-  const fpSim = fingerprintOverlap(existing.question, incoming.question);
   const sameTopic =
     canonicalizeTopic(existing.topic).key === canonicalizeTopic(incoming.topic).key;
+  const coreA = contentStemCore(existing.question);
+  const coreB = contentStemCore(incoming.question);
+  // Same stem + synonymous intents (what/explain/define) → near
+  // Different intents (what vs why) → related, keep both active
+  const SYNONYM_INTENT = new Set(["what", "explain", "describe", "define", "tell"]);
+  if (sameTopic && coreA && coreA === coreB && stemA !== stemB) {
+    const ia = questionIntent(existing.question);
+    const ib = questionIntent(incoming.question);
+    if (ia && ib && ia !== ib && SYNONYM_INTENT.has(ia) && SYNONYM_INTENT.has(ib)) {
+      return {
+        kind: "near",
+        existing,
+        incoming,
+        reason: "Same topic stem, synonymous intent wording — review",
+      };
+    }
+    if (ia && ib && ia !== ib) {
+      return {
+        kind: "related",
+        existing,
+        incoming,
+        reason: `Distinct intent (${ia} vs ${ib}) — keep separate`,
+      };
+    }
+  }
 
-  // Fingerprint-equal after morph → treat as exact (closure ≈ closures)
+  const sim = jaccard(tokenSet(existing.question), tokenSet(incoming.question));
+  const fpSim = fingerprintOverlap(existing.question, incoming.question);
+
+  // Fingerprint-equal after morph → treat as exact (closure ≈ closures, same intent)
   if (fpSim >= 0.99 && sameTopic) {
     return {
       kind: "exact",

@@ -135,20 +135,24 @@ export class PcmHttpSession {
       window.clearInterval(this.flushTimer);
       this.flushTimer = null;
     }
-    await this.waitIdle(20_000);
-    if (this.pcmChunks.length || this.pendingPartial || this.speechStartedAt != null) {
+    // Skip redundant wait when nothing in flight
+    await this.waitIdle(12_000);
+    const needsFlush =
+      this.pcmChunks.length > 0 ||
+      Boolean(this.pendingPartial?.trim()) ||
+      (this.speechStartedAt != null && !this.combinedFinals().trim());
+    if (needsFlush) {
       await this.flush(true);
-      await this.waitIdle(20_000);
+      await this.waitIdle(12_000);
     }
-    try {
-      if (this.sessionId) {
-        await fetch(`${this.baseUrl}/session/${this.sessionId}/end`, { method: "POST" });
-      }
-    } catch {
-      /* ignore */
-    }
+    const text = this.combinedFinals();
+    // End session without blocking return when we already have transcript
+    const sid = this.sessionId;
     this.sessionId = "";
-    return this.combinedFinals();
+    if (sid) {
+      void fetch(`${this.baseUrl}/session/${sid}/end`, { method: "POST" }).catch(() => undefined);
+    }
+    return text;
   }
 
   /** Push mono f32 @ 16k PCM from mic or system capture. Never silently dropped when listening. */
@@ -184,6 +188,7 @@ export class PcmHttpSession {
   }
 
   private async waitIdle(timeoutMs: number): Promise<void> {
+    if (!this.sending && this.outstanding <= 0) return;
     const t0 = performance.now();
     while (this.sending || this.outstanding > 0) {
       if (performance.now() - t0 > timeoutMs) {

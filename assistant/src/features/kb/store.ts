@@ -28,9 +28,14 @@ export type { ImportActivity };
 
 let records: KbRecord[] = [];
 let itemsCache: KbItem[] | null = null;
-let loaded = false;
+/** True only after loadKbStore finishes (IDB or first seed). */
+let isInitialized = false;
+/** Sync bundled preview only — never proof that IDB was read. */
+let hasSyncFallback = false;
+let loadPromise: Promise<KbRecord[]> | null = null;
 let persistMeta: KbPersistMeta | null = null;
 let saveChain: Promise<void> = Promise.resolve();
+let importChain: Promise<void> = Promise.resolve();
 
 let lastIndexUpdate: string | null = null;
 let importHistory: ImportActivity[] = [];
@@ -137,44 +142,66 @@ async function migrateLegacyLocalStorage(): Promise<number> {
 }
 
 /**
- * Startup: load IDB if present; else seed from bundled once and persist.
- * Never overwrite IDB with bundled on subsequent launches.
+ * Startup: always attempt IDB first. Shared promise prevents concurrent init races.
+ * Sync bundled via getKbRecords is NOT treated as initialized.
  */
 export async function loadKbStore(): Promise<KbRecord[]> {
-  if (loaded && records.length) return records;
+  if (isInitialized && records.length) return records;
+  if (loadPromise) return loadPromise;
+
+  loadPromise = (async () => {
+    try {
+      const has = await idbHasPersistedKb();
+      if (has) {
+        const [persisted, meta] = await Promise.all([idbLoadAllRecords(), idbLoadMeta()]);
+        if (persisted.length) {
+          records = normalizeAll(persisted);
+          persistMeta = meta;
+          importHistory = meta.importHistory || [];
+          itemsCache = null;
+          hasSyncFallback = false;
+          isInitialized = true;
+          await migrateLegacyLocalStorage();
+          invalidateRetrievalIndexes();
+          return records;
+        }
+      }
+    } catch (err) {
+      console.warn("KB IDB load failed, seeding bundled", err);
+    }
+
+    // Only seed when persistent store empty / missing
+    records = await loadBundled();
+    itemsCache = null;
+    hasSyncFallback = false;
+    isInitialized = true;
+    const meta = await enqueuePersist({ bundledSeeded: true });
+    persistMeta = meta;
+    await migrateLegacyLocalStorage();
+    invalidateRetrievalIndexes();
+    return records;
+  })();
 
   try {
-    const has = await idbHasPersistedKb();
-    if (has) {
-      const [persisted, meta] = await Promise.all([idbLoadAllRecords(), idbLoadMeta()]);
-      if (persisted.length) {
-        records = normalizeAll(persisted);
-        persistMeta = meta;
-        importHistory = meta.importHistory || [];
-        itemsCache = null;
-        loaded = true;
-        await migrateLegacyLocalStorage();
-        return records;
-      }
-    }
-  } catch {
-    /* fall through to bundled */
+    return await loadPromise;
+  } finally {
+    /* keep loadPromise resolved for awaiters; reset only on hard reset */
   }
-
-  records = await loadBundled();
-  itemsCache = null;
-  loaded = true;
-  const meta = await enqueuePersist({ bundledSeeded: true });
-  persistMeta = meta;
-  await migrateLegacyLocalStorage();
-  return records;
 }
 
+export function isKbInitialized(): boolean {
+  return isInitialized;
+}
+
+/**
+ * Sync read for retrieval/UI. If async load not done, use ephemeral bundled
+ * without flipping isInitialized (so loadKbStore still restores IDB).
+ */
 export function getKbRecords(): KbRecord[] {
-  if (!loaded) {
-    records = normalizeAll(migrateLegacyArray(kbV2 as LegacyKbRow[]), "bundled");
-    loaded = true;
-  }
+  if (isInitialized || hasSyncFallback) return records;
+  records = normalizeAll(migrateLegacyArray(kbV2 as LegacyKbRow[]), "bundled");
+  itemsCache = null;
+  hasSyncFallback = true;
   return records;
 }
 
@@ -298,6 +325,19 @@ export function browseKb(filter: KbBrowseFilter = {}): {
         (r.tags || []).some((t) => t.toLowerCase().includes(q)) ||
         (r.aliases || []).some((a) => a.toLowerCase().includes(q))
     );
+    // Prefer exact / prefix question matches over substring-only (React vs React.memo)
+    list = [...list].sort((a, b) => {
+      const aq = a.question.toLowerCase();
+      const bq = b.question.toLowerCase();
+      const score = (qq: string) => {
+        if (qq === q || qq === `${q}?`) return 0;
+        if (qq.startsWith(q)) return 1;
+        if (new RegExp(`\\b${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(qq))
+          return 2;
+        return 3;
+      };
+      return score(aq) - score(bq) || aq.length - bq.length;
+    });
   }
   const total = list.length;
   const offset = filter.offset ?? 0;
@@ -369,11 +409,10 @@ export function deleteRecord(id: string): boolean {
   return true;
 }
 
-export function mergeImported(
+function mergeImportedSync(
   incoming: KbRecord[],
   replaceDuplicates = false
 ): ImportReport {
-  // Duplicate of async path without await — persist kicked off
   const byFp = new Map<string, KbRecord>();
   for (const r of records) byFp.set(fingerprintQuestion(r.question), r);
   const duplicates: ImportDuplicateInfo[] = [];
@@ -402,13 +441,27 @@ export function mergeImported(
     const dup = findDuplicateInStore(rec, records);
     if (dup?.kind === "exact") {
       if (replaceDuplicates) {
-        Object.assign(dup.existing, mergeProvenance(dup.existing, rec), {
+        const merged = mergeProvenance(dup.existing, rec);
+        // Never silently overwrite a different user/edited answer
+        const keepAnswer =
+          dup.existing.origin === "user" ||
+          (dup.existing.updatedAt &&
+            dup.existing.answer.trim() !== rec.answer.trim() &&
+            dup.existing.answer.length >= rec.answer.length * 0.5)
+            ? dup.existing.answer
+            : merged.answer;
+        Object.assign(dup.existing, merged, {
           id: dup.existing.id,
+          answer: keepAnswer,
         });
         report.updated += 1;
       } else {
         const merged = mergeProvenance(dup.existing, rec);
-        Object.assign(dup.existing, { sources: merged.sources, aliases: merged.aliases });
+        Object.assign(dup.existing, {
+          sources: merged.sources,
+          aliases: merged.aliases,
+          codeExamples: merged.codeExamples,
+        });
         report.skippedDuplicate += 1;
       }
       duplicates.push({
@@ -465,15 +518,44 @@ export function mergeImported(
       skippedMalformed: report.skippedMalformed,
     });
     if (importHistory.length > 20) importHistory.length = 20;
-    void enqueuePersist().then((saved) => {
-      if (saved) {
-        report.persisted = true;
-        report.lastSaveAt = saved.lastSaveAt;
-      }
-    });
-    report.persisted = true; // mutation applied; disk write async
   }
   return report;
+}
+
+/** Sync merge for tests / preview callers. Prefer mergeImportedAndPersist. */
+export function mergeImported(
+  incoming: KbRecord[],
+  replaceDuplicates = false
+): ImportReport {
+  return mergeImportedSync(incoming, replaceDuplicates);
+}
+
+/** Serialize imports + await durable persist. */
+export async function mergeImportedAndPersist(
+  incoming: KbRecord[],
+  replaceDuplicates = false
+): Promise<ImportReport> {
+  const run = importChain.then(async () => {
+    if (!isInitialized) await loadKbStore();
+    const report = mergeImportedSync(incoming, replaceDuplicates);
+    if (report.added + report.updated > 0 || (report.duplicates?.length || 0) > 0) {
+      const saved = await enqueuePersist();
+      report.persisted = Boolean(saved);
+      report.lastSaveAt = saved?.lastSaveAt || null;
+      if (!saved && typeof indexedDB !== "undefined") {
+        report.ok = false;
+        report.errors.push("Persistence failed");
+      }
+    } else {
+      report.persisted = true;
+    }
+    return report;
+  });
+  importChain = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
 }
 
 /** Await durable flush after import/edit. */
@@ -524,12 +606,41 @@ export function previewImportDuplicates(incoming: KbRecord[]): ImportDuplicateIn
   return out;
 }
 
-/** Normalize topics + merge exact duplicates; persists. */
+export interface CleanupPreview {
+  topicNormalized: number;
+  exactGroups: number;
+  recordsToRemove: number;
+  sample: Array<{ keptId: string; removedIds: string[]; question: string; topic: string }>;
+}
+
+/** Dry-run: no mutation. */
+export function previewCleanupTopicsAndExactDuplicates(): CleanupPreview {
+  let topicNormalized = 0;
+  const normalized = records.map((r) => {
+    const n = normalizeRecordFields(r, r.origin);
+    if (n.topic !== r.topic) topicNormalized += 1;
+    return n;
+  });
+  const groups = groupExactDuplicates(normalized);
+  const { merged, report } = mergeExactDuplicateGroups(normalized);
+  return {
+    topicNormalized,
+    exactGroups: groups.length,
+    recordsToRemove: merged,
+    sample: report.slice(0, 12).map((r) => {
+      const kept = normalized.find((x) => x.id === r.keptId);
+      return { ...r, topic: kept?.topic || "" };
+    }),
+  };
+}
+
+/** Normalize topics + merge exact duplicates; persists. Idempotent. */
 export async function cleanupTopicsAndExactDuplicates(): Promise<{
   topicNormalized: number;
   merged: number;
   report: Array<{ keptId: string; removedIds: string[]; question: string }>;
 }> {
+  if (!isInitialized) await loadKbStore();
   let topicNormalized = 0;
   records = records.map((r) => {
     const before = r.topic;
@@ -549,7 +660,9 @@ export async function cleanupTopicsAndExactDuplicates(): Promise<{
 export function resetKbFromV2(): void {
   records = normalizeAll(migrateLegacyArray(kbV2 as LegacyKbRow[]), "bundled");
   itemsCache = null;
-  loaded = true;
+  isInitialized = true;
+  hasSyncFallback = false;
+  loadPromise = Promise.resolve(records);
   importHistory = [];
   void enqueuePersist({ bundledSeeded: true, importHistory: [] });
 }

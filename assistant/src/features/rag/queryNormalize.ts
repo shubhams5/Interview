@@ -225,6 +225,15 @@ export function canonicalQuery(q: string): string {
   return tokens.join(" ");
 }
 
+const INTENT_WORD =
+  /^(what|why|how|when|where|which|who|whom|whose|explain|describe|define|compare|list|tell|discuss)\b/i;
+
+/** Leading interrogative — keeps "What is React?" ≠ "Why React?" for short topics. */
+export function questionIntent(q: string): string {
+  const m = normalizeQuestion(q).match(INTENT_WORD);
+  return m?.[1]?.toLowerCase() || "";
+}
+
 export function fingerprintQuestion(q: string): string {
   // Include conservative stems so "closure" ≈ "closures" for dedupe / alias
   const tokens = tokenize(stripQuestionPrefixes(q) || q);
@@ -232,7 +241,13 @@ export function fingerprintQuestion(q: string): string {
   for (const t of tokens) {
     for (const v of morphVariants(t)) expanded.add(v);
   }
-  return [...expanded].sort().join(" ").replace(/[^a-z0-9+#.\s-]/g, "");
+  let core = [...expanded].sort().join(" ").replace(/[^a-z0-9+#.\s-]/g, "");
+  // Short content keys collide across intents without this (react/what vs react/why)
+  if (tokens.length <= 2) {
+    const intent = questionIntent(q);
+    if (intent) core = `${intent} ${core}`.trim();
+  }
+  return core;
 }
 
 export interface NormalizedQuery {
