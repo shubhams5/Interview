@@ -561,6 +561,17 @@ button:disabled {
   resize: vertical;
 }
 
+/* Compact manual Ask field in footer — same pipeline as mic */
+.overlay-footer .ask-draft {
+  flex: 1 1 160px;
+  min-width: 120px;
+  max-width: 360px;
+  width: auto;
+  resize: none;
+  font-size: 0.8rem;
+  padding: 5px 8px;
+}
+
 .level-block {
   display: flex;
   flex-direction: column;

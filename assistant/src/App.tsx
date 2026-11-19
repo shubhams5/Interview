@@ -2020,7 +2020,24 @@ export default function App() {
           Clear
         </button>
         {!compact && (
-          <button type="button" onClick={onManualSubmit}>
+          <input
+            type="text"
+            className="draft-input ask-draft"
+            value={draft}
+            placeholder="Type question…"
+            aria-label="Manual question"
+            title="Enter submits via same Ask pipeline as mic"
+            disabled={finalizing || starting}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              onManualSubmit();
+            }}
+          />
+        )}
+        {!compact && (
+          <button type="button" onClick={onManualSubmit} disabled={finalizing || starting}>
             Ask
           </button>
         )}
@@ -2029,6 +2046,7 @@ export default function App() {
             type="button"
             title="Re-ask with Detailed length (~180–250 tokens)"
             onClick={onAskDetailed}
+            disabled={finalizing || starting}
           >
             More detail
           </button>
