@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import sqlite3
 from datetime import datetime, timezone
@@ -9,6 +10,8 @@ from typing import Any, Optional
 from uuid import uuid4
 
 from app.schemas.knowledge import ImportReport, KnowledgeRecordIn, KnowledgeStats
+
+log = logging.getLogger("rag.repo")
 
 
 def _now() -> str:
@@ -99,7 +102,9 @@ class KnowledgeRepository:
     def __init__(self, conn: sqlite3.Connection):
         self.conn = conn
 
-    def stats(self, db_path: str, embed_model: str | None, embed_ready: bool, rerank_ready: bool) -> KnowledgeStats:
+    def stats(
+        self, db_path: str, embed_model: str | None, embed_ready: bool, rerank_ready: bool
+    ) -> KnowledgeStats:
         total = self.conn.execute("SELECT COUNT(*) AS c FROM knowledge_records").fetchone()["c"]
         active = self.conn.execute(
             "SELECT COUNT(*) AS c FROM knowledge_records WHERE status = 'active'"
@@ -117,7 +122,12 @@ class KnowledgeRepository:
             "SELECT COUNT(DISTINCT topic_key) AS c FROM knowledge_records WHERE status = 'active'"
         ).fetchone()["c"]
         fts = self.conn.execute("SELECT COUNT(*) AS c FROM knowledge_fts").fetchone()["c"]
-        emb = self.conn.execute("SELECT COUNT(*) AS c FROM embeddings").fetchone()["c"]
+        if embed_model:
+            emb = self.conn.execute(
+                "SELECT COUNT(*) AS c FROM embeddings WHERE model = ?", (embed_model,)
+            ).fetchone()["c"]
+        else:
+            emb = self.conn.execute("SELECT COUNT(*) AS c FROM embeddings").fetchone()["c"]
         ver = self.conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
         return KnowledgeStats(
             total=total,
@@ -142,6 +152,9 @@ class KnowledgeRepository:
         ).fetchall()
         return [_row_to_dict(r) for r in rows]
 
+    def iter_active_for_embedding(self, limit: int = 5000) -> list[dict[str, Any]]:
+        return self.list_active(limit=limit)
+
     def get(self, record_id: str) -> Optional[dict[str, Any]]:
         row = self.conn.execute(
             "SELECT * FROM knowledge_records WHERE id = ?", (record_id,)
@@ -152,7 +165,6 @@ class KnowledgeRepository:
         q = re.sub(r"[^\w\s+#.\-]", " ", query).strip()
         if not q:
             return []
-        # Simple FTS query: quote tokens
         tokens = [t for t in q.split() if len(t) > 1]
         if not tokens:
             return []
@@ -169,7 +181,6 @@ class KnowledgeRepository:
                 (match, limit),
             ).fetchall()
         except sqlite3.OperationalError:
-            # Fallback LIKE
             like = f"%{tokens[0]}%"
             rows = self.conn.execute(
                 """
@@ -179,18 +190,21 @@ class KnowledgeRepository:
                 """,
                 (like, like, limit),
             ).fetchall()
-        # bm25() in SQLite FTS5: lower is better — invert for ranking
         out: list[tuple[str, float]] = []
         for r in rows:
             raw = float(r["score"] or 0)
             out.append((r["id"], 1.0 / (1.0 + abs(raw))))
         return out
 
-    def upsert_many(self, records: list[KnowledgeRecordIn], replace_duplicates: bool = False) -> ImportReport:
+    def upsert_many(
+        self, records: list[KnowledgeRecordIn], replace_duplicates: bool = False
+    ) -> ImportReport:
         report = ImportReport(ok=True)
         by_fp: dict[str, str] = {}
         for row in self.conn.execute("SELECT id, question FROM knowledge_records").fetchall():
             by_fp[fingerprint_question(row["question"])] = row["id"]
+
+        changed_ids: list[str] = []
 
         for raw in records:
             q = (raw.question or "").strip()
@@ -199,31 +213,79 @@ class KnowledgeRepository:
                 report.skipped_malformed += 1
                 continue
             tkey = topic_key(raw.topic)
-            tlabel = topic_label(tkey) if raw.topic.lower() in ("javascript", "js", "nodejs", "reactjs", "react") or not raw.topic else raw.topic
-            # Prefer canonical label for known keys
+            tlabel = (
+                topic_label(tkey)
+                if raw.topic.lower()
+                in ("javascript", "js", "nodejs", "reactjs", "react")
+                or not raw.topic
+                else raw.topic
+            )
             if tkey in ("javascript", "node.js", "react", "typescript"):
                 tlabel = topic_label(tkey)
             fp = fingerprint_question(q)
             ch = content_hash(q, a)
             existing_id = by_fp.get(fp)
             now = _now()
+            status = raw.status or "active"
+            source_json = json.dumps(raw.source.model_dump()) if raw.source else None
+            sources_json = json.dumps([s.model_dump() for s in (raw.sources or [])])
+            subtopics_json = json.dumps(raw.subtopics or [])
+            aliases_json = json.dumps(raw.aliases or [])
+            tags_json = json.dumps(raw.tags or [])
+
             if existing_id:
                 if replace_duplicates:
                     self.conn.execute(
                         """
                         UPDATE knowledge_records SET
-                          answer = ?, topic = ?, topic_key = ?, updated_at = ?, content_hash = ?
+                          question = ?,
+                          answer = ?,
+                          topic = ?,
+                          topic_key = ?,
+                          subtopics_json = ?,
+                          difficulty = ?,
+                          aliases_json = ?,
+                          tags_json = ?,
+                          status = ?,
+                          origin = ?,
+                          source_json = COALESCE(?, source_json),
+                          sources_json = ?,
+                          code = ?,
+                          content_hash = ?,
+                          updated_at = ?
                         WHERE id = ?
                         """,
-                        (a, tlabel, tkey, now, ch, existing_id),
+                        (
+                            q,
+                            a,
+                            tlabel,
+                            tkey,
+                            subtopics_json,
+                            raw.difficulty,
+                            aliases_json,
+                            tags_json,
+                            status,
+                            raw.origin,
+                            source_json,
+                            sources_json,
+                            raw.code,
+                            ch,
+                            now,
+                            existing_id,
+                        ),
                     )
-                    self._reindex_fts(existing_id)
+                    self.invalidate_embeddings(existing_id)
+                    if status == "active":
+                        self._reindex_fts(existing_id)
+                    else:
+                        self._remove_fts(existing_id)
+                    changed_ids.append(existing_id)
                     report.updated += 1
                 else:
                     report.skipped_duplicate += 1
                 continue
 
-            rid = raw.id or f"{tkey}-{uuid4().hex[:10]}"
+            rid = (raw.id or "").strip() or f"{tkey}-{uuid4().hex[:10]}"
             self.conn.execute(
                 """
                 INSERT INTO knowledge_records(
@@ -238,41 +300,125 @@ class KnowledgeRepository:
                     a,
                     tlabel,
                     tkey,
-                    json.dumps(raw.subtopics or []),
+                    subtopics_json,
                     raw.difficulty,
-                    json.dumps(raw.aliases or []),
-                    json.dumps(raw.tags or []),
-                    raw.status,
+                    aliases_json,
+                    tags_json,
+                    status,
                     raw.origin,
-                    json.dumps(raw.source.model_dump()) if raw.source else None,
-                    json.dumps([s.model_dump() for s in (raw.sources or [])]),
+                    source_json,
+                    sources_json,
                     raw.code,
                     ch,
                     now,
                     now,
                 ),
             )
-            self._reindex_fts(rid)
+            if status == "active":
+                self._reindex_fts(rid)
             by_fp[fp] = rid
+            changed_ids.append(rid)
             report.added += 1
 
         self.conn.execute(
             "INSERT INTO import_jobs(label, added, updated, skipped_duplicate, created_at) VALUES (?,?,?,?,?)",
-            (f"import +{report.added}", report.added, report.updated, report.skipped_duplicate, _now()),
+            (
+                f"import +{report.added}",
+                report.added,
+                report.updated,
+                report.skipped_duplicate,
+                _now(),
+            ),
         )
         self.conn.commit()
-        report.ok = report.errors == [] or report.added + report.updated > 0
+        report.changed_ids = changed_ids
+        report.ok = len(report.errors) == 0 or report.added + report.updated > 0
         return report
+
+    def invalidate_embeddings(self, record_id: str) -> int:
+        cur = self.conn.execute("DELETE FROM embeddings WHERE record_id = ?", (record_id,))
+        return cur.rowcount or 0
+
+    def purge_orphan_embeddings(self) -> int:
+        cur = self.conn.execute(
+            """
+            DELETE FROM embeddings
+            WHERE record_id NOT IN (SELECT id FROM knowledge_records)
+            """
+        )
+        return cur.rowcount or 0
+
+    def purge_embeddings_for_disabled(self) -> int:
+        cur = self.conn.execute(
+            """
+            DELETE FROM embeddings
+            WHERE record_id IN (
+              SELECT id FROM knowledge_records WHERE status != 'active'
+            )
+            """
+        )
+        return cur.rowcount or 0
+
+    def get_embeddings_meta(self, model: str) -> dict[str, dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT record_id, dim, content_hash FROM embeddings WHERE model = ?",
+            (model,),
+        ).fetchall()
+        return {
+            r["record_id"]: {"dim": r["dim"], "content_hash": r["content_hash"]}
+            for r in rows
+        }
+
+    def upsert_embedding(
+        self,
+        *,
+        record_id: str,
+        model: str,
+        dim: int,
+        vector: bytes,
+        content_hash: str,
+        updated_at: str,
+    ) -> None:
+        self.conn.execute(
+            """
+            INSERT INTO embeddings(record_id, model, dim, vector, content_hash, updated_at)
+            VALUES (?,?,?,?,?,?)
+            ON CONFLICT(record_id, model) DO UPDATE SET
+              dim = excluded.dim,
+              vector = excluded.vector,
+              content_hash = excluded.content_hash,
+              updated_at = excluded.updated_at
+            """,
+            (record_id, model, dim, vector, content_hash, updated_at),
+        )
+
+    def list_embeddings_for_search(self, model: str) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            """
+            SELECT e.record_id, e.dim, e.vector, e.content_hash, e.model,
+                   k.status, k.question, k.answer, k.topic, k.topic_key,
+                   k.subtopics_json, k.aliases_json, k.tags_json, k.content_hash AS record_hash
+            FROM embeddings e
+            JOIN knowledge_records k ON k.id = e.record_id
+            WHERE e.model = ? AND k.status = 'active'
+            """,
+            (model,),
+        ).fetchall()
+
+    def _remove_fts(self, record_id: str) -> None:
+        self.conn.execute("DELETE FROM knowledge_fts WHERE id = ?", (record_id,))
 
     def _reindex_fts(self, record_id: str) -> None:
         row = self.conn.execute(
-            "SELECT id, question, answer, topic, aliases_json FROM knowledge_records WHERE id = ?",
+            "SELECT id, question, answer, topic, aliases_json, status FROM knowledge_records WHERE id = ?",
             (record_id,),
         ).fetchone()
         if not row:
             return
-        aliases = " ".join(json.loads(row["aliases_json"] or "[]"))
         self.conn.execute("DELETE FROM knowledge_fts WHERE id = ?", (record_id,))
+        if row["status"] != "active":
+            return
+        aliases = " ".join(json.loads(row["aliases_json"] or "[]"))
         self.conn.execute(
             "INSERT INTO knowledge_fts(id, question, answer, topic, aliases) VALUES (?,?,?,?,?)",
             (row["id"], row["question"], row["answer"], row["topic"], aliases),

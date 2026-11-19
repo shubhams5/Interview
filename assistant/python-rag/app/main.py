@@ -17,8 +17,16 @@ from app.core.answer_generator import AnswerGenerator
 from app.core.reranker import CrossEncoderReranker
 from app.core.retrieval_engine import RetrievalEngine
 from app.embeddings.embedding_service import EmbeddingService
+from app.embeddings.indexing import EmbeddingIndexReport, EmbeddingIndexer
 from app.llm.llama_cpp_client import LocalLlmClient
-from app.schemas.knowledge import ImportReport, KnowledgeRecordIn, KnowledgeStats
+from app.schemas.knowledge import (
+    EmbeddingIndexStats,
+    ImportReport,
+    KnowledgeRecordIn,
+    KnowledgeStats,
+    ReindexRequest,
+    ReindexResponse,
+)
 from app.schemas.retrieval import AskRequest, AskResponse, SearchRequest
 from app.storage.database import connect, init_db, set_meta
 from app.storage.repository import KnowledgeRepository
@@ -36,12 +44,16 @@ class AppState:
     engine: RetrievalEngine
     answers: AnswerGenerator
     llm: LocalLlmClient
+    indexer: EmbeddingIndexer
 
 
 state = AppState()
 
 
-def verify_token(authorization: Optional[str] = Header(default=None), x_rag_token: Optional[str] = Header(default=None)):
+def verify_token(
+    authorization: Optional[str] = Header(default=None),
+    x_rag_token: Optional[str] = Header(default=None),
+):
     expected = state.settings.token
     got = None
     if authorization and authorization.lower().startswith("bearer "):
@@ -59,6 +71,7 @@ async def lifespan(app: FastAPI):
     conn = connect(settings.db_path)
     init_db(conn)
     repo = KnowledgeRepository(conn)
+    # Neural models: construct enabled flags only — do NOT try_load on startup
     embedder = EmbeddingService(settings.embed_model, enabled=settings.embed_enabled)
     reranker = CrossEncoderReranker(settings.rerank_model, enabled=settings.rerank_enabled)
     engine = RetrievalEngine(repo, settings, embedder, reranker)
@@ -69,6 +82,12 @@ async def lifespan(app: FastAPI):
         timeout_s=settings.llm_timeout_s,
     )
     answers = AnswerGenerator(engine, llm, settings)
+    indexer = EmbeddingIndexer(
+        repo,
+        embedder,
+        batch_size=settings.embed_batch_size,
+        max_records=settings.embed_max_records,
+    )
 
     state.settings = settings
     state.conn = conn
@@ -78,18 +97,18 @@ async def lifespan(app: FastAPI):
     state.engine = engine
     state.answers = answers
     state.llm = llm
+    state.indexer = indexer
 
-    # Auto-seed bundled KB if empty
     if repo.stats(str(settings.db_path), None, False, False).total == 0:
         seeded = _seed_bundled(repo)
         log.info("Seeded bundled KB records: %s", seeded)
 
-    log.info("RAG sidecar ready db=%s", settings.db_path)
+    log.info("RAG sidecar ready db=%s schema=%s", settings.db_path, "v2")
     yield
     conn.close()
 
 
-app = FastAPI(title="Interview Assistant RAG", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Interview Assistant RAG", version="0.2.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -99,8 +118,57 @@ app.add_middleware(
 )
 
 
+def _index_report_to_stats(r: EmbeddingIndexReport) -> EmbeddingIndexStats:
+    return EmbeddingIndexStats(
+        total_active=r.total_active,
+        processed=r.processed,
+        inserted=r.inserted,
+        updated=r.updated,
+        skipped=r.skipped,
+        failed=r.failed,
+        duration_ms=r.duration_ms,
+        model=r.model,
+        dim=r.dim,
+        errors=list(r.errors),
+        purged_orphans=r.purged_orphans,
+        purged_disabled=r.purged_disabled,
+    )
+
+
+def _maybe_index_changed(changed_ids: list[str]) -> Optional[EmbeddingIndexStats]:
+    """Best-effort incremental embed after import. Never fails the import."""
+    if not changed_ids:
+        return None
+    if not state.embedder.enabled:
+        return None
+    ok, err = state.indexer.available()
+    if not ok:
+        log.warning("Skip post-import embedding index: %s", err)
+        return EmbeddingIndexStats(
+            model=state.embedder.model_name,
+            dim=int(state.embedder.dim),
+            errors=[err],
+        )
+    try:
+        report = state.indexer.reindex(force=False, record_ids=changed_ids, purge=False)
+        if report.failed or report.errors:
+            log.error(
+                "Post-import embedding index partial failure failed=%s errors=%s",
+                report.failed,
+                report.errors,
+            )
+        return _index_report_to_stats(report)
+    except Exception as e:  # noqa: BLE001
+        log.error("Post-import embedding index crashed: %s", e)
+        return EmbeddingIndexStats(
+            model=state.embedder.model_name,
+            dim=int(state.embedder.dim),
+            errors=[str(e)],
+            failed=len(changed_ids),
+        )
+
+
 def _seed_bundled(repo: KnowledgeRepository) -> int:
-    # Prefer sibling repo data/questions.v2.json
     candidates = [
         Path(os.environ.get("RAG_BUNDLED_KB", "")),
         Path(__file__).resolve().parents[3] / "data" / "questions.v2.json",
@@ -132,6 +200,13 @@ def _seed_bundled(repo: KnowledgeRepository) -> int:
     report = repo.upsert_many(rows, replace_duplicates=False)
     repo.rebuild_fts()
     set_meta(repo.conn, "bundled_seeded", "1")
+    # Seed happens before state.indexer may be fully assigned in edge cases —
+    # only index if embedder already enabled (rare on cold start).
+    try:
+        if state.embedder.enabled and report.changed_ids:
+            _maybe_index_changed(report.changed_ids)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Seed-time embedding index skipped: %s", e)
     return report.added
 
 
@@ -153,6 +228,7 @@ async def health():
         "rerank_ready": state.reranker.ready,
         "rerank_error": state.reranker.error,
         "llm": llm,
+        "schema_version": st.schema_version,
     }
 
 
@@ -218,6 +294,7 @@ class ImportBody(BaseModel):
 async def knowledge_import(body: ImportBody, _: None = Depends(verify_token)):
     report = state.repo.upsert_many(body.records, replace_duplicates=body.replace_duplicates)
     state.repo.rebuild_fts()
+    report.embedding_index = _maybe_index_changed(report.changed_ids)
     return report
 
 
@@ -242,6 +319,7 @@ async def import_jsonl(body: JsonlBody, _: None = Depends(verify_token)):
     report = state.repo.upsert_many(rows, replace_duplicates=body.replace_duplicates)
     report.errors.extend(errors)
     state.repo.rebuild_fts()
+    report.embedding_index = _maybe_index_changed(report.changed_ids)
     return report
 
 
@@ -249,6 +327,31 @@ async def import_jsonl(body: JsonlBody, _: None = Depends(verify_token)):
 async def rebuild(_: None = Depends(verify_token)):
     n = state.repo.rebuild_fts()
     return {"ok": True, "fts_docs": n}
+
+
+@app.post("/api/v1/knowledge/reindex-embeddings", response_model=ReindexResponse)
+async def reindex_embeddings(body: ReindexRequest, _: None = Depends(verify_token)):
+    ok, err = state.indexer.available()
+    if not ok:
+        return ReindexResponse(
+            ok=False,
+            error=err,
+            report=EmbeddingIndexStats(
+                model=state.embedder.model_name,
+                dim=int(state.embedder.dim),
+                errors=[err],
+            ),
+        )
+    report = state.indexer.reindex(
+        force=body.force,
+        record_ids=body.record_ids,
+        purge=True,
+    )
+    return ReindexResponse(
+        ok=report.failed == 0 and not report.errors,
+        report=_index_report_to_stats(report),
+        error=None if report.failed == 0 else f"{report.failed} embedding(s) failed",
+    )
 
 
 @app.post("/api/v1/retrieval/search")
@@ -269,6 +372,7 @@ async def assistant_stream(body: AskRequest, _: None = Depends(verify_token)):
                 yield f"data: {json.dumps({'token': tok})}\n\n"
             yield "data: [DONE]\n\n"
         except Exception as e:  # noqa: BLE001
+            log.error("Stream error: %s", e)
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
 
     return StreamingResponse(gen(), media_type="text/event-stream")

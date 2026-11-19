@@ -47,12 +47,24 @@ Authorization: Bearer …
 {"text":"<jsonl>","replace_duplicates":false}
 ```
 
+When embeddings enabled + ready, import auto-indexes only changed ids.
+
+## Reindex embeddings
+
+```http
+POST /api/v1/knowledge/reindex-embeddings
+Authorization: Bearer …
+{"force": false}
+```
+
 ## Tests
 
 ```bash
 pip install pytest
 pytest -q
 ```
+
+Tests use mocked encoders — no HuggingFace download.
 
 ## Notes
 

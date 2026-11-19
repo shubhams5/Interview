@@ -54,6 +54,21 @@ class KnowledgeStats(BaseModel):
     rerank_ready: bool = False
 
 
+class EmbeddingIndexStats(BaseModel):
+    total_active: int = 0
+    processed: int = 0
+    inserted: int = 0
+    updated: int = 0
+    skipped: int = 0
+    failed: int = 0
+    duration_ms: float = 0.0
+    model: str = ""
+    dim: int = 0
+    errors: list[str] = Field(default_factory=list)
+    purged_orphans: int = 0
+    purged_disabled: int = 0
+
+
 class ImportReport(BaseModel):
     ok: bool
     added: int = 0
@@ -62,3 +77,17 @@ class ImportReport(BaseModel):
     skipped_malformed: int = 0
     near_duplicates: int = 0
     errors: list[str] = Field(default_factory=list)
+    # Internal/ops: ids touched this import (not required by older clients)
+    changed_ids: list[str] = Field(default_factory=list)
+    embedding_index: Optional[EmbeddingIndexStats] = None
+
+
+class ReindexRequest(BaseModel):
+    force: bool = False
+    record_ids: Optional[list[str]] = None
+
+
+class ReindexResponse(BaseModel):
+    ok: bool
+    report: EmbeddingIndexStats
+    error: Optional[str] = None

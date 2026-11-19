@@ -9,7 +9,8 @@ COMPARE_RE = re.compile(
     re.I,
 )
 SCENARIO_RE = re.compile(
-    r"\b(how would you|design|architect|scalable|multi-tenant|notification service|10,?000 users)\b",
+    r"\b(how would you|design|architect|scalable|multi-tenant|notification|"
+    r"10,?000 users|distributed|high[- ]availability|fault[- ]tolerant)\b",
     re.I,
 )
 
@@ -103,15 +104,29 @@ def _scenario_concepts(q: str) -> list[str]:
         (r"rabbit", "RabbitMQ"),
         (r"queue", "message queue"),
         (r"microservices?", "microservices"),
-        (r"observab", "observability"),
+        (r"observab|metrics|tracing|logging", "observability"),
         (r"scal", "horizontal scaling"),
         (r"multi-?tenant", "multi-tenant"),
         (r"node\.?js", "Node.js"),
-        (r"dead.?letter", "dead letter queue"),
+        (r"dead.?letter|dlq", "dead letter queue"),
+        (r"rate.?limit", "rate limiting"),
+        (r"failover|provider", "provider failover"),
+        (r"delivery|tracking|status", "delivery status tracking"),
+        (r"load.?balanc", "load balancing"),
+        (r"cache|caching|redis", "caching"),
+        (r"authenti", "authentication"),
+        (r"authori", "authorization"),
     ]
     for pat, label in mapping:
         if re.search(pat, q, re.I):
             seeds.append(label)
     if not seeds:
         seeds = ["system design", "scalability", "API design"]
-    return seeds
+    # dedupe preserve order
+    seen = set()
+    out = []
+    for s in seeds:
+        if s not in seen:
+            seen.add(s)
+            out.append(s)
+    return out

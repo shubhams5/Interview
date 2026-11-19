@@ -21,6 +21,16 @@ Then `POST /api/v1/models/activate` with `{"embed":true,"rerank":true}` (Bearer 
 
 First load downloads HuggingFace weights — user must consent.
 
+Index vectors (incremental):
+
+```http
+POST /api/v1/knowledge/reindex-embeddings
+Authorization: Bearer …
+{"force": false}
+```
+
+Imports auto-index changed records when embedder ready. `force: true` rebuilds all.
+
 ## LLM
 
 ```bash

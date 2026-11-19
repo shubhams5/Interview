@@ -25,7 +25,10 @@ class Settings(BaseSettings):
 
     embed_model: str = "BAAI/bge-small-en-v1.5"
     embed_enabled: bool = False  # set true after user consent / install
-    rerank_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
+    embed_batch_size: int = 32
+    embed_max_records: int = 5000
+    # HuggingFace id uses L-6 (dashes); older L6 typo kept incompatible
+    rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     rerank_enabled: bool = False
     rerank_candidates: int = 40
     cpu_threads: int = max(1, (os.cpu_count() or 4) // 2)

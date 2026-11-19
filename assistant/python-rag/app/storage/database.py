@@ -1,11 +1,13 @@
 from __future__ import annotations
 
-import json
+import logging
 import sqlite3
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Optional
 
-SCHEMA_VERSION = 1
+log = logging.getLogger("rag.db")
+
+SCHEMA_VERSION = 2
 
 DDL = """
 PRAGMA foreign_keys = ON;
@@ -49,13 +51,16 @@ CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_fts USING fts5(
 );
 
 CREATE TABLE IF NOT EXISTS embeddings (
-  record_id TEXT PRIMARY KEY REFERENCES knowledge_records(id) ON DELETE CASCADE,
+  record_id TEXT NOT NULL REFERENCES knowledge_records(id) ON DELETE CASCADE,
   model TEXT NOT NULL,
   dim INTEGER NOT NULL,
   vector BLOB NOT NULL,
   content_hash TEXT,
-  updated_at TEXT
+  updated_at TEXT,
+  PRIMARY KEY (record_id, model)
 );
+
+CREATE INDEX IF NOT EXISTS idx_emb_model ON embeddings(model);
 
 CREATE TABLE IF NOT EXISTS import_jobs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -89,12 +94,76 @@ def connect(db_path: Path) -> sqlite3.Connection:
 def init_db(conn: sqlite3.Connection) -> None:
     conn.executescript(DDL)
     row = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-    if not row:
+    current = int(row["value"]) if row else 0
+    if current < 1:
         conn.execute(
-            "INSERT INTO meta(key, value) VALUES ('schema_version', ?)",
+            "INSERT INTO meta(key, value) VALUES ('schema_version', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            ("1",),
+        )
+        conn.commit()
+        current = 1
+    if current < 2:
+        _migrate_v2_embeddings_composite_pk(conn)
+        conn.execute(
+            "INSERT INTO meta(key, value) VALUES ('schema_version', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (str(SCHEMA_VERSION),),
         )
         conn.commit()
+        log.info("Migrated embeddings table to composite PK (record_id, model)")
+
+
+def _migrate_v2_embeddings_composite_pk(conn: sqlite3.Connection) -> None:
+    """
+    v1: embeddings.record_id PRIMARY KEY (one vector per record).
+    v2: PRIMARY KEY (record_id, model) so model upgrades coexist safely.
+    Preserves existing rows.
+    """
+    cols = {
+        r["name"]
+        for r in conn.execute("PRAGMA table_info(embeddings)").fetchall()
+    }
+    if not cols:
+        # Fresh DB already created via DDL with composite PK
+        return
+
+    # Detect if already composite: sqlite_master sql contains PRIMARY KEY (record_id, model)
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='embeddings'"
+    ).fetchone()
+    sql = (row["sql"] or "") if row else ""
+    if "PRIMARY KEY (record_id, model)" in sql.replace("`", "").replace('"', ""):
+        return
+    # Also accept without spaces variants
+    normalized = "".join(sql.lower().split())
+    if "primarykey(record_id,model)" in normalized:
+        return
+
+    conn.execute("ALTER TABLE embeddings RENAME TO embeddings_v1")
+    conn.execute(
+        """
+        CREATE TABLE embeddings (
+          record_id TEXT NOT NULL REFERENCES knowledge_records(id) ON DELETE CASCADE,
+          model TEXT NOT NULL,
+          dim INTEGER NOT NULL,
+          vector BLOB NOT NULL,
+          content_hash TEXT,
+          updated_at TEXT,
+          PRIMARY KEY (record_id, model)
+        )
+        """
+    )
+    conn.execute(
+        """
+        INSERT INTO embeddings(record_id, model, dim, vector, content_hash, updated_at)
+        SELECT record_id, model, dim, vector, content_hash, updated_at
+        FROM embeddings_v1
+        """
+    )
+    conn.execute("DROP TABLE embeddings_v1")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_emb_model ON embeddings(model)")
+    conn.commit()
 
 
 def get_meta(conn: sqlite3.Connection, key: str, default: Optional[str] = None) -> Optional[str]:
