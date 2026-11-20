@@ -9,9 +9,24 @@ COMPARE_RE = re.compile(
     r"\b(difference|differences|differ|vs\.?|versus|compare|comparison|between)\b",
     re.I,
 )
+TROUBLE_RE = re.compile(
+    r"\b("
+    r"troubleshoot|investigate|diagnos|"
+    r"stuck|pending state|what could be wrong|what should i check|"
+    r"is slow|despite having|blocking the event loop|"
+    r"rendering repeatedly|returns 401|my .+ is\b|"
+    r"how would you investigate"
+    r")\b",
+    re.I,
+)
 SCENARIO_RE = re.compile(
-    r"\b(how would you|design|architect|scalable|multi-tenant|notification|"
-    r"10,?000 users|distributed|high[- ]availability|fault[- ]tolerant)\b",
+    r"\b("
+    r"how would you (?:design|implement|architect|build)|"
+    r"^design\b|architect|scalable|multi-tenant|notification|"
+    r"10,?000 users|distributed|high[- ]availability|fault[- ]tolerant|"
+    r"one million|globally distributed|multi-region|zero data loss|"
+    r"walkthrough|internal architecture"
+    r")\b",
     re.I,
 )
 
@@ -34,7 +49,6 @@ _TRAILING_FILLER = re.compile(
     re.I,
 )
 
-# Runtime / language / framework names that can scope a concept
 _QUALIFIER_PATS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bnode\.?js\b", re.I), "Node.js"),
     (re.compile(r"\bjava\s*script\b", re.I), "JavaScript"),
@@ -45,15 +59,17 @@ _QUALIFIER_PATS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bkubernetes\b|\bk8s\b", re.I), "Kubernetes"),
     (re.compile(r"\bmongo(?:db)?\b", re.I), "MongoDB"),
     (re.compile(r"\bpostgres(?:ql)?\b", re.I), "PostgreSQL"),
+    (re.compile(r"\bsql\b", re.I), "SQL"),
 ]
 
-# Peel a tech name as qualifier only when a standalone concept core remains
 _CONCEPT_CORE = re.compile(
     r"\b("
     r"event\s+loop|call\s+stack|hooks?|closure|hoisting|promises?|"
-    r"middleware|dependency\s+injection|authentication|authorization|"
-    r"jwt|pod|scheduling|cluster|worker\s+threads?|"
-    r"dead\s+letter|rate\s+limit(?:ing)?|load\s+balanc(?:er|ing)?"
+    r"temporal\s+dead\s+zone|middleware|dependency\s+injection|"
+    r"authentication|authorization|jwt|pod|scheduling|cluster|"
+    r"worker\s+threads?|dead\s+letter|rate\s+limit(?:ing)?|"
+    r"load\s+balanc(?:er|ing)?|components?|libuv|indexes?|"
+    r"component\s+state|props\s+vs\s+state"
     r")\b",
     re.I,
 )
@@ -71,11 +87,37 @@ class QueryAnalysis:
     fingerprint: str = ""
 
 
-def _split_compare_concepts(q: str) -> list[str]:
+def _dedupe_keep(items: list[str]) -> list[str]:
+    seen = set()
+    out = []
+    for c in items:
+        if c not in seen:
+            seen.add(c)
+            out.append(c)
+    return out
+
+
+def _split_compare_concepts(q: str) -> tuple[list[str], list[str]]:
+    quals: list[str] = []
     m = re.search(r"between\s+(.+?)(?:\s+in\s+|\?|$)", q, re.I)
     chunk = m.group(1) if m else q
+    # Trailing "in React" etc. on whole chunk
+    in_m = re.search(
+        r"\s+in\s+(react|node\.?js|javascript|typescript|nestjs|python)\s*$",
+        chunk,
+        re.I,
+    )
+    if in_m:
+        raw = in_m.group(1)
+        for pat, label in _QUALIFIER_PATS:
+            if pat.search(raw):
+                quals.append(label)
+                break
+        chunk = chunk[: in_m.start()]
+
+    # Strip lead words only — keep vs/versus for the split below
     chunk = re.sub(
-        r"\b(difference|differences|differ|vs\.?|versus|compare|comparison|what is|the|a|an)\b",
+        r"\b(difference|differences|differ|compare|comparison|what is|the|a|an)\b",
         " ",
         chunk,
         flags=re.I,
@@ -84,28 +126,27 @@ def _split_compare_concepts(q: str) -> list[str]:
     out = []
     for p in parts:
         t = re.sub(r"\s+", " ", p).strip(" .?")
+        t = re.sub(r":\s*.*$", "", t).strip()
+        t = re.sub(
+            r"\b(when should i use each|including their.*|and use cases?)\b",
+            "",
+            t,
+            flags=re.I,
+        ).strip(" .?")
+        # Normalize "stateful" / "stateless" alone when "components" nearby in q
+        if t.lower() in ("stateful", "stateless") and re.search(r"component", q, re.I):
+            t = f"{t} components"
+        if t.lower() == "stateless components" or t.lower() == "stateful components":
+            pass
+        elif t.lower() in ("stateless components in react",):
+            t = "stateless components"
         if len(t) >= 2:
             out.append(t)
-    seen = set()
-    uniq = []
-    for c in out:
-        if c not in seen:
-            seen.add(c)
-            uniq.append(c)
-    return uniq
+    return _dedupe_keep(out), quals
 
 
 def _extract_qualifiers(text: str) -> tuple[str, list[str]]:
-    """
-    Pull runtime/language qualifiers out; return (remainder, qualifiers).
-
-    Tech names stay in the concept when they are the subject
-    (e.g. "JavaScript execute code"). They become qualifiers only for
-    "in <tech>" scoping or when a standalone concept core remains after peel
-    (e.g. "JavaScript event loop" → concept "event loop", qualifier JavaScript).
-    """
     qualifiers: list[str] = []
-    # Prefer "in <tech>" form — always a scoping qualifier
     in_m = re.search(
         r"\s+in\s+(node\.?js|java\s*script|type\s*script|react(?:\.?js)?|python|"
         r"nest\.?js|kubernetes|k8s|mongo(?:db)?|postgres(?:ql)?)\s*$",
@@ -124,11 +165,12 @@ def _extract_qualifiers(text: str) -> tuple[str, list[str]]:
 
     remainder = text
     for pat, label in _QUALIFIER_PATS:
+        if label == "SQL":
+            continue  # never peel bare SQL from concept subject
         if not pat.search(remainder):
             continue
         trial = pat.sub(" ", remainder)
         trial = re.sub(r"\s+", " ", trial).strip(" .?")
-        # Only peel when a recognizable concept core remains
         if trial and _CONCEPT_CORE.search(trial):
             if label not in qualifiers:
                 qualifiers.append(label)
@@ -141,41 +183,118 @@ def _definition_concept(normalized: str) -> tuple[str, list[str]]:
     concept = _LEAD_STRIP.sub("", normalized).strip(" ?.")
     concept = re.sub(r"^(does|do|is|are|the|a|an)\s+", "", concept).strip()
     concept, qualifiers = _extract_qualifiers(concept)
+    # "X and how it works" / "role of X" → keep X as primary concept
+    concept = re.sub(r"\band\s+how\s+it\b.*$", "", concept, flags=re.I)
+    concept = re.sub(r"\b(?:the\s+)?role\s+of\s+", "", concept, flags=re.I)
+    concept = re.sub(
+        r"\bsynchronous and asynchronous\b|\bsync and async\b",
+        "",
+        concept,
+        flags=re.I,
+    )
     concept = _TRAILING_FILLER.sub("", concept).strip(" ?.")
     concept = re.sub(r"\s+", " ", concept).strip()
     return concept, qualifiers
+
+
+def _trouble_concepts(q: str) -> list[str]:
+    seeds = []
+    mapping = [
+        (r"event\s+loop|blocking", "event loop"),
+        (r"index(?:es)?|sql|query\s+is\s+slow|despite having", "sql query optimization"),
+        (r"jwt|401|token", "jwt authentication"),
+        (r"react|re-?render|rendering repeatedly", "react rendering"),
+        (r"kubernetes|pod|pending", "kubernetes pod"),
+        (r"concurrent requests|node\.?js.*concurrent", "node.js concurrency"),
+    ]
+    for pat, label in mapping:
+        if re.search(pat, q, re.I):
+            seeds.append(label)
+    return _dedupe_keep(seeds) or ["troubleshooting"]
 
 
 def analyze_query(question: str) -> QueryAnalysis:
     original = question.strip()
     normalized = normalize_query(original)
     fp = fingerprint_question(original)
-    if SCENARIO_RE.search(original):
-        concepts = _scenario_concepts(original)
+
+    if TROUBLE_RE.search(original):
+        concepts = _trouble_concepts(original)
+        _, quals = _extract_qualifiers(normalized)
         return QueryAnalysis(
             original=original,
             normalized=normalized,
-            intent="scenario",
+            intent="troubleshooting",
             concepts=concepts,
-            qualifiers=[],
+            qualifiers=quals,
             needs_synthesis=True,
-            reason="Scenario / design question — multi-evidence retrieval",
+            reason="Troubleshooting — require aligned diagnostic evidence",
             fingerprint=fp,
         )
+
     if COMPARE_RE.search(original):
-        concepts = _split_compare_concepts(original)
+        concepts, quals = _split_compare_concepts(original)
+        # Also peel qualifiers from full normalized string
+        _, more = _extract_qualifiers(normalized)
+        for q in more:
+            if q not in quals:
+                quals.append(q)
         if len(concepts) >= 2:
             return QueryAnalysis(
                 original=original,
                 normalized=normalized,
                 intent="comparison",
                 concepts=concepts,
-                qualifiers=[],
+                qualifiers=quals,
                 needs_synthesis=True,
                 reason=f"Comparison across: {', '.join(concepts)}",
                 fingerprint=fp,
             )
+
+    if SCENARIO_RE.search(original):
+        concepts = _scenario_concepts(original)
+        _, quals = _extract_qualifiers(normalized)
+        return QueryAnalysis(
+            original=original,
+            normalized=normalized,
+            intent="scenario",
+            concepts=concepts,
+            qualifiers=quals,
+            needs_synthesis=True,
+            reason="Scenario / design question — multi-evidence retrieval",
+            fingerprint=fp,
+        )
+
     concept, qualifiers = _definition_concept(normalized)
+    # Tighten well-known subjects so FTS/concept cover hit the right rows
+    low = original.lower()
+    if re.search(r"temporal\s+dead\s+zone|\btdz\b", low):
+        concept = "temporal dead zone"
+    elif re.search(r"\bindexes?\b", low) and re.search(
+        r"database|query|performance|improve", low
+    ):
+        concept = "database indexes"
+        if "SQL" not in qualifiers and re.search(r"\bsql\b", low):
+            qualifiers.append("SQL")
+    elif re.search(r"component state|manage.*state|props vs state", low):
+        concept = "component state"
+        if "React" not in qualifiers and re.search(r"\breact\b", low):
+            qualifiers.append("React")
+    elif re.search(r"concurrent requests", low):
+        concept = "node.js concurrency"
+        if "Node.js" not in qualifiers:
+            qualifiers.append("Node.js")
+    elif re.search(r"\bjwt\b", low) and re.search(
+        r"authentication|login|authorization|secure", low
+    ):
+        concept = "jwt authentication"
+    elif re.search(r"execute|synchronous|asynchronous", low) and re.search(
+        r"javascript|js\b", low
+    ):
+        # Keep "execute" token for analyzer regressions / FTS
+        concept = "javascript execute code"
+        if "JavaScript" not in qualifiers:
+            qualifiers.append("JavaScript")
     concepts = [concept] if concept else []
     return QueryAnalysis(
         original=original,
@@ -194,33 +313,29 @@ def _scenario_concepts(q: str) -> list[str]:
     mapping = [
         (r"notification", "notification service"),
         (r"retry|retries", "retries"),
+        (r"delivery", "delivery tracking"),
         (r"idempoten", "idempotency"),
         (r"kafka", "Kafka"),
         (r"rabbit", "RabbitMQ"),
         (r"queue", "message queue"),
-        (r"microservices?", "microservices"),
-        (r"observab|metrics|tracing|logging", "observability"),
-        (r"scal", "horizontal scaling"),
+        (r"distributed\s+tracing|tracing\s+across", "distributed tracing"),
+        (r"\bobservab", "observability"),
         (r"multi-?tenant", "multi-tenant"),
-        (r"node\.?js", "Node.js"),
+        (r"multi-?region|failover|zero data loss", "multi-region failover"),
+        (r"payment|transactions?\s+per\s+second|one million", "payment processing"),
         (r"dead.?letter|dlq", "dead letter queue"),
         (r"rate.?limit", "rate limiting"),
-        (r"failover|provider", "provider failover"),
-        (r"delivery|tracking|status", "delivery status tracking"),
         (r"load.?balanc", "load balancing"),
         (r"cache|caching|redis", "caching"),
-        (r"authenti", "authentication"),
-        (r"authori", "authorization"),
+        (r"kubernetes|pod\s+schedul|scheduler\s+implementation", "kubernetes scheduling"),
+        (r"garbage\s*collect|v8", "garbage collection"),
+        (r"microservices?", "microservices"),
     ]
     for pat, label in mapping:
         if re.search(pat, q, re.I):
             seeds.append(label)
     if not seeds:
-        seeds = ["system design", "scalability", "API design"]
-    seen = set()
-    out = []
-    for s in seeds:
-        if s not in seen:
-            seen.add(s)
-            out.append(s)
-    return out
+        # Derive from question text — never inject universal "scalability" seeds
+        concept, _ = _definition_concept(normalize_query(q))
+        seeds = [concept] if concept else ["system design"]
+    return _dedupe_keep(seeds)

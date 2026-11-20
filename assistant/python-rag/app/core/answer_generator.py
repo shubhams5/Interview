@@ -73,10 +73,13 @@ def decide_plan(
     """
     KB-first decision via aggregator sufficiency.
     Exact match is strongest signal but not required when combined evidence answers.
+    Partial coverage (comparison / troubleshooting / design) → hybrid.
     """
     agg = aggregate_kb_answer(diagnostics, evidence)
     if agg.is_sufficient:
         return "direct_kb", agg.reason or "KB evidence sufficient"
+    if agg.partial_coverage and agg.selected:
+        return "hybrid", agg.reason or "KB partial coverage — LLM synthesis"
     if agg.selected:
         return "hybrid", agg.reason or "KB evidence incomplete — LLM synthesis"
     return "llm_only", agg.reason or "no relevant evidence"
@@ -132,6 +135,7 @@ class AnswerGenerator:
         methods = dict(diag.methods or {})
         methods["aggregate_ms"] = int(agg_ms)
         methods["kb_sufficient"] = 1 if agg.is_sufficient else 0
+        methods["kb_partial"] = 1 if agg.partial_coverage else 0
         diag.methods = methods
 
         if agg.is_sufficient:
@@ -166,7 +170,7 @@ class AnswerGenerator:
                 aggregation=agg,
             )
 
-        # Insufficient but relevant — LLM with only selected evidence
+        # Partial / incomplete — LLM with only contributing selected evidence
         return AnswerPlan(
             diagnostics=diag,
             evidence=agg.selected,
@@ -182,7 +186,7 @@ class AnswerGenerator:
                 personal=req.personal_context if req.include_personal_context else None,
                 max_tokens_hint=self._budget(req),
             ),
-            reason=agg.reason or "KB incomplete — LLM synthesis",
+            reason=agg.reason or "KB partial coverage — LLM synthesis",
             aggregation=agg,
         )
 
@@ -207,6 +211,7 @@ class AnswerGenerator:
                 "source_questions": agg.source_questions,
                 "coverage": agg.coverage,
                 "is_sufficient": agg.is_sufficient,
+                "partial_coverage": agg.partial_coverage,
                 "reason": agg.reason,
                 "rejection_reason": agg.rejection_reason,
             }

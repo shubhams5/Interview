@@ -81,6 +81,29 @@ _GENERIC_TOKENS = frozenset(
     }
 )
 
+# Single-token answer hits that are too common to count as concept evidence
+_WEAK_ANSWER_CONCEPTS = frozenset(
+    {
+        "observability",
+        "scalability",
+        "reliability",
+        "availability",
+        "monitoring",
+        "security",
+        "caching",
+        "performance",
+        "optimization",
+        "troubleshooting",
+        "microservices",
+        "distributed",
+        "horizontal scaling",
+        "system design",
+        "api design",
+        "payment processing",
+        "garbage collection",
+    }
+)
+
 # Evidence caps — capacity alone never admits a candidate
 PRIMARY_CAP = 3
 SUPPORTING_CAP = 5
@@ -215,7 +238,6 @@ class RetrievalEngine:
             )
 
         if exact_id and exact_id in active:
-            # Surface exact match first for planner
             exact_cand = next((c for c in candidates if c.id == exact_id), None)
             if exact_cand is None:
                 rec = active[exact_id]
@@ -230,19 +252,21 @@ class RetrievalEngine:
                     concepts_covered=[
                         c for c in analysis.concepts if covers_concept(rec, c)
                     ],
-                    role="primary",
-                    reason=f"Exact {exact_kind} match",
                 )
                 candidates.insert(0, exact_cand)
-            else:
-                exact_cand.role = "primary"
-                exact_cand.reason = f"Exact {exact_kind} match"
-            primary, supporting, rejected = [exact_cand], [], [
-                c for c in candidates if c.id != exact_id
-            ]
+            # Exact keeps primary; complementary still selected (no sole-source override)
+            _p, supporting, rejected = select_evidence(analysis, candidates)
+            primary = [exact_cand]
+            supporting = [c for c in supporting if c.id != exact_cand.id]
+            # Re-park non-supporting non-primary as rejected
+            keep = {exact_cand.id, *(c.id for c in supporting)}
+            rejected = [c for c in candidates if c.id not in keep]
             for c in rejected:
-                c.role = "related"
-                c.reason = "Superseded by exact match"
+                if not c.role or c.role in ("primary", "complementary", "supporting"):
+                    c.role = "related"
+                    c.reason = c.reason or "Not selected as complementary"
+            exact_cand.role = "primary"
+            exact_cand.reason = f"Exact {exact_kind} match"
         else:
             primary, supporting, rejected = select_evidence(analysis, candidates)
 
@@ -392,15 +416,73 @@ def covers_concept(rec: dict[str, Any], concept: str) -> bool:
         if cfp and fingerprint_question(a) == cfp:
             return True
 
+    # "database indexes" ↔ title about indexes / EXPLAIN / optimize SQL
+    if "index" in concept_l and re.search(r"\bindex", title_hay):
+        return True
+    if "sql query optimization" in concept_l and (
+        re.search(r"\b(sql|index|explain)\b", title_hay)
+    ):
+        return True
+    # TDZ↔hoisting bridge is definition-only (see aggregator) — not comparison sides
+    if concept_l == "component state" and re.search(
+        r"\b(state|props|context)\b", title_hay
+    ):
+        return True
+    if "concurrency" in concept_l and re.search(
+        r"\b(node|concurrent|non-blocking|backend)\b", title_hay
+    ):
+        return True
+    if "jwt authentication" in concept_l and re.search(r"\bjwt\b", title_hay):
+        return True
+    if concept_l in ("javascript execution", "javascript execute code") and re.search(
+        r"\bexecute\b", title_hay
+    ):
+        return True
+    if concept_l == "notification service" and re.search(
+        r"\b(notification|queue|message)\b", title_hay
+    ):
+        return True
+    if concept_l == "delivery tracking" and re.search(
+        r"\b(delivery|track)\b", title_hay
+    ):
+        return True
+    if concept_l == "retries" and re.search(r"\bretr", title_hay):
+        return True
+    if concept_l in ("react rendering", "react re-render") and re.search(
+        r"\b(react\.memo|re-?render|memo|usecallback|usememo)\b", title_hay
+    ):
+        return True
+    if "kubernetes" in concept_l and "schedul" in concept_l:
+        # Prefer pod rows — not Docker-vs-K8s marketing
+        if re.search(r"\bpod\b", title_hay):
+            return True
+        return False
+    if "kubernetes" in concept_l and re.search(
+        r"\b(pod|kubernetes|k8s)\b", title_hay
+    ):
+        return True
+    # Sync/async comparison sides both live on JS execution row
+    if concept_l in ("synchronous", "asynchronous", "asynchronous execution", "synchronous execution"):
+        if re.search(r"\b(execute|synchronous|asynchronous|event loop)\b", title_hay):
+            return True
+    if concept_l == "call stack" and re.search(
+        r"\b(call stack|event loop|execute)\b", title_hay
+    ):
+        return True
+
     if all(_soft_present(m, title_tokens, title_hay) for m in meaningful):
         return True
 
-    # Answer: contiguous phrase only (avoid incidental token hits)
+    # Famous short concepts: title only (answer incidental hits are common false positives)
+    if concept_l in {"event loop", "call stack", "libuv", "hoisting"}:
+        return False
+
+    # Answer: contiguous phrase only — no scattered soft tokens (stops HR/ETL false hits)
     if concept_l in answer:
-        return True
-    # Answer soft: all meaningful tokens present (phrase-ish multi-token concepts)
-    ans_tokens = set(_tokens(answer))
-    if len(meaningful) >= 2 and all(_soft_present(m, ans_tokens, answer) for m in meaningful):
+        if concept_l in _WEAK_ANSWER_CONCEPTS:
+            return False
+        if len(meaningful) == 1 and meaningful[0] in _WEAK_ANSWER_CONCEPTS:
+            return False
         return True
     return False
 
@@ -462,22 +544,29 @@ def select_evidence(
                 take(c, "related", "No new comparison coverage", rejected)
             continue
 
-        if analysis.intent == "scenario":
-            if not primary and _has_independent_signal(c):
-                take(c, "primary", "Primary scenario evidence", primary)
-                for g in c.concepts_covered:
-                    uncovered.discard(g)
-            elif gained:
+        if analysis.intent in ("scenario", "troubleshooting"):
+            # Concept gain preferred; strong signal OK for primary seat
+            if gained:
+                role = "primary" if not primary else "complementary"
                 take(
                     c,
-                    "complementary",
-                    f"Complementary scenario: {', '.join(gained)}",
-                    supporting,
+                    role,
+                    f"{analysis.intent} covers: {', '.join(gained)}",
+                    primary if role == "primary" else supporting,
                 )
                 for g in gained:
                     uncovered.discard(g)
+            elif not primary and _has_independent_signal(c):
+                take(c, "primary", f"Primary {analysis.intent} evidence", primary)
+                for g in c.concepts_covered:
+                    uncovered.discard(g)
             else:
-                take(c, "related", "No scenario concept contribution", rejected)
+                take(
+                    c,
+                    "related",
+                    f"No {analysis.intent} concept contribution",
+                    rejected,
+                )
             continue
 
         # definition / general — never fill by capacity alone
