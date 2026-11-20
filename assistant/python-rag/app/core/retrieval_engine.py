@@ -271,6 +271,7 @@ class RetrievalEngine:
             exact_match_id=exact_id,
             exact_match_kind=exact_kind,
             needs_synthesis=analysis.needs_synthesis,
+            qualifiers=list(analysis.qualifiers or []),
         )
 
     def _dense_search(

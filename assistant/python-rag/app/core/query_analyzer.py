@@ -15,7 +15,6 @@ SCENARIO_RE = re.compile(
     re.I,
 )
 
-# Strip leading question framing; keep technical content
 _LEAD_STRIP = re.compile(
     r"^(?:"
     r"what\s+happens\s+when|"
@@ -30,6 +29,20 @@ _LEAD_STRIP = re.compile(
     re.I,
 )
 
+_TRAILING_FILLER = re.compile(
+    r"\b(work|works|working|mean|means|exactly|basically|actually|really)\s*$",
+    re.I,
+)
+
+# Runtime / language qualifiers — kept as contextual signals, not main concept
+_QUALIFIER_PATS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\bnode\.?js\b", re.I), "Node.js"),
+    (re.compile(r"\bjava\s*script\b", re.I), "JavaScript"),
+    (re.compile(r"\btype\s*script\b", re.I), "TypeScript"),
+    (re.compile(r"\breact(?:\.?js)?\b", re.I), "React"),
+    (re.compile(r"\bpython\b", re.I), "Python"),
+]
+
 
 @dataclass
 class QueryAnalysis:
@@ -37,6 +50,7 @@ class QueryAnalysis:
     normalized: str
     intent: str
     concepts: list[str] = field(default_factory=list)
+    qualifiers: list[str] = field(default_factory=list)
     needs_synthesis: bool = False
     reason: str = ""
     fingerprint: str = ""
@@ -66,11 +80,42 @@ def _split_compare_concepts(q: str) -> list[str]:
     return uniq
 
 
-def _definition_concept(normalized: str) -> str:
+def _extract_qualifiers(text: str) -> tuple[str, list[str]]:
+    """Pull runtime/language qualifiers out; return (remainder, qualifiers)."""
+    qualifiers: list[str] = []
+    # Prefer "in <lang>" form
+    in_m = re.search(
+        r"\s+in\s+(node\.?js|javascript|typescript|react(?:\.?js)?|python)\s*$",
+        text,
+        re.I,
+    )
+    if in_m:
+        raw = in_m.group(1)
+        for pat, label in _QUALIFIER_PATS:
+            if pat.fullmatch(raw) or pat.search(raw):
+                qualifiers.append(label)
+                break
+        else:
+            qualifiers.append(raw)
+        text = (text[: in_m.start()] + text[in_m.end() :]).strip()
+
+    remainder = text
+    for pat, label in _QUALIFIER_PATS:
+        if pat.search(remainder):
+            if label not in qualifiers:
+                qualifiers.append(label)
+            remainder = pat.sub(" ", remainder)
+    remainder = re.sub(r"\s+", " ", remainder).strip(" .?")
+    return remainder, qualifiers
+
+
+def _definition_concept(normalized: str) -> tuple[str, list[str]]:
     concept = _LEAD_STRIP.sub("", normalized).strip(" ?.")
-    # Drop leftover auxiliaries stuck at start
     concept = re.sub(r"^(does|do|is|are|the|a|an)\s+", "", concept).strip()
-    return concept
+    concept, qualifiers = _extract_qualifiers(concept)
+    concept = _TRAILING_FILLER.sub("", concept).strip(" ?.")
+    concept = re.sub(r"\s+", " ", concept).strip()
+    return concept, qualifiers
 
 
 def analyze_query(question: str) -> QueryAnalysis:
@@ -84,6 +129,7 @@ def analyze_query(question: str) -> QueryAnalysis:
             normalized=normalized,
             intent="scenario",
             concepts=concepts,
+            qualifiers=[],
             needs_synthesis=True,
             reason="Scenario / design question — multi-evidence retrieval",
             fingerprint=fp,
@@ -96,17 +142,19 @@ def analyze_query(question: str) -> QueryAnalysis:
                 normalized=normalized,
                 intent="comparison",
                 concepts=concepts,
+                qualifiers=[],
                 needs_synthesis=True,
                 reason=f"Comparison across: {', '.join(concepts)}",
                 fingerprint=fp,
             )
-    concept = _definition_concept(normalized)
+    concept, qualifiers = _definition_concept(normalized)
     concepts = [concept] if concept else []
     return QueryAnalysis(
         original=original,
         normalized=normalized,
         intent="definition" if concepts else "general",
         concepts=concepts,
+        qualifiers=qualifiers,
         needs_synthesis=False,
         reason="Single-concept / definition intent",
         fingerprint=fp,

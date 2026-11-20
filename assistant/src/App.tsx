@@ -572,8 +572,17 @@ export default function App() {
         }
         timings.retrievalMs = side.diagnostics?.retrieval_ms ?? nowMs() - tSide;
         if (side.generation_ms != null) timings.llmTotalMs = side.generation_ms;
-        timings.llmProvider = side.llm_provider || "python-backend";
+        // Response metadata is authoritative for actual provider
+        timings.llmProvider = side.llm_provider || undefined;
         timings.llmModel = side.llm_model || side.answer_type;
+        timings.llmFallback = Boolean(side.llm_used_fallback);
+        timings.llmPreferredMode =
+          side.llm_preferred_mode || settings.llmProviderMode || undefined;
+        if (side.llm_primary_ms != null) timings.llmPrimaryMs = side.llm_primary_ms;
+        if (side.llm_fallback_ms != null) timings.llmFallbackMs = side.llm_fallback_ms;
+        if (!side.llm_provider && side.answer_type === "kb_grounded") {
+          timings.llmProvider = "python-backend";
+        }
         const sideHits: RetrievedHit[] = (side.sources || []).map((s) => ({
           id: s.id,
           question: s.question,
@@ -1498,8 +1507,10 @@ export default function App() {
                 <div className="settings-section">
                   <p className="label">AI provider</p>
                   <p className="hint">
-                    Active: {activeLlm.providerLabel} · {activeLlm.model}. Header switch
-                    applies immediately (cancels in-flight). No silent provider swap.
+                    Preference: {activeLlm.preferenceLabel} · {activeLlm.model}.
+                    Header switch applies immediately (cancels in-flight). Pure OpenRouter
+                    / Ollama never cross providers; timing line shows actual response
+                    provider{activeLlm.allowsFallback ? " (fallback mode enabled)" : ""}.
                   </p>
                   <label className="settings-row">
                     Provider

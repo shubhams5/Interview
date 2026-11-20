@@ -66,6 +66,7 @@ class RetrievalDiagnostics(BaseModel):
     exact_match_id: Optional[str] = None
     exact_match_kind: Optional[Literal["canonical", "alias"]] = None
     needs_synthesis: bool = False
+    qualifiers: list[str] = Field(default_factory=list)
 
 
 class AskResponse(BaseModel):
@@ -77,3 +78,7 @@ class AskResponse(BaseModel):
     error: Optional[str] = None
     llm_provider: Optional[str] = None
     llm_model: Optional[str] = None
+    llm_used_fallback: Optional[bool] = None
+    llm_preferred_mode: Optional[str] = None
+    llm_primary_ms: Optional[float] = None
+    llm_fallback_ms: Optional[float] = None

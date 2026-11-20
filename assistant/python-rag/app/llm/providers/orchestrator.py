@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Literal, Optional
 
@@ -17,6 +18,9 @@ ProviderMode = Literal[
     "ollama-then-openrouter",
 ]
 
+PURE_MODES = frozenset({"openrouter", "ollama"})
+FALLBACK_MODES = frozenset({"openrouter-then-ollama", "ollama-then-openrouter"})
+
 
 def provider_order(mode: ProviderMode) -> list[str]:
     if mode == "ollama":
@@ -26,6 +30,19 @@ def provider_order(mode: ProviderMode) -> list[str]:
     if mode == "ollama-then-openrouter":
         return ["ollama", "openrouter"]
     return ["openrouter", "ollama"]
+
+
+def is_pure_mode(mode: ProviderMode) -> bool:
+    return mode in PURE_MODES
+
+
+@dataclass
+class ProviderAttempt:
+    provider: str
+    model: str = ""
+    duration_ms: float = 0.0
+    error: Optional[str] = None
+    ok: bool = False
 
 
 @dataclass
@@ -44,13 +61,17 @@ class OrchestratorMeta:
     used_fallback: bool = False
     fallback_from: Optional[str] = None
     error: Optional[str] = None
+    preferred_mode: str = ""
+    primary_ms: float = 0.0
+    fallback_ms: float = 0.0
+    attempts: list[ProviderAttempt] = field(default_factory=list)
     extras: dict[str, Any] = field(default_factory=dict)
 
 
 class LlmOrchestrator:
     """
     Explicit primary/fallback. Fallback only if primary yields zero tokens.
-    Never silent mid-stream switch after tokens emitted.
+    Pure modes never cross providers. Never silent mid-stream switch after tokens.
     """
 
     def __init__(
@@ -131,6 +152,7 @@ class LlmOrchestrator:
             "openrouter": or_h,
             "ollama": ol_h,
             "order": provider_order(self.mode),
+            "pure": is_pure_mode(self.mode),
         }
 
     async def complete(
@@ -142,40 +164,71 @@ class LlmOrchestrator:
         mode: Optional[ProviderMode] = None,
         overrides: Optional[RequestLlmOverrides] = None,
     ) -> ProviderResult:
-        order = provider_order(mode or self.mode)
+        effective: ProviderMode = mode or self.mode
+        order = provider_order(effective)
+        attempts: list[ProviderAttempt] = []
         last_err: Optional[str] = None
         for i, name in enumerate(order):
             prov = self._resolve_provider(name, overrides)
-            model = self._model_for(name, overrides)
+            model = self._model_for(name, overrides) or ""
+            t0 = time.perf_counter()
             result = await prov.complete(
                 messages,
                 model=model,
                 max_tokens=max_tokens,
                 temperature=temperature,
             )
-            if result.error:
-                last_err = result.error
-                log.warning("LLM %s failed before output: %s", name, result.error)
+            dt = (time.perf_counter() - t0) * 1000
+            if result.error or not (result.text or "").strip():
+                err = result.error or "empty response"
+                last_err = err
+                attempts.append(
+                    ProviderAttempt(
+                        provider=name, model=model, duration_ms=dt, error=err, ok=False
+                    )
+                )
+                log.warning("LLM %s failed before output: %s", name, err)
                 if i < len(order) - 1:
                     continue
+                primary_ms = attempts[0].duration_ms if attempts else dt
+                fallback_ms = attempts[1].duration_ms if len(attempts) > 1 else 0.0
                 self.last_meta = OrchestratorMeta(
-                    provider=name, model=model or "", error=result.error
+                    provider=name,
+                    model=model,
+                    error=err,
+                    preferred_mode=effective,
+                    primary_ms=primary_ms,
+                    fallback_ms=fallback_ms,
+                    attempts=attempts,
                 )
                 return result
-            if not (result.text or "").strip():
-                last_err = "empty response"
-                if i < len(order) - 1:
-                    continue
+            attempts.append(
+                ProviderAttempt(
+                    provider=name, model=result.model or model, duration_ms=dt, ok=True
+                )
+            )
             used_fallback = i > 0
+            primary_ms = attempts[0].duration_ms
+            fallback_ms = attempts[1].duration_ms if used_fallback and len(attempts) > 1 else 0.0
             self.last_meta = OrchestratorMeta(
                 provider=name,
                 model=result.model,
                 used_fallback=used_fallback,
                 fallback_from=order[0] if used_fallback else None,
+                preferred_mode=effective,
+                primary_ms=primary_ms,
+                fallback_ms=fallback_ms,
+                attempts=attempts,
                 extras=dict(result.meta or {}),
             )
             return result
-        self.last_meta = OrchestratorMeta(error=last_err or "all providers failed")
+        self.last_meta = OrchestratorMeta(
+            error=last_err or "all providers failed",
+            preferred_mode=effective,
+            attempts=attempts,
+            primary_ms=attempts[0].duration_ms if attempts else 0.0,
+            fallback_ms=attempts[1].duration_ms if len(attempts) > 1 else 0.0,
+        )
         return ProviderResult(error=last_err or "all providers failed")
 
     async def stream(
@@ -187,12 +240,15 @@ class LlmOrchestrator:
         mode: Optional[ProviderMode] = None,
         overrides: Optional[RequestLlmOverrides] = None,
     ) -> AsyncIterator[str]:
-        order = provider_order(mode or self.mode)
+        effective: ProviderMode = mode or self.mode
+        order = provider_order(effective)
+        attempts: list[ProviderAttempt] = []
         last_err: Optional[str] = None
         for i, name in enumerate(order):
             prov = self._resolve_provider(name, overrides)
-            model = self._model_for(name, overrides)
+            model = self._model_for(name, overrides) or ""
             yielded = 0
+            t0 = time.perf_counter()
             try:
                 async for tok in prov.stream(
                     messages,
@@ -204,23 +260,62 @@ class LlmOrchestrator:
                     if yielded == 1:
                         self.last_meta = OrchestratorMeta(
                             provider=name,
-                            model=model or "",
+                            model=model,
                             used_fallback=i > 0,
                             fallback_from=order[0] if i > 0 else None,
+                            preferred_mode=effective,
                         )
                     yield tok
+                dt = (time.perf_counter() - t0) * 1000
                 if yielded > 0:
+                    attempts.append(
+                        ProviderAttempt(
+                            provider=name, model=model, duration_ms=dt, ok=True
+                        )
+                    )
+                    self.last_meta.primary_ms = attempts[0].duration_ms
+                    self.last_meta.fallback_ms = (
+                        attempts[1].duration_ms if len(attempts) > 1 else 0.0
+                    )
+                    self.last_meta.attempts = attempts
                     return
                 last_err = f"{name} produced no tokens"
+                attempts.append(
+                    ProviderAttempt(
+                        provider=name,
+                        model=model,
+                        duration_ms=dt,
+                        error=last_err,
+                        ok=False,
+                    )
+                )
             except Exception as e:  # noqa: BLE001
+                dt = (time.perf_counter() - t0) * 1000
                 last_err = str(e)
+                attempts.append(
+                    ProviderAttempt(
+                        provider=name,
+                        model=model,
+                        duration_ms=dt,
+                        error=last_err,
+                        ok=False,
+                    )
+                )
                 log.warning("LLM stream %s failed (yielded=%s): %s", name, yielded, e)
                 if yielded > 0:
                     self.last_meta.error = last_err
+                    self.last_meta.attempts = attempts
+                    self.last_meta.primary_ms = attempts[0].duration_ms
                     raise
                 if i >= len(order) - 1:
                     self.last_meta = OrchestratorMeta(
-                        provider=name, model=model or "", error=last_err
+                        provider=name,
+                        model=model,
+                        error=last_err,
+                        preferred_mode=effective,
+                        primary_ms=attempts[0].duration_ms if attempts else dt,
+                        fallback_ms=attempts[1].duration_ms if len(attempts) > 1 else 0.0,
+                        attempts=attempts,
                     )
                     raise
                 continue

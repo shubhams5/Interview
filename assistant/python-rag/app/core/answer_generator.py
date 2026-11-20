@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Literal, Optional, Protocol
@@ -66,6 +67,16 @@ class AnswerPlan:
     reason: str = ""
 
 
+def _has_node_qualifier(diag: RetrievalDiagnostics) -> bool:
+    for q in diag.qualifiers or []:
+        low = (q or "").lower().replace(" ", "")
+        if low in ("node.js", "nodejs") or low == "node":
+            return True
+    # Belt: original text (qualifiers empty on older diagnostics)
+    blob = f"{diag.original} {' '.join(diag.concepts or [])}".lower()
+    return bool(re.search(r"\bnode\.?js\b", blob))
+
+
 def _strong_direct_kb(diag: RetrievalDiagnostics, evidence: list[Candidate]) -> bool:
     """
     Direct KB without exact match: single relevant record with coverage signals.
@@ -74,6 +85,9 @@ def _strong_direct_kb(diag: RetrievalDiagnostics, evidence: list[Candidate]) -> 
     if not evidence or len(evidence) != 1:
         return False
     if diag.needs_synthesis or diag.intent in ("comparison", "scenario"):
+        return False
+    # Generic KB must not auto-complete Node.js-specific questions
+    if _has_node_qualifier(diag):
         return False
     top = evidence[0]
     if not (top.answer or "").strip():
@@ -105,16 +119,26 @@ def decide_plan(
     diagnostics: RetrievalDiagnostics, evidence: list[Candidate]
 ) -> tuple[PlanDecision, str]:
     """Central answer decision — used by ask + stream."""
-    if diagnostics.exact_match_id and evidence:
+    relevant = [c for c in evidence if (c.answer or "").strip()]
+
+    if diagnostics.exact_match_id and relevant:
         kind = diagnostics.exact_match_kind or "canonical"
+        # Verified alias/canonical is direct — except Node.js-qualified vs generic KB
+        if _has_node_qualifier(diagnostics):
+            return (
+                "hybrid",
+                f"exact {kind} match but Node.js-qualified — synthesize with KB",
+            )
         return "direct_kb", f"exact {kind} match"
 
-    relevant = [c for c in evidence if (c.answer or "").strip()]
     if not relevant:
         return "llm_only", "no relevant evidence"
 
     if diagnostics.needs_synthesis or diagnostics.intent in ("comparison", "scenario"):
         return "hybrid", "needs synthesis with KB evidence"
+
+    if _has_node_qualifier(diagnostics):
+        return "hybrid", "Node.js-qualified query with generic/related KB evidence"
 
     if _strong_direct_kb(diagnostics, relevant):
         return "direct_kb", "strong single-record coverage"
@@ -251,12 +275,13 @@ class AnswerGenerator:
             )
 
         overrides = self._overrides(req)
+        preferred = self._mode(req)
         t0 = time.perf_counter()
         try:
             kwargs: dict[str, Any] = {
                 "max_tokens": self._budget(req),
                 "temperature": self.settings.llm_temperature,
-                "mode": self._mode(req),
+                "mode": preferred,
             }
             if isinstance(self.llm, LlmOrchestrator):
                 kwargs["overrides"] = overrides
@@ -279,6 +304,7 @@ class AnswerGenerator:
                     diagnostics=plan.diagnostics,
                     sources=plan.evidence,
                     error=f"LLM failed ({e}); showing best KB evidence",
+                    llm_preferred_mode=preferred,
                 )
             return AskResponse(
                 answer="",
@@ -286,8 +312,14 @@ class AnswerGenerator:
                 diagnostics=plan.diagnostics,
                 sources=plan.evidence,
                 error=f"LLM failed: {e}",
+                llm_preferred_mode=preferred,
             )
         gen_ms = (time.perf_counter() - t0) * 1000
+        meta = getattr(self.llm, "last_meta", None)
+        used_fb = bool(getattr(meta, "used_fallback", False)) if meta else None
+        primary_ms = getattr(meta, "primary_ms", None) if meta else None
+        fallback_ms = getattr(meta, "fallback_ms", None) if meta else None
+        pref_mode = getattr(meta, "preferred_mode", None) or preferred
         if (err and not text.strip()) or not text.strip():
             detail = err or "Empty LLM response"
             if plan.decision == "hybrid" and plan.kb_answer:
@@ -300,6 +332,10 @@ class AnswerGenerator:
                     error=f"LLM failed ({detail}); showing best KB evidence",
                     llm_provider=provider,
                     llm_model=model,
+                    llm_used_fallback=used_fb,
+                    llm_preferred_mode=pref_mode,
+                    llm_primary_ms=primary_ms,
+                    llm_fallback_ms=fallback_ms,
                 )
             return AskResponse(
                 answer="",
@@ -310,6 +346,10 @@ class AnswerGenerator:
                 error=f"LLM failed: {detail}",
                 llm_provider=provider,
                 llm_model=model,
+                llm_used_fallback=used_fb,
+                llm_preferred_mode=pref_mode,
+                llm_primary_ms=primary_ms,
+                llm_fallback_ms=fallback_ms,
             )
         return AskResponse(
             answer=text,
@@ -319,6 +359,10 @@ class AnswerGenerator:
             generation_ms=gen_ms,
             llm_provider=provider,
             llm_model=model,
+            llm_used_fallback=used_fb,
+            llm_preferred_mode=pref_mode,
+            llm_primary_ms=primary_ms,
+            llm_fallback_ms=fallback_ms,
         )
 
     async def stream_events(self, req: AskRequest) -> AsyncIterator[dict[str, Any]]:
@@ -347,6 +391,9 @@ class AnswerGenerator:
                 done["llm_provider"] = meta.provider
                 done["llm_model"] = meta.model
                 done["used_fallback"] = meta.used_fallback
+                done["llm_preferred_mode"] = meta.preferred_mode
+                done["llm_primary_ms"] = meta.primary_ms
+                done["llm_fallback_ms"] = meta.fallback_ms
             yield done
         except Exception as e:  # noqa: BLE001
             err_ev: dict[str, Any] = {
@@ -358,6 +405,9 @@ class AnswerGenerator:
             if meta is not None:
                 err_ev["llm_provider"] = meta.provider
                 err_ev["llm_model"] = meta.model
+                err_ev["used_fallback"] = meta.used_fallback
+                err_ev["llm_primary_ms"] = meta.primary_ms
+                err_ev["llm_fallback_ms"] = meta.fallback_ms
             # Fallback only before first token, and only when KB evidence was planned
             if yielded == 0 and plan.decision == "hybrid" and plan.kb_answer:
                 err_ev["fallback_answer"] = plan.kb_answer

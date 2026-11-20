@@ -23,6 +23,124 @@ __all__ = [
     "topic_label",
 ]
 
+# Grammatical filler — not useful as FTS AND terms
+_FTS_STOPWORDS = frozenset(
+    {
+        "a",
+        "an",
+        "the",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "of",
+        "to",
+        "and",
+        "or",
+        "in",
+        "for",
+        "on",
+        "with",
+        "as",
+        "by",
+        "from",
+        "at",
+        "it",
+        "its",
+        "this",
+        "that",
+        "how",
+        "what",
+        "why",
+        "when",
+        "where",
+        "which",
+        "who",
+        "does",
+        "do",
+        "did",
+        "can",
+        "could",
+        "would",
+        "should",
+        "will",
+        "just",
+        "please",
+        "about",
+        "into",
+        "over",
+        "under",
+        "work",
+        "works",
+        "working",
+        "explain",
+        "describe",
+        "define",
+        "tell",
+        "me",
+        "mean",
+        "means",
+        "exactly",
+    }
+)
+
+# Multi-word / punctuated tech kept as single MATCH phrases (must match indexed text)
+_FTS_PHRASES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\basync\s*/\s*await\b", re.I), "async/await"),
+    (re.compile(r"\bevent\s+loop\b", re.I), "event loop"),
+    (re.compile(r"\bcall\s+stack\b", re.I), "call stack"),
+    (re.compile(r"\bnode\.?js\b", re.I), "Node.js"),
+    (re.compile(r"\bjava\s*script\b", re.I), "JavaScript"),
+    (re.compile(r"\btype\s*script\b", re.I), "TypeScript"),
+    (re.compile(r"\bnext\s*tick\b", re.I), "nextTick"),
+    (re.compile(r"\bset\s*immediate\b", re.I), "setImmediate"),
+    (re.compile(r"\bc\+\+\b", re.I), "C++"),
+    (re.compile(r"\bc#\b", re.I), "C#"),
+]
+
+
+def _fts_meaningful_terms(query: str) -> list[str]:
+    """Stopword-filtered MATCH terms; preserve technical phrases/identifiers."""
+    s = (query or "").strip()
+    if not s:
+        return []
+    phrases: list[str] = []
+    for pat, canon in _FTS_PHRASES:
+        if pat.search(s):
+            phrases.append(canon)
+            s = pat.sub(" ", s)
+    s = re.sub(r"[^\w\s+#.\-]", " ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    tokens: list[str] = []
+    for t in s.split():
+        low = t.lower()
+        if low in _FTS_STOPWORDS or len(t) < 2:
+            continue
+        tokens.append(t)
+    # Dedupe preserve order (phrases first — stronger signal)
+    out: list[str] = []
+    seen: set[str] = set()
+    for t in [*phrases, *tokens]:
+        key = t.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(t)
+    return out[:12]
+
+
+def _fts_quote(term: str) -> str:
+    return '"' + term.replace('"', "") + '"'
+
+
+def _fts_and_expr(terms: list[str]) -> str:
+    return " ".join(_fts_quote(t) for t in terms)
+
+
+def _fts_or_expr(terms: list[str]) -> str:
+    return " OR ".join(_fts_quote(t) for t in terms)
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -234,15 +352,38 @@ class KnowledgeRepository:
         return "\n".join(json.dumps(r, ensure_ascii=False) for r in rows)
 
     def fts_search(self, query: str, limit: int = 20) -> list[tuple[str, float]]:
-        q = re.sub(r"[^\w\s+#.\-]", " ", query).strip()
-        if not q:
+        """
+        Lexical search with stopword filtering.
+        Prefer AND of meaningful terms; if empty, OR fallback (still BM25-ordered).
+        Returned scores are rank-derived (higher=better), not calibrated confidence.
+        """
+        terms = _fts_meaningful_terms(query)
+        if not terms:
             return []
-        tokens = [t for t in q.split() if len(t) > 1]
-        if not tokens:
-            return []
-        match = " ".join(f'"{t}"' for t in tokens[:12])
-        try:
+        rows = self._fts_match(_fts_and_expr(terms), limit)
+        if not rows and len(terms) > 1:
+            rows = self._fts_match(_fts_or_expr(terms), limit)
+        if not rows:
+            # Last resort: LIKE on first meaningful term (keeps API non-empty path)
+            like = f"%{terms[0]}%"
             rows = self.conn.execute(
+                """
+                SELECT id, 0.0 AS score FROM knowledge_records
+                WHERE status = 'active' AND (question LIKE ? OR answer LIKE ?)
+                LIMIT ?
+                """,
+                (like, like, limit),
+            ).fetchall()
+        out: list[tuple[str, float]] = []
+        for rank, r in enumerate(rows):
+            out.append((r["id"], 1.0 / (1.0 + rank)))
+        return out
+
+    def _fts_match(self, match: str, limit: int) -> list[Any]:
+        if not match.strip():
+            return []
+        try:
+            return self.conn.execute(
                 """
                 SELECT id, bm25(knowledge_fts) AS score
                 FROM knowledge_fts
@@ -253,21 +394,7 @@ class KnowledgeRepository:
                 (match, limit),
             ).fetchall()
         except sqlite3.OperationalError:
-            like = f"%{tokens[0]}%"
-            rows = self.conn.execute(
-                """
-                SELECT id, 0.0 AS score FROM knowledge_records
-                WHERE status = 'active' AND (question LIKE ? OR answer LIKE ?)
-                LIMIT ?
-                """,
-                (like, like, limit),
-            ).fetchall()
-        # BM25 ORDER BY already ranks better-first (lower BM25). Convert to
-        # rank-based fusion scores (higher = better). Do not invert BM25 magnitude.
-        out: list[tuple[str, float]] = []
-        for rank, r in enumerate(rows):
-            out.append((r["id"], 1.0 / (1.0 + rank)))
-        return out
+            return []
 
     def _topic_fields(self, raw: KnowledgeRecordIn) -> tuple[str, str]:
         tkey = topic_key(raw.topic)

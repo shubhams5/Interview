@@ -292,6 +292,12 @@
     "answer": "The event loop checks whether the call stack is empty and then moves ready callbacks from queues to the stack for execution.",
     "difficulty": "Medium",
     "tags": [],
+    "aliases": [
+      "What is event loop?",
+      "Explain the event loop.",
+      "Explain event loop in JavaScript.",
+      "What is the JavaScript event loop?"
+    ],
     "companies": [],
     "code": "",
     "references": [],

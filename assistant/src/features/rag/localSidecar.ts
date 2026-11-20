@@ -71,6 +71,10 @@ export type SidecarAskResult = {
   error?: string | null;
   llm_provider?: string | null;
   llm_model?: string | null;
+  llm_used_fallback?: boolean | null;
+  llm_preferred_mode?: string | null;
+  llm_primary_ms?: number | null;
+  llm_fallback_ms?: number | null;
 };
 
 export class BackendUnavailableError extends Error {
