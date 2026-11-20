@@ -1071,8 +1071,18 @@ export default function App() {
               <div className="label-row">
                 <p className="label">Answer</p>
                 {answerSourceLabel(session) && (
-                  <span className="answer-badge" title={sources[0]?.question || ""}>
-                    {answerSourceLabel(session)}
+                  <span
+                    className="answer-badge"
+                    title={
+                      sources.map((s) => s.question || s.topic).filter(Boolean).join(" · ") ||
+                      undefined
+                    }
+                  >
+                    {session.mode === "kb" || session.mode === "fast-path"
+                      ? sources.length > 1
+                        ? `KB answer · ${sources.length} sources`
+                        : "KB answer"
+                      : answerSourceLabel(session)}
                   </span>
                 )}
                 <button type="button" onClick={() => scrollAnswer("top")} title="Scroll to top">
@@ -1090,12 +1100,14 @@ export default function App() {
               )}
               {!compact && sources.length > 0 && (
                 <p className="sources">
-                  Sources:{" "}
+                  {session.mode === "kb" || session.mode === "fast-path"
+                    ? "KB sources: "
+                    : "Sources: "}
                   {sources
-                    .slice(0, 5)
+                    .slice(0, 6)
                     .map((s) => {
-                      const title = s.sourceTitle || s.topic;
-                      return `${title} (${Number(s.score).toFixed(2)})`;
+                      const title = s.question || s.sourceTitle || s.topic;
+                      return title;
                     })
                     .join(" · ")}
                 </p>

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Literal, Optional, Protocol
 
 from app.config import Settings
+from app.core.kb_answer_aggregator import AggregationResult, aggregate_kb_answer
 from app.core.retrieval_engine import RetrievalEngine
 from app.llm.prompts import build_messages
 from app.llm.providers.orchestrator import (
@@ -19,7 +19,6 @@ from app.schemas.retrieval import AskRequest, AskResponse, Candidate, RetrievalD
 AnswerType = Literal["kb_grounded", "hybrid", "llm_generated", "error"]
 PlanDecision = Literal["direct_kb", "hybrid", "llm_only"]
 
-# Mode fractions of Settings.llm_max_tokens (ceiling)
 _MODE_RATIO = {"quick": 0.4, "balanced": 0.7, "detailed": 1.0}
 _MODE_FLOOR = {"quick": 120, "balanced": 200, "detailed": 250}
 
@@ -65,102 +64,24 @@ class AnswerPlan:
     kb_answer: str = ""
     messages: list[dict[str, str]] = field(default_factory=list)
     reason: str = ""
-
-
-def _has_node_qualifier(diag: RetrievalDiagnostics) -> bool:
-    for q in diag.qualifiers or []:
-        low = (q or "").lower().replace(" ", "")
-        if low in ("node.js", "nodejs") or low == "node":
-            return True
-    # Belt: original text (qualifiers empty on older diagnostics)
-    blob = f"{diag.original} {' '.join(diag.concepts or [])}".lower()
-    return bool(re.search(r"\bnode\.?js\b", blob))
-
-
-def _strong_direct_kb(diag: RetrievalDiagnostics, evidence: list[Candidate]) -> bool:
-    """
-    Direct KB without exact match: single relevant record with coverage signals.
-    Never treat CrossEncoder score as calibrated probability.
-    """
-    if not evidence or len(evidence) != 1:
-        return False
-    if diag.needs_synthesis or diag.intent in ("comparison", "scenario"):
-        return False
-    # Generic KB must not auto-complete Node.js-specific questions
-    if _has_node_qualifier(diag):
-        return False
-    top = evidence[0]
-    if not (top.answer or "").strip():
-        return False
-    scores = top.scores or {}
-    if scores.get("exact", 0) > 0 or top.method == "exact":
-        return True
-    # Strong lexical rank (rank 0) + concept coverage for definition/general
-    if diag.intent in ("definition", "general"):
-        fts = float(scores.get("fts", 0.0))
-        covered = bool(top.concepts_covered) or (
-            diag.concepts
-            and any(
-                c.lower() in (top.question or "").lower() for c in diag.concepts
-            )
-        )
-        if fts >= 1.0 and covered:  # rank 0 only
-            return True
-        # Alias-list hit via retrieval methods
-        if diag.methods.get("alias", 0) > 0 and top.id in {
-            c.id for c in diag.primary
-        }:
-            if fts >= 0.5 and covered:
-                return True
-    return False
+    aggregation: Optional[AggregationResult] = None
 
 
 def decide_plan(
     diagnostics: RetrievalDiagnostics, evidence: list[Candidate]
 ) -> tuple[PlanDecision, str]:
-    """Central answer decision — used by ask + stream."""
-    relevant = [c for c in evidence if (c.answer or "").strip()]
-
-    if diagnostics.exact_match_id and relevant:
-        kind = diagnostics.exact_match_kind or "canonical"
-        # Verified alias/canonical is direct — except Node.js-qualified vs generic KB
-        if _has_node_qualifier(diagnostics):
-            return (
-                "hybrid",
-                f"exact {kind} match but Node.js-qualified — synthesize with KB",
-            )
-        return "direct_kb", f"exact {kind} match"
-
-    if not relevant:
-        return "llm_only", "no relevant evidence"
-
-    if diagnostics.needs_synthesis or diagnostics.intent in ("comparison", "scenario"):
-        return "hybrid", "needs synthesis with KB evidence"
-
-    if _has_node_qualifier(diagnostics):
-        return "hybrid", "Node.js-qualified query with generic/related KB evidence"
-
-    if _strong_direct_kb(diagnostics, relevant):
-        return "direct_kb", "strong single-record coverage"
-
-    if len(relevant) > 1:
-        return "hybrid", "multiple relevant KB records"
-
-    # Single weak/related-ish hit — prefer LLM without forcing unrelated KB dump
-    top = relevant[0]
-    scores = top.scores or {}
-    weak = (
-        float(scores.get("fts", 0.0)) < 0.5
-        and float(scores.get("dense", 0.0)) < 0.72
-        and not top.concepts_covered
-        and top.method != "exact"
-    )
-    if weak:
-        return "llm_only", "weak / insufficient evidence"
-    return "hybrid", "single record needs LLM phrasing"
+    """
+    KB-first decision via aggregator sufficiency.
+    Exact match is strongest signal but not required when combined evidence answers.
+    """
+    agg = aggregate_kb_answer(diagnostics, evidence)
+    if agg.is_sufficient:
+        return "direct_kb", agg.reason or "KB evidence sufficient"
+    if agg.selected:
+        return "hybrid", agg.reason or "KB evidence incomplete — LLM synthesis"
+    return "llm_only", agg.reason or "no relevant evidence"
 
 
-# Back-compat alias for older tests
 def should_use_kb_fast_path(
     diagnostics: RetrievalDiagnostics, evidence: list[Candidate]
 ) -> tuple[bool, str]:
@@ -198,28 +119,40 @@ class AnswerGenerator:
         return token_budget_for(self.settings, req.answer_length)
 
     def plan(self, req: AskRequest) -> AnswerPlan:
+        """
+        Pipeline: retrieve → rank (engine) → aggregate/dedupe → sufficiency →
+        deterministic KB answer OR LLM fallback with relevant context only.
+        """
+        t0 = time.perf_counter()
         diag = self.engine.search(req.question)
-        raw_evidence = [*diag.primary, *diag.supporting]
-        decision, reason = decide_plan(diag, raw_evidence)
+        raw = [*diag.primary, *diag.supporting]
+        agg = aggregate_kb_answer(diag, raw)
+        agg_ms = (time.perf_counter() - t0) * 1000
+        # Stash lightweight timing in methods for diagnostics (non-breaking)
+        methods = dict(diag.methods or {})
+        methods["aggregate_ms"] = int(agg_ms)
+        methods["kb_sufficient"] = 1 if agg.is_sufficient else 0
+        diag.methods = methods
 
-        if decision == "direct_kb":
+        if agg.is_sufficient:
             return AnswerPlan(
                 diagnostics=diag,
-                evidence=raw_evidence[:1] if raw_evidence else [],
+                evidence=agg.selected,
                 answer_type="kb_grounded",
                 use_llm=False,
-                decision=decision,
-                kb_answer=raw_evidence[0].answer if raw_evidence else "",
-                reason=reason,
+                decision="direct_kb",
+                kb_answer=agg.answer,
+                reason=agg.reason or "KB evidence sufficient",
+                aggregation=agg,
             )
 
-        if decision == "llm_only":
+        if not agg.selected:
             return AnswerPlan(
                 diagnostics=diag,
-                evidence=[],  # do not send irrelevant KB to LLM
+                evidence=[],
                 answer_type="llm_generated",
                 use_llm=True,
-                decision=decision,
+                decision="llm_only",
                 kb_answer="",
                 messages=build_messages(
                     req.question,
@@ -229,30 +162,33 @@ class AnswerGenerator:
                     personal=req.personal_context if req.include_personal_context else None,
                     max_tokens_hint=self._budget(req),
                 ),
-                reason=reason,
+                reason=agg.reason or "no relevant evidence",
+                aggregation=agg,
             )
 
-        # hybrid
+        # Insufficient but relevant — LLM with only selected evidence
         return AnswerPlan(
             diagnostics=diag,
-            evidence=raw_evidence,
+            evidence=agg.selected,
             answer_type="hybrid",
             use_llm=True,
-            decision=decision,
-            kb_answer=raw_evidence[0].answer if raw_evidence else "",
+            decision="hybrid",
+            kb_answer=agg.answer,
             messages=build_messages(
                 req.question,
                 diag.intent,
                 diag.concepts,
-                raw_evidence,
+                agg.selected,
                 personal=req.personal_context if req.include_personal_context else None,
                 max_tokens_hint=self._budget(req),
             ),
-            reason=reason,
+            reason=agg.reason or "KB incomplete — LLM synthesis",
+            aggregation=agg,
         )
 
     def plan_meta(self, plan: AnswerPlan) -> dict[str, Any]:
-        return {
+        agg = plan.aggregation
+        meta: dict[str, Any] = {
             "event": "meta",
             "answer_type": plan.answer_type,
             "use_llm": plan.use_llm,
@@ -260,8 +196,21 @@ class AnswerGenerator:
             "reason": plan.reason,
             "sources": [c.model_dump() for c in plan.evidence],
             "diagnostics": plan.diagnostics.model_dump(),
+            # KB text ready immediately when sufficient (and as draft for hybrid UI)
             "answer": plan.kb_answer if not plan.use_llm else "",
         }
+        if agg is not None:
+            meta["aggregation"] = {
+                "primary_source_id": agg.primary_source_id,
+                "supporting_source_ids": agg.supporting_source_ids,
+                "source_ids": agg.source_ids,
+                "source_questions": agg.source_questions,
+                "coverage": agg.coverage,
+                "is_sufficient": agg.is_sufficient,
+                "reason": agg.reason,
+                "rejection_reason": agg.rejection_reason,
+            }
+        return meta
 
     async def ask(self, req: AskRequest) -> AskResponse:
         plan = self.plan(req)
@@ -369,6 +318,7 @@ class AnswerGenerator:
         plan = self.plan(req)
         yield self.plan_meta(plan)
         if not plan.use_llm:
+            # Answer already in meta — no provider init / no tokens
             yield {"event": "done", "answer_type": plan.answer_type}
             return
 
@@ -408,7 +358,6 @@ class AnswerGenerator:
                 err_ev["used_fallback"] = meta.used_fallback
                 err_ev["llm_primary_ms"] = meta.primary_ms
                 err_ev["llm_fallback_ms"] = meta.fallback_ms
-            # Fallback only before first token, and only when KB evidence was planned
             if yielded == 0 and plan.decision == "hybrid" and plan.kb_answer:
                 err_ev["fallback_answer"] = plan.kb_answer
             yield err_ev
@@ -423,7 +372,6 @@ class AnswerGenerator:
                 yield str(ev.get("token") or "")
             elif ev.get("event") == "error":
                 if ev.get("partial"):
-                    # Partial already streamed — do not append full KB answer
                     return
                 fb = (ev.get("fallback_answer") or "").strip()
                 if fb:

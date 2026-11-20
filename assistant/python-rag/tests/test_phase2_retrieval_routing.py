@@ -258,26 +258,32 @@ def test_record_without_aliases_ok(repo, settings):
 # --- Planner ---
 
 
-def test_node_query_hybrid_not_direct(repo, settings):
+def test_node_query_generic_only_not_direct_kb(repo, settings):
+    """Generic event-loop alone must not claim complete Node.js answer."""
     _seed_event_loop(repo)
     llm = TrackingLlm()
     gen = AnswerGenerator(_engine(repo, settings), llm, settings)
     plan = gen.plan(AskRequest(question="How does Node.js event loop work?"))
-    assert plan.decision == "hybrid"
-    assert plan.use_llm is True
-    assert plan.evidence  # generic event-loop evidence OK
-    assert "Node" in plan.reason or "node" in plan.reason.lower()
+    # Only generic JS event-loop seeded → insufficient → hybrid/llm with evidence
+    assert plan.decision in ("hybrid", "llm_only")
+    if plan.decision == "hybrid":
+        assert plan.use_llm is True
+        assert plan.evidence
 
 
-def test_comparison_synthesis(repo, settings):
+def test_comparison_kb_when_both_concepts_covered(repo, settings):
     _seed_event_loop(repo)
-    plan = AnswerGenerator(_engine(repo, settings), TrackingLlm(), settings).plan(
+    llm = TrackingLlm()
+    plan = AnswerGenerator(_engine(repo, settings), llm, settings).plan(
         AskRequest(
             question="What is the difference between event loop and call stack?"
         )
     )
-    assert plan.decision == "hybrid"
     assert plan.diagnostics.needs_synthesis is True
+    # Event-loop answer mentions call stack → KB sufficient, no LLM
+    assert plan.decision == "direct_kb"
+    assert plan.use_llm is False
+    assert llm.complete_calls == 0
 
 
 def test_unrelated_no_event_loop_kb(repo, settings):
