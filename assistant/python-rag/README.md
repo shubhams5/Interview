@@ -12,7 +12,7 @@ pip install faster-whisper   # STT (mic / system audio)
 # optional neural models (large download — user consent):
 # pip install sentence-transformers
 
-set RAG_TOKEN=dev-token-change-me
+set RAG_TOKEN=ia-000000000000498c18e988a9a8325618
 set RAG_DATA_DIR=%LOCALAPPDATA%\interview-assistant\rag
 set RAG_PORT=8787
 set RAG_LLM_BASE_URL=http://127.0.0.1:11434/v1

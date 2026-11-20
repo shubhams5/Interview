@@ -4,7 +4,7 @@ DEPRECATED — STT now lives in the unified FastAPI backend.
 
   cd assistant/python-rag
   pip install faster-whisper
-  set RAG_TOKEN=dev-token-change-me
+  set RAG_TOKEN=ia-000000000000498c18e988a9a8325618
   python -m app.main
 
 Flask-compatible routes on http://127.0.0.1:8787 :

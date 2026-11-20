@@ -5,7 +5,7 @@
  * Run: node scripts/e2e_smoke.mjs
  */
 const base = (process.env.E2E_BASE_URL || "http://127.0.0.1:8787").replace(/\/$/, "");
-const token = process.env.E2E_TOKEN || process.env.RAG_TOKEN || "dev-token-change-me";
+const token = process.env.E2E_TOKEN || process.env.RAG_TOKEN || "ia-000000000000498c18e988a9a8325618";
 
 function fail(msg) {
   console.error("FAIL:", msg);

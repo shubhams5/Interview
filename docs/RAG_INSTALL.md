@@ -6,7 +6,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 pip install pytest   # optional
-set RAG_TOKEN=dev-token-change-me
+set RAG_TOKEN=ia-000000000000498c18e988a9a8325618
 set RAG_DATA_DIR=%LOCALAPPDATA%\interview-assistant\rag
 python -m app.main
 ```

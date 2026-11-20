@@ -11,7 +11,7 @@ class Settings(BaseSettings):
 
     host: str = "127.0.0.1"
     port: int = 8787
-    token: str = "dev-token-change-me"
+    token: str = "ia-000000000000498c18e988a9a8325618"
     data_dir: Path = Path("./data")
     db_name: str = "knowledge.sqlite3"
     # Comma-separated. Empty → built-in localhost / Tauri origins.

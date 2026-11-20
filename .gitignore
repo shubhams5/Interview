@@ -49,3 +49,9 @@ venv/
 assistant/package.json
 assistant/package-lock.json
 assistant/src-tauri/Cargo.lock
+
+.venv/
+__pycache__/
+*.pyc
+models/
+.env

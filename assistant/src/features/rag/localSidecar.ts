@@ -87,7 +87,7 @@ export class BackendUnavailableError extends Error {
 function browserDefaults() {
   return {
     baseUrl: localStorage.getItem(LS_BASE) || "http://127.0.0.1:8787",
-    token: localStorage.getItem(LS_TOKEN) || "dev-token-change-me",
+    token: localStorage.getItem(LS_TOKEN) || "ia-000000000000498c18e988a9a8325618",
   };
 }
 

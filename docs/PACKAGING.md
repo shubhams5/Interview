@@ -67,7 +67,7 @@ Start backend (Tauri app, or `cd python-rag && python -m app.main`), then:
 
 ```bash
 cd assistant
-set RAG_TOKEN=dev-token-change-me   # or token from app_data/rag/auth_token
+set RAG_TOKEN=ia-000000000000498c18e988a9a8325618   # or token from app_data/rag/auth_token
 npm run e2e:smoke
 ```
 

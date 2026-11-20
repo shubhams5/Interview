@@ -22,7 +22,7 @@
     "package:prepare": "node scripts/prepare-package-resources.mjs",
     "e2e:smoke": "node scripts/e2e_smoke.mjs",
     "tauri": "tauri",
-    "tauri:dev": "tauri dev",
+    "tauri:dev": "npm run package:prepare && tauri dev",
     "tauri:build": "npm run package:prepare && tauri build"
   },
   "dependencies": {
