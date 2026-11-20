@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     stt_compute_type: str = os.environ.get("WHISPER_COMPUTE", "int8")
     stt_preload: bool = False
     stt_max_upload_bytes: int = 8_000_000
+    stt_max_audio_sec: float = 60.0
+    stt_max_sessions: int = 32
+    stt_session_ttl_s: float = 600.0
 
     @property
     def db_path(self) -> Path:

@@ -29,6 +29,15 @@ def provider_order(mode: ProviderMode) -> list[str]:
 
 
 @dataclass
+class RequestLlmOverrides:
+    """Per-request provider knobs — never mutate shared provider instances."""
+
+    openrouter_model: Optional[str] = None
+    ollama_model: Optional[str] = None
+    ollama_base_url: Optional[str] = None
+
+
+@dataclass
 class OrchestratorMeta:
     provider: str = ""
     model: str = ""
@@ -69,6 +78,7 @@ class LlmOrchestrator:
         ollama_model: Optional[str] = None,
         ollama_keep_alive: Optional[str] = None,
     ) -> None:
+        """Application-level defaults only (settings UI). Not for per-ask overrides."""
         if mode:
             self.mode = mode
         if openrouter_api_key is not None:
@@ -84,14 +94,33 @@ class LlmOrchestrator:
         if ollama_keep_alive is not None:
             self.ollama.keep_alive = ollama_keep_alive
 
-    def _provider(self, name: str) -> LlmProvider:
+    def _resolve_provider(
+        self, name: str, overrides: Optional[RequestLlmOverrides]
+    ) -> LlmProvider:
         if name == "ollama":
+            if overrides and (overrides.ollama_base_url or overrides.ollama_model):
+                clone = getattr(self.ollama, "clone", None)
+                if callable(clone):
+                    return clone(
+                        base_url=overrides.ollama_base_url,
+                        model=overrides.ollama_model,
+                    )
             return self.ollama
+        if overrides and overrides.openrouter_model:
+            clone = getattr(self.openrouter, "clone", None)
+            if callable(clone):
+                return clone(model=overrides.openrouter_model)
         return self.openrouter
 
-    def _model_for(self, name: str) -> Optional[str]:
+    def _model_for(
+        self, name: str, overrides: Optional[RequestLlmOverrides] = None
+    ) -> Optional[str]:
         if name == "ollama":
+            if overrides and overrides.ollama_model:
+                return overrides.ollama_model
             return self.ollama_model or getattr(self.ollama, "model", None)
+        if overrides and overrides.openrouter_model:
+            return overrides.openrouter_model
         return self.openrouter_model or getattr(self.openrouter, "model", None)
 
     async def health(self) -> dict[str, Any]:
@@ -111,12 +140,13 @@ class LlmOrchestrator:
         max_tokens: int = 250,
         temperature: float = 0.2,
         mode: Optional[ProviderMode] = None,
+        overrides: Optional[RequestLlmOverrides] = None,
     ) -> ProviderResult:
         order = provider_order(mode or self.mode)
         last_err: Optional[str] = None
         for i, name in enumerate(order):
-            prov = self._provider(name)
-            model = self._model_for(name)
+            prov = self._resolve_provider(name, overrides)
+            model = self._model_for(name, overrides)
             result = await prov.complete(
                 messages,
                 model=model,
@@ -142,6 +172,7 @@ class LlmOrchestrator:
                 model=result.model,
                 used_fallback=used_fallback,
                 fallback_from=order[0] if used_fallback else None,
+                extras=dict(result.meta or {}),
             )
             return result
         self.last_meta = OrchestratorMeta(error=last_err or "all providers failed")
@@ -154,12 +185,13 @@ class LlmOrchestrator:
         max_tokens: int = 250,
         temperature: float = 0.2,
         mode: Optional[ProviderMode] = None,
+        overrides: Optional[RequestLlmOverrides] = None,
     ) -> AsyncIterator[str]:
         order = provider_order(mode or self.mode)
         last_err: Optional[str] = None
         for i, name in enumerate(order):
-            prov = self._provider(name)
-            model = self._model_for(name)
+            prov = self._resolve_provider(name, overrides)
+            model = self._model_for(name, overrides)
             yielded = 0
             try:
                 async for tok in prov.stream(
@@ -184,7 +216,6 @@ class LlmOrchestrator:
                 last_err = str(e)
                 log.warning("LLM stream %s failed (yielded=%s): %s", name, yielded, e)
                 if yielded > 0:
-                    # Do not switch after tokens already sent
                     self.last_meta.error = last_err
                     raise
                 if i >= len(order) - 1:

@@ -28,6 +28,13 @@ class OpenRouterProvider(LlmProvider):
         self.api_key = api_key
         return self
 
+    def clone(self, *, model: Optional[str] = None) -> "OpenRouterProvider":
+        return OpenRouterProvider(
+            api_key=self.api_key,
+            model=model or self.model,
+            timeout_s=self.timeout_s,
+        )
+
     async def health(self) -> dict[str, Any]:
         if not self.api_key:
             return {"ok": False, "provider": self.name, "detail": "API key not configured"}
@@ -62,6 +69,7 @@ class OpenRouterProvider(LlmProvider):
         model: Optional[str] = None,
         max_tokens: int = 250,
         temperature: float = 0.2,
+        extra_body: Optional[dict[str, Any]] = None,
     ) -> ProviderResult:
         if not self.api_key:
             return ProviderResult(
@@ -71,7 +79,7 @@ class OpenRouterProvider(LlmProvider):
             )
         used = model or self.model
         try:
-            text = await complete_chat_completions(
+            result = await complete_chat_completions(
                 base_url=BASE_URL,
                 api_key=self.api_key,
                 model=used,
@@ -80,12 +88,19 @@ class OpenRouterProvider(LlmProvider):
                 temperature=temperature,
                 timeout_s=self.timeout_s,
                 extra_headers=self._headers(),
+                extra_body=extra_body,
             )
-            return ProviderResult(text=text, provider=self.name, model=used)
-        except Exception as e:  # noqa: BLE001
             return ProviderResult(
-                provider=self.name, model=used, error=str(e)
+                text=result.text,
+                provider=self.name,
+                model=used,
+                meta={
+                    "finish_reason": result.finish_reason,
+                    "usage": result.usage,
+                },
             )
+        except Exception as e:  # noqa: BLE001
+            return ProviderResult(provider=self.name, model=used, error=str(e))
 
     async def stream(
         self,
@@ -94,6 +109,7 @@ class OpenRouterProvider(LlmProvider):
         model: Optional[str] = None,
         max_tokens: int = 250,
         temperature: float = 0.2,
+        extra_body: Optional[dict[str, Any]] = None,
     ) -> AsyncIterator[str]:
         if not self.api_key:
             raise RuntimeError("Missing OpenRouter API key")
@@ -107,5 +123,6 @@ class OpenRouterProvider(LlmProvider):
             temperature=temperature,
             timeout_s=self.timeout_s,
             extra_headers=self._headers(),
+            extra_body=extra_body,
         ):
             yield tok

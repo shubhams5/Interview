@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from app.core.normalize import fingerprint_question, normalize_query
 
 COMPARE_RE = re.compile(
     r"\b(difference|differences|differ|vs\.?|versus|compare|comparison|between)\b",
@@ -11,6 +12,21 @@ COMPARE_RE = re.compile(
 SCENARIO_RE = re.compile(
     r"\b(how would you|design|architect|scalable|multi-tenant|notification|"
     r"10,?000 users|distributed|high[- ]availability|fault[- ]tolerant)\b",
+    re.I,
+)
+
+# Strip leading question framing; keep technical content
+_LEAD_STRIP = re.compile(
+    r"^(?:"
+    r"what\s+happens\s+when|"
+    r"how\s+does|how\s+do|"
+    r"why\s+does|why\s+do|"
+    r"what\s+are|what\s+is|"
+    r"explain(?:\s+how)?|"
+    r"describe(?:\s+how)?|"
+    r"define|"
+    r"compare"
+    r")\s+(?:a|an|the\s+)?",
     re.I,
 )
 
@@ -23,25 +39,24 @@ class QueryAnalysis:
     concepts: list[str] = field(default_factory=list)
     needs_synthesis: bool = False
     reason: str = ""
-
-
-def normalize_query(q: str) -> str:
-    s = q.strip().lower()
-    s = re.sub(r"\s+", " ", s)
-    return s
+    fingerprint: str = ""
 
 
 def _split_compare_concepts(q: str) -> list[str]:
     m = re.search(r"between\s+(.+?)(?:\s+in\s+|\?|$)", q, re.I)
     chunk = m.group(1) if m else q
-    chunk = re.sub(r"\b(difference|differences|differ|vs\.?|versus|compare|comparison|what is|the|a|an)\b", " ", chunk, flags=re.I)
+    chunk = re.sub(
+        r"\b(difference|differences|differ|vs\.?|versus|compare|comparison|what is|the|a|an)\b",
+        " ",
+        chunk,
+        flags=re.I,
+    )
     parts = re.split(r"\band\b|,|/|\bvs\.?\b|\bversus\b", chunk, flags=re.I)
     out = []
     for p in parts:
         t = re.sub(r"\s+", " ", p).strip(" .?")
         if len(t) >= 2:
             out.append(t)
-    # dedupe preserve order
     seen = set()
     uniq = []
     for c in out:
@@ -51,9 +66,17 @@ def _split_compare_concepts(q: str) -> list[str]:
     return uniq
 
 
+def _definition_concept(normalized: str) -> str:
+    concept = _LEAD_STRIP.sub("", normalized).strip(" ?.")
+    # Drop leftover auxiliaries stuck at start
+    concept = re.sub(r"^(does|do|is|are|the|a|an)\s+", "", concept).strip()
+    return concept
+
+
 def analyze_query(question: str) -> QueryAnalysis:
     original = question.strip()
     normalized = normalize_query(original)
+    fp = fingerprint_question(original)
     if SCENARIO_RE.search(original):
         concepts = _scenario_concepts(original)
         return QueryAnalysis(
@@ -63,6 +86,7 @@ def analyze_query(question: str) -> QueryAnalysis:
             concepts=concepts,
             needs_synthesis=True,
             reason="Scenario / design question — multi-evidence retrieval",
+            fingerprint=fp,
         )
     if COMPARE_RE.search(original):
         concepts = _split_compare_concepts(original)
@@ -74,15 +98,9 @@ def analyze_query(question: str) -> QueryAnalysis:
                 concepts=concepts,
                 needs_synthesis=True,
                 reason=f"Comparison across: {', '.join(concepts)}",
+                fingerprint=fp,
             )
-    # single definition-ish
-    concept = re.sub(
-        r"^(what|why|how|explain|describe|define)\s+(is|are|a|an|the)?\s*",
-        "",
-        normalized,
-        flags=re.I,
-    )
-    concept = concept.strip(" ?.")
+    concept = _definition_concept(normalized)
     concepts = [concept] if concept else []
     return QueryAnalysis(
         original=original,
@@ -91,6 +109,7 @@ def analyze_query(question: str) -> QueryAnalysis:
         concepts=concepts,
         needs_synthesis=False,
         reason="Single-concept / definition intent",
+        fingerprint=fp,
     )
 
 
@@ -122,7 +141,6 @@ def _scenario_concepts(q: str) -> list[str]:
             seeds.append(label)
     if not seeds:
         seeds = ["system design", "scalability", "API design"]
-    # dedupe preserve order
     seen = set()
     out = []
     for s in seeds:

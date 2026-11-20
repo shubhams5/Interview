@@ -3,11 +3,12 @@ from __future__ import annotations
 import logging
 import re
 import time
-from typing import Any
+from typing import Any, Optional
 
 import numpy as np
 
 from app.config import Settings
+from app.core.normalize import fingerprint_question
 from app.core.query_analyzer import QueryAnalysis, analyze_query
 from app.core.reranker import CrossEncoderReranker
 from app.core.rrf import reciprocal_rank_fusion
@@ -18,7 +19,6 @@ from app.storage.repository import KnowledgeRepository
 
 log = logging.getLogger("rag.retrieval")
 
-# Too generic alone — do not count as concept coverage
 _GENERIC_TOKENS = frozenset(
     {
         "a",
@@ -73,8 +73,17 @@ _GENERIC_TOKENS = frozenset(
         "comparison",
         "design",
         "architecture",
+        "does",
+        "do",
+        "code",
+        "execute",
+        "executes",
     }
 )
+
+# Evidence caps — capacity alone never admits a candidate
+PRIMARY_CAP = 3
+SUPPORTING_CAP = 5
 
 
 class RetrievalEngine:
@@ -90,10 +99,28 @@ class RetrievalEngine:
         self.embedder = embedder
         self.reranker = reranker
 
+    def resolve_exact(
+        self, question: str, active: dict[str, dict[str, Any]]
+    ) -> tuple[Optional[str], Optional[str]]:
+        """Return (record_id, kind) where kind is canonical|alias. Canonical wins."""
+        qfp = fingerprint_question(question)
+        if not qfp:
+            return None, None
+        for rid, rec in active.items():
+            if fingerprint_question(rec.get("question") or "") == qfp:
+                return rid, "canonical"
+        for rid, rec in active.items():
+            for alias in rec.get("aliases") or []:
+                if fingerprint_question(str(alias)) == qfp:
+                    return rid, "alias"
+        return None, None
+
     def search(self, question: str) -> RetrievalDiagnostics:
         t0 = time.perf_counter()
         analysis = analyze_query(question)
         active = {r["id"]: r for r in self.repo.list_active()}
+
+        exact_id, exact_kind = self.resolve_exact(question, active)
 
         fts_hits = self.repo.fts_search(question, limit=self.settings.retrieval_limit)
         fts_ids = [i for i, _ in fts_hits]
@@ -107,11 +134,12 @@ class RetrievalEngine:
             for i, s in hits:
                 concept_scores[i] = max(concept_scores.get(i, 0.0), s)
 
+        # Exact fingerprint equality only — no substring false positives
         alias_ids: list[str] = []
-        qn = analysis.normalized
+        qfp = analysis.fingerprint or fingerprint_question(question)
         for rid, rec in active.items():
-            aliases = [rec["question"].lower(), *(a.lower() for a in rec.get("aliases") or [])]
-            if any(qn == a or qn in a or a in qn for a in aliases if a):
+            texts = [rec.get("question") or "", *(rec.get("aliases") or [])]
+            if any(fingerprint_question(str(t)) == qfp for t in texts if t):
                 alias_ids.append(rid)
 
         dense_ids: list[str] = []
@@ -132,6 +160,11 @@ class RetrievalEngine:
         fused = reciprocal_rank_fusion(lists, k=self.settings.rrf_k, weights=weights)
         fused = [(i, s) for i, s in fused if i in active][: self.settings.rerank_candidates]
         rrf_scores = {i: float(s) for i, s in fused}
+
+        # Ensure exact match is present for rerank/candidate build
+        if exact_id and exact_id in active and exact_id not in {i for i, _ in fused}:
+            fused = [(exact_id, 1.0)] + fused
+            rrf_scores[exact_id] = max(rrf_scores.get(exact_id, 0.0), 1.0)
 
         t_r0 = time.perf_counter()
         docs = [
@@ -156,6 +189,18 @@ class RetrievalEngine:
             rec = active[rid]
             covered = [c for c in analysis.concepts if covers_concept(rec, c)]
             rrf = rrf_scores.get(rid, 0.0)
+            method = "hybrid"
+            extra_scores: dict[str, float] = {
+                "fts": fts_scores.get(rid, 0.0),
+                "dense": dense_scores.get(rid, 0.0),
+                "concept": concept_scores.get(rid, 0.0),
+                "rrf": rrf,
+                "rerank": rerank_map.get(rid, 0.0),
+            }
+            if exact_id and rid == exact_id:
+                method = "exact"
+                extra_scores["exact"] = 1.0
+                extra_scores["exact_kind"] = 1.0 if exact_kind == "canonical" else 0.5
             candidates.append(
                 Candidate(
                     id=rid,
@@ -163,19 +208,43 @@ class RetrievalEngine:
                     answer=rec["answer"],
                     topic=rec["topic"],
                     score=float(score),
-                    method="hybrid",
-                    scores={
-                        "fts": fts_scores.get(rid, 0.0),
-                        "dense": dense_scores.get(rid, 0.0),
-                        "concept": concept_scores.get(rid, 0.0),
-                        "rrf": rrf,
-                        "rerank": rerank_map.get(rid, 0.0),
-                    },
+                    method=method,
+                    scores=extra_scores,
                     concepts_covered=covered,
                 )
             )
 
-        primary, supporting, rejected = select_evidence(analysis, candidates)
+        if exact_id and exact_id in active:
+            # Surface exact match first for planner
+            exact_cand = next((c for c in candidates if c.id == exact_id), None)
+            if exact_cand is None:
+                rec = active[exact_id]
+                exact_cand = Candidate(
+                    id=exact_id,
+                    question=rec["question"],
+                    answer=rec["answer"],
+                    topic=rec["topic"],
+                    score=1.0,
+                    method="exact",
+                    scores={"exact": 1.0, "fts": fts_scores.get(exact_id, 0.0)},
+                    concepts_covered=[
+                        c for c in analysis.concepts if covers_concept(rec, c)
+                    ],
+                    role="primary",
+                    reason=f"Exact {exact_kind} match",
+                )
+                candidates.insert(0, exact_cand)
+            else:
+                exact_cand.role = "primary"
+                exact_cand.reason = f"Exact {exact_kind} match"
+            primary, supporting, rejected = [exact_cand], [], [
+                c for c in candidates if c.id != exact_id
+            ]
+            for c in rejected:
+                c.role = "related"
+                c.reason = "Superseded by exact match"
+        else:
+            primary, supporting, rejected = select_evidence(analysis, candidates)
 
         methods = {
             "fts": len(fts_ids),
@@ -185,6 +254,7 @@ class RetrievalEngine:
             "stale_embeddings_skipped": dense_diag.get("stale", 0),
             "bad_embeddings_skipped": dense_diag.get("bad", 0),
             "rerank_applied": 1 if reranked else 0,
+            "exact_match": 1 if exact_id else 0,
         }
         return RetrievalDiagnostics(
             original=analysis.original,
@@ -198,6 +268,9 @@ class RetrievalEngine:
             retrieval_ms=(time.perf_counter() - t0) * 1000,
             rerank_ms=rerank_ms,
             methods=methods,
+            exact_match_id=exact_id,
+            exact_match_kind=exact_kind,
+            needs_synthesis=analysis.needs_synthesis,
         )
 
     def _dense_search(
@@ -259,12 +332,38 @@ def _tokens(text: str) -> list[str]:
 
 
 def _meaningful_tokens(concept: str) -> list[str]:
-    toks = [t for t in _tokens(concept) if t not in _GENERIC_TOKENS and len(t) > 1]
-    return toks
+    return [t for t in _tokens(concept) if t not in _GENERIC_TOKENS and len(t) > 1]
+
+
+def _token_variants(tok: str) -> set[str]:
+    """Light singular/plural variants — no NLP stemmer."""
+    out = {tok}
+    if tok.endswith("ies") and len(tok) > 4:
+        out.add(tok[:-3] + "y")
+    if tok.endswith("es") and len(tok) > 3:
+        out.add(tok[:-2])
+    if tok.endswith("s") and len(tok) > 2:
+        out.add(tok[:-1])
+    else:
+        out.add(tok + "s")
+        out.add(tok + "es")
+    return {t for t in out if t}
+
+
+def _soft_present(tok: str, hay_tokens: set[str], hay: str) -> bool:
+    for v in _token_variants(tok):
+        if v in hay_tokens or v in hay:
+            return True
+    # Prefix overlap: tracking ~ track, retries ~ retry
+    if len(tok) >= 4:
+        for t in hay_tokens:
+            if len(t) >= 4 and (tok.startswith(t) or t.startswith(tok)):
+                return True
+    return False
 
 
 def covers_concept(rec: dict[str, Any], concept: str) -> bool:
-    """Supporting coverage signal — not an absolute relevance gate."""
+    """Require phrase or title-field token coverage — not scattered answer words."""
     concept_l = (concept or "").strip().lower()
     if not concept_l:
         return False
@@ -275,32 +374,54 @@ def covers_concept(rec: dict[str, Any], concept: str) -> bool:
     aliases = [str(a).lower() for a in (rec.get("aliases") or [])]
     subtopics = [str(s).lower() for s in (rec.get("subtopics") or [])]
     tags = [str(t).lower() for t in (rec.get("tags") or [])]
-    hay_parts = [
-        rec.get("question") or "",
-        (rec.get("answer") or "")[:800],
-        rec.get("topic") or "",
-        " ".join(aliases),
-        " ".join(subtopics),
-        " ".join(tags),
-    ]
-    hay = " ".join(hay_parts).lower()
-    hay_tokens = set(_tokens(hay))
+    question = (rec.get("question") or "").lower()
+    topic = (rec.get("topic") or "").lower()
+    answer = ((rec.get("answer") or "")[:800]).lower()
 
-    # Phrase match (concept as contiguous string)
-    if concept_l in hay:
+    title_parts = [question, topic, " ".join(aliases), " ".join(subtopics), " ".join(tags)]
+    title_hay = " ".join(title_parts)
+    title_tokens = set(_tokens(title_hay))
+
+    if concept_l in title_hay:
         return True
-    # Alias / subtopic exact-ish
     for a in aliases + subtopics + tags:
-        if concept_l == a or concept_l in a or a in concept_l:
-            if any(m in a for m in meaningful):
-                return True
+        if concept_l == a:
+            return True
+        cfp = fingerprint_question(concept_l)
+        if cfp and fingerprint_question(a) == cfp:
+            return True
 
-    # All meaningful tokens present (substring OR token)
-    for m in meaningful:
-        if m in hay_tokens or m in hay:
-            continue
-        return False
-    return True
+    if all(_soft_present(m, title_tokens, title_hay) for m in meaningful):
+        return True
+
+    # Answer: contiguous phrase only (avoid incidental token hits)
+    if concept_l in answer:
+        return True
+    # Answer soft: all meaningful tokens present (phrase-ish multi-token concepts)
+    ans_tokens = set(_tokens(answer))
+    if len(meaningful) >= 2 and all(_soft_present(m, ans_tokens, answer) for m in meaningful):
+        return True
+    return False
+
+
+def _has_independent_signal(c: Candidate) -> bool:
+    """Relevance without treating CrossEncoder score as calibrated confidence."""
+    scores = c.scores or {}
+    if scores.get("exact", 0) > 0:
+        return True
+    if c.method == "exact":
+        return True
+    # Rank-based FTS: 1/(1+rank) — top two ranks are >= 0.5
+    if float(scores.get("fts", 0.0)) >= 0.5:
+        return True
+    if float(scores.get("concept", 0.0)) >= 0.5:
+        return True
+    # Dense cosine — only when fairly high
+    if float(scores.get("dense", 0.0)) >= 0.72:
+        return True
+    if c.concepts_covered:
+        return True
+    return False
 
 
 def select_evidence(
@@ -326,37 +447,40 @@ def select_evidence(
         if analysis.intent == "comparison":
             if gained:
                 role = "primary" if not primary else "complementary"
-                take(c, role, f"Covers: {', '.join(gained)}", primary if role == "primary" else supporting)
+                take(
+                    c,
+                    role,
+                    f"Covers: {', '.join(gained)}",
+                    primary if role == "primary" else supporting,
+                )
                 for g in gained:
                     uncovered.discard(g)
-            elif not primary:
-                take(c, "primary", "Best comparison match", primary)
-            elif len(supporting) < 4:
-                take(c, "supporting", "Supporting comparison evidence", supporting)
+            elif not primary and _has_independent_signal(c):
+                take(c, "primary", "Best comparison match with retrieval signal", primary)
             else:
-                take(c, "related", "Related but unused — budget filled", rejected)
+                take(c, "related", "No new comparison coverage", rejected)
             continue
 
         if analysis.intent == "scenario":
-            if not primary:
+            if not primary and _has_independent_signal(c):
                 take(c, "primary", "Primary scenario evidence", primary)
                 for g in c.concepts_covered:
                     uncovered.discard(g)
-            elif gained or len(supporting) < 5:
-                reason = (
-                    f"Complementary scenario: {', '.join(gained)}"
-                    if gained
-                    else "Complementary scenario evidence"
+            elif gained:
+                take(
+                    c,
+                    "complementary",
+                    f"Complementary scenario: {', '.join(gained)}",
+                    supporting,
                 )
-                take(c, "complementary", reason, supporting)
                 for g in gained:
                     uncovered.discard(g)
             else:
-                take(c, "related", "Scenario budget filled", rejected)
+                take(c, "related", "No scenario concept contribution", rejected)
             continue
 
-        # definition / general
-        if not primary:
+        # definition / general — never fill by capacity alone
+        if not primary and _has_independent_signal(c):
             take(c, "primary", "Best match", primary)
             for g in c.concepts_covered:
                 uncovered.discard(g)
@@ -364,13 +488,13 @@ def select_evidence(
             take(c, "complementary", f"Adds coverage: {', '.join(gained)}", supporting)
             for g in gained:
                 uncovered.discard(g)
-        elif len(supporting) < 3 and c.score > 0:
-            take(c, "supporting", "Supporting evidence", supporting)
+        elif _has_independent_signal(c) and len(supporting) < SUPPORTING_CAP and primary:
+            # Strong independent signal only — still not capacity-only
+            take(c, "supporting", "Independent retrieval signal", supporting)
         else:
-            take(c, "related", "No new concept coverage", rejected)
+            take(c, "related", "Insufficient relevance signal", rejected)
 
-    # Comparison: pull missing concept sides if present in candidates
-    if analysis.intent == "comparison" and len(analysis.concepts) >= 2:
+    if analysis.intent in ("comparison", "scenario") and analysis.concepts:
         for concept in analysis.concepts:
             if concept not in uncovered:
                 continue
@@ -378,13 +502,15 @@ def select_evidence(
                 if c.id in selected_ids:
                     continue
                 if concept in c.concepts_covered:
+                    # Move out of rejected if previously parked there
+                    rejected[:] = [r for r in rejected if r.id != c.id]
                     take(
                         c,
                         "complementary",
-                        f"Forced complementary for missing side: {concept}",
+                        f"Forced complementary for missing concept: {concept}",
                         supporting,
                     )
                     uncovered.discard(concept)
                     break
 
-    return primary[:3], supporting[:5], rejected
+    return primary[:PRIMARY_CAP], supporting[:SUPPORTING_CAP], rejected

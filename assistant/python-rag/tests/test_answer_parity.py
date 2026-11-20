@@ -25,6 +25,7 @@ class FakeLlm:
         max_tokens: int = 200,
         temperature: float = 0.2,
         mode: Any = None,
+        overrides: Any = None,
     ) -> ProviderResult:
         self.complete_calls += 1
         return ProviderResult(text="LLM ANSWER", provider="fake", model="fake")
@@ -36,6 +37,7 @@ class FakeLlm:
         max_tokens: int = 200,
         temperature: float = 0.2,
         mode: Any = None,
+        overrides: Any = None,
     ) -> AsyncIterator[str]:
         self.stream_calls += 1
         yield "LLM "
@@ -115,6 +117,8 @@ def test_should_use_kb_fast_path_rules():
         supporting=[],
         rejected=[],
         retrieval_ms=1,
+        exact_match_id="1",
+        exact_match_kind="canonical",
     )
     strong = Candidate(
         id="1",
@@ -122,8 +126,8 @@ def test_should_use_kb_fast_path_rules():
         answer="X is Y.",
         topic="T",
         score=0.95,
-        method="hybrid",
-        scores={"fts": 0.6, "rrf": 0.02},
+        method="exact",
+        scores={"exact": 1.0, "fts": 1.0, "rrf": 0.02},
     )
     ok, _ = should_use_kb_fast_path(diag, [strong])
     assert ok is True

@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -31,6 +31,7 @@ from app.schemas.knowledge import (
     ReindexResponse,
 )
 from app.schemas.retrieval import AskRequest, AskResponse, SearchRequest
+from app.security import set_token_getter, verify_token
 from app.speech.stt.engine import SttEngine
 from app.speech.stt.routes import bind as bind_stt_routes
 from app.speech.stt.routes import router as stt_router
@@ -58,20 +59,6 @@ class AppState:
 
 
 state = AppState()
-
-
-def verify_token(
-    authorization: Optional[str] = Header(default=None),
-    x_rag_token: Optional[str] = Header(default=None),
-):
-    expected = state.settings.token
-    got = None
-    if authorization and authorization.lower().startswith("bearer "):
-        got = authorization[7:].strip()
-    elif x_rag_token:
-        got = x_rag_token.strip()
-    if not got or got != expected:
-        raise HTTPException(status_code=401, detail="Unauthorized")
 
 
 @asynccontextmanager
@@ -122,8 +109,16 @@ async def lifespan(app: FastAPI):
         device=settings.stt_device,
         compute_type=settings.stt_compute_type,
     )
-    stt_sessions = SttSessionStore()
-    bind_stt_routes(stt, stt_sessions, settings.stt_max_upload_bytes)
+    stt_sessions = SttSessionStore(
+        max_sessions=settings.stt_max_sessions,
+        ttl_s=settings.stt_session_ttl_s,
+    )
+    bind_stt_routes(
+        stt,
+        stt_sessions,
+        settings.stt_max_upload_bytes,
+        max_sec=settings.stt_max_audio_sec,
+    )
 
     state.settings = settings
     state.conn = conn
@@ -137,6 +132,7 @@ async def lifespan(app: FastAPI):
     state.indexer = indexer
     state.stt = stt
     state.stt_sessions = stt_sessions
+    set_token_getter(lambda: state.settings.token)
 
     if repo.stats(str(settings.db_path), None, False, False).total == 0:
         seeded = _seed_bundled(repo)

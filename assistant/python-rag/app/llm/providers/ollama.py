@@ -74,6 +74,20 @@ class OllamaProvider(LlmProvider):
         h = await self.health()
         return list(h.get("models") or [])
 
+    def clone(
+        self,
+        *,
+        base_url: Optional[str] = None,
+        model: Optional[str] = None,
+    ) -> "OllamaProvider":
+        return OllamaProvider(
+            base_url=base_url or self.base_url,
+            model=model or self.model,
+            keep_alive=self.keep_alive,
+            timeout_s=self.timeout_s,
+            api_key=self.api_key,
+        )
+
     async def complete(
         self,
         messages: list[dict[str, str]],
@@ -84,7 +98,7 @@ class OllamaProvider(LlmProvider):
     ) -> ProviderResult:
         used = model or self.model
         try:
-            text = await complete_chat_completions(
+            result = await complete_chat_completions(
                 base_url=_openai_base(self.base_url),
                 api_key=self.api_key,
                 model=used,
@@ -97,7 +111,15 @@ class OllamaProvider(LlmProvider):
                     "options": {"num_predict": max_tokens},
                 },
             )
-            return ProviderResult(text=text, provider=self.name, model=used)
+            return ProviderResult(
+                text=result.text,
+                provider=self.name,
+                model=used,
+                meta={
+                    "finish_reason": result.finish_reason,
+                    "usage": result.usage,
+                },
+            )
         except Exception as e:  # noqa: BLE001
             return ProviderResult(provider=self.name, model=used, error=str(e))
 

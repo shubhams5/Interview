@@ -63,6 +63,9 @@ class RetrievalDiagnostics(BaseModel):
     retrieval_ms: float
     rerank_ms: float = 0.0
     methods: dict[str, int] = Field(default_factory=dict)
+    exact_match_id: Optional[str] = None
+    exact_match_kind: Optional[Literal["canonical", "alias"]] = None
+    needs_synthesis: bool = False
 
 
 class AskResponse(BaseModel):

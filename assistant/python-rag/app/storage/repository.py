@@ -9,9 +9,19 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 from uuid import uuid4
 
+from app.core.normalize import fingerprint_question
 from app.schemas.knowledge import ImportReport, KnowledgeRecordIn, KnowledgeStats
 
 log = logging.getLogger("rag.repo")
+
+# Re-export for callers that import fingerprint from repository
+__all__ = [
+    "KnowledgeRepository",
+    "fingerprint_question",
+    "content_hash",
+    "topic_key",
+    "topic_label",
+]
 
 
 def _now() -> str:
@@ -58,22 +68,40 @@ def content_hash(question: str, answer: str) -> str:
     return h.hexdigest()
 
 
-def fingerprint_question(q: str) -> str:
-    s = q.lower()
-    s = re.sub(r"[?.!,;:]+$", "", s)
-    for prefix in (
-        r"^what\s+are\s+",
-        r"^what\s+is\s+(?:a|an|the)\s+",
-        r"^what\s+is\s+",
-        r"^explain\s+(?:how\s+)?(?:a|an|the\s+)?",
-        r"^describe\s+(?:how\s+)?(?:a|an|the\s+)?",
-        r"^define\s+(?:a|an|the\s+)?",
-    ):
-        s = re.sub(prefix, "", s)
-    tokens = re.findall(r"[a-z0-9+#.\-]+", s)
-    stop = {"a", "an", "the", "is", "are", "of", "to", "and", "or", "in", "for"}
-    tokens = [t for t in tokens if t not in stop]
-    return " ".join(tokens)
+def _meta_sig(raw: KnowledgeRecordIn) -> str:
+    """Fingerprint of non-QA metadata so unchanged Q/A still updates aliases/tags/etc."""
+    parts = [
+        json.dumps(raw.aliases or [], sort_keys=True),
+        json.dumps(raw.tags or [], sort_keys=True),
+        json.dumps(raw.subtopics or [], sort_keys=True),
+        str(raw.difficulty or ""),
+        str(raw.status or "active"),
+        str(raw.code or ""),
+        str(raw.origin or ""),
+        str(raw.topic or ""),
+    ]
+    h = hashlib.sha256()
+    for p in parts:
+        h.update(p.encode("utf-8"))
+        h.update(b"\0")
+    return h.hexdigest()
+
+
+def _row_meta_sig(row: sqlite3.Row) -> str:
+    return _meta_sig(
+        KnowledgeRecordIn(
+            question=row["question"] or "x",
+            answer=row["answer"] or "x",
+            topic=row["topic"] or "imported",
+            aliases=json.loads(row["aliases_json"] or "[]"),
+            tags=json.loads(row["tags_json"] or "[]"),
+            subtopics=json.loads(row["subtopics_json"] or "[]"),
+            difficulty=row["difficulty"],
+            status=row["status"] or "active",
+            code=row["code"],
+            origin=row["origin"] or "imported",
+        )
+    )
 
 
 def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
@@ -234,10 +262,11 @@ class KnowledgeRepository:
                 """,
                 (like, like, limit),
             ).fetchall()
+        # BM25 ORDER BY already ranks better-first (lower BM25). Convert to
+        # rank-based fusion scores (higher = better). Do not invert BM25 magnitude.
         out: list[tuple[str, float]] = []
-        for r in rows:
-            raw = float(r["score"] or 0)
-            out.append((r["id"], 1.0 / (1.0 + abs(raw))))
+        for rank, r in enumerate(rows):
+            out.append((r["id"], 1.0 / (1.0 + rank)))
         return out
 
     def _topic_fields(self, raw: KnowledgeRecordIn) -> tuple[str, str]:
@@ -317,23 +346,36 @@ class KnowledgeRepository:
         self, records: list[KnowledgeRecordIn], replace_duplicates: bool = False
     ) -> ImportReport:
         """
-        Upsert rules (Phase 5):
-        1. Match by id first — preserve FE ids; update when content changes.
-        2. Else match by question fingerprint — skip or replace.
+        Upsert rules:
+        1. Match by id first — preserve FE ids; update content or metadata changes.
+        2. Else match by question fingerprint among active records — skip or replace.
         3. Else insert (keep provided id when present).
+        Disabled records do not block new inserts via fingerprint (active-only index).
+        In-batch duplicate fingerprints are deterministic: first wins unless replace.
         """
         report = ImportReport(ok=True)
         by_fp: dict[str, str] = {}
         by_id: dict[str, str] = {}
         hash_by_id: dict[str, str] = {}
+        meta_by_id: dict[str, str] = {}
+        q_by_id: dict[str, str] = {}
         for row in self.conn.execute(
-            "SELECT id, question, content_hash FROM knowledge_records"
+            """
+            SELECT id, question, content_hash, status, topic, aliases_json, tags_json,
+                   subtopics_json, difficulty, code, origin, answer
+            FROM knowledge_records
+            """
         ).fetchall():
             by_id[row["id"]] = row["id"]
-            by_fp[fingerprint_question(row["question"])] = row["id"]
+            q_by_id[row["id"]] = row["question"] or ""
             hash_by_id[row["id"]] = row["content_hash"] or ""
+            meta_by_id[row["id"]] = _row_meta_sig(row)
+            # Active-only fingerprint index for duplicate detection
+            if (row["status"] or "active") == "active":
+                by_fp[fingerprint_question(row["question"])] = row["id"]
 
         changed_ids: list[str] = []
+        batch_fps: set[str] = set()
 
         for raw in records:
             q = (raw.question or "").strip()
@@ -344,33 +386,17 @@ class KnowledgeRepository:
             tkey, tlabel = self._topic_fields(raw)
             fp = fingerprint_question(q)
             ch = content_hash(q, a)
+            msig = _meta_sig(raw)
             now = _now()
             status = raw.status or "active"
             rid_in = (raw.id or "").strip()
 
-            if rid_in and rid_in in by_id:
-                if hash_by_id.get(rid_in) == ch and not replace_duplicates:
-                    report.skipped_duplicate += 1
-                    continue
-                self._apply_update(
-                    record_id=rid_in,
-                    raw=raw,
-                    q=q,
-                    a=a,
-                    tkey=tkey,
-                    tlabel=tlabel,
-                    ch=ch,
-                    now=now,
-                )
-                by_fp[fp] = rid_in
-                hash_by_id[rid_in] = ch
-                changed_ids.append(rid_in)
-                report.updated += 1
-                continue
-
-            existing_fp_id = by_fp.get(fp)
-            if existing_fp_id:
-                if replace_duplicates:
+            # In-batch fingerprint collision (different rows, same fp)
+            if fp in batch_fps and not (rid_in and rid_in in by_id):
+                if replace_duplicates and fp in by_fp:
+                    existing_fp_id = by_fp[fp]
+                    old_q = q_by_id.get(existing_fp_id, "")
+                    old_fp = fingerprint_question(old_q) if old_q else ""
                     self._apply_update(
                         record_id=existing_fp_id,
                         raw=raw,
@@ -381,14 +407,86 @@ class KnowledgeRepository:
                         ch=ch,
                         now=now,
                     )
+                    if old_fp and old_fp != fp and by_fp.get(old_fp) == existing_fp_id:
+                        del by_fp[old_fp]
+                    by_fp[fp] = existing_fp_id
                     hash_by_id[existing_fp_id] = ch
+                    meta_by_id[existing_fp_id] = msig
+                    q_by_id[existing_fp_id] = q
                     changed_ids.append(existing_fp_id)
                     report.updated += 1
                 else:
                     report.skipped_duplicate += 1
                 continue
 
+            if rid_in and rid_in in by_id:
+                content_same = hash_by_id.get(rid_in) == ch
+                meta_same = meta_by_id.get(rid_in) == msig
+                if content_same and meta_same and not replace_duplicates:
+                    report.skipped_duplicate += 1
+                    batch_fps.add(fp)
+                    continue
+                old_q = q_by_id.get(rid_in, "")
+                old_fp = fingerprint_question(old_q) if old_q else ""
+                self._apply_update(
+                    record_id=rid_in,
+                    raw=raw,
+                    q=q,
+                    a=a,
+                    tkey=tkey,
+                    tlabel=tlabel,
+                    ch=ch,
+                    now=now,
+                )
+                if old_fp and old_fp != fp and by_fp.get(old_fp) == rid_in:
+                    del by_fp[old_fp]
+                if status == "active":
+                    by_fp[fp] = rid_in
+                elif by_fp.get(fp) == rid_in:
+                    del by_fp[fp]
+                hash_by_id[rid_in] = ch
+                meta_by_id[rid_in] = msig
+                q_by_id[rid_in] = q
+                batch_fps.add(fp)
+                changed_ids.append(rid_in)
+                report.updated += 1
+                continue
+
+            existing_fp_id = by_fp.get(fp)
+            if existing_fp_id:
+                if replace_duplicates:
+                    old_q = q_by_id.get(existing_fp_id, "")
+                    old_fp = fingerprint_question(old_q) if old_q else ""
+                    self._apply_update(
+                        record_id=existing_fp_id,
+                        raw=raw,
+                        q=q,
+                        a=a,
+                        tkey=tkey,
+                        tlabel=tlabel,
+                        ch=ch,
+                        now=now,
+                    )
+                    if old_fp and old_fp != fp and by_fp.get(old_fp) == existing_fp_id:
+                        del by_fp[old_fp]
+                    by_fp[fp] = existing_fp_id
+                    hash_by_id[existing_fp_id] = ch
+                    meta_by_id[existing_fp_id] = msig
+                    q_by_id[existing_fp_id] = q
+                    batch_fps.add(fp)
+                    changed_ids.append(existing_fp_id)
+                    report.updated += 1
+                else:
+                    report.skipped_duplicate += 1
+                    batch_fps.add(fp)
+                continue
+
             rid = rid_in or f"{tkey}-{uuid4().hex[:10]}"
+            if rid in by_id:
+                # Provided id collides with existing different question — update path
+                # already handled; treat as skip to avoid unique constraint errors
+                report.skipped_duplicate += 1
+                continue
             source_json = json.dumps(raw.source.model_dump()) if raw.source else None
             sources_json = json.dumps([s.model_dump() for s in (raw.sources or [])])
             self.conn.execute(
@@ -421,9 +519,12 @@ class KnowledgeRepository:
             )
             if status == "active":
                 self._reindex_fts(rid)
-            by_fp[fp] = rid
+                by_fp[fp] = rid
             by_id[rid] = rid
             hash_by_id[rid] = ch
+            meta_by_id[rid] = msig
+            q_by_id[rid] = q
+            batch_fps.add(fp)
             changed_ids.append(rid)
             report.added += 1
 
