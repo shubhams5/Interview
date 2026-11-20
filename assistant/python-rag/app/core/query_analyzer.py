@@ -34,14 +34,29 @@ _TRAILING_FILLER = re.compile(
     re.I,
 )
 
-# Runtime / language qualifiers — kept as contextual signals, not main concept
+# Runtime / language / framework names that can scope a concept
 _QUALIFIER_PATS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bnode\.?js\b", re.I), "Node.js"),
     (re.compile(r"\bjava\s*script\b", re.I), "JavaScript"),
     (re.compile(r"\btype\s*script\b", re.I), "TypeScript"),
     (re.compile(r"\breact(?:\.?js)?\b", re.I), "React"),
     (re.compile(r"\bpython\b", re.I), "Python"),
+    (re.compile(r"\bnest\.?js\b", re.I), "NestJS"),
+    (re.compile(r"\bkubernetes\b|\bk8s\b", re.I), "Kubernetes"),
+    (re.compile(r"\bmongo(?:db)?\b", re.I), "MongoDB"),
+    (re.compile(r"\bpostgres(?:ql)?\b", re.I), "PostgreSQL"),
 ]
+
+# Peel a tech name as qualifier only when a standalone concept core remains
+_CONCEPT_CORE = re.compile(
+    r"\b("
+    r"event\s+loop|call\s+stack|hooks?|closure|hoisting|promises?|"
+    r"middleware|dependency\s+injection|authentication|authorization|"
+    r"jwt|pod|scheduling|cluster|worker\s+threads?|"
+    r"dead\s+letter|rate\s+limit(?:ing)?|load\s+balanc(?:er|ing)?"
+    r")\b",
+    re.I,
+)
 
 
 @dataclass
@@ -81,30 +96,43 @@ def _split_compare_concepts(q: str) -> list[str]:
 
 
 def _extract_qualifiers(text: str) -> tuple[str, list[str]]:
-    """Pull runtime/language qualifiers out; return (remainder, qualifiers)."""
+    """
+    Pull runtime/language qualifiers out; return (remainder, qualifiers).
+
+    Tech names stay in the concept when they are the subject
+    (e.g. "JavaScript execute code"). They become qualifiers only for
+    "in <tech>" scoping or when a standalone concept core remains after peel
+    (e.g. "JavaScript event loop" → concept "event loop", qualifier JavaScript).
+    """
     qualifiers: list[str] = []
-    # Prefer "in <lang>" form
+    # Prefer "in <tech>" form — always a scoping qualifier
     in_m = re.search(
-        r"\s+in\s+(node\.?js|javascript|typescript|react(?:\.?js)?|python)\s*$",
+        r"\s+in\s+(node\.?js|java\s*script|type\s*script|react(?:\.?js)?|python|"
+        r"nest\.?js|kubernetes|k8s|mongo(?:db)?|postgres(?:ql)?)\s*$",
         text,
         re.I,
     )
     if in_m:
         raw = in_m.group(1)
         for pat, label in _QUALIFIER_PATS:
-            if pat.fullmatch(raw) or pat.search(raw):
+            if pat.fullmatch(raw.strip()) or pat.search(raw):
                 qualifiers.append(label)
                 break
         else:
-            qualifiers.append(raw)
+            qualifiers.append(raw.strip())
         text = (text[: in_m.start()] + text[in_m.end() :]).strip()
 
     remainder = text
     for pat, label in _QUALIFIER_PATS:
-        if pat.search(remainder):
+        if not pat.search(remainder):
+            continue
+        trial = pat.sub(" ", remainder)
+        trial = re.sub(r"\s+", " ", trial).strip(" .?")
+        # Only peel when a recognizable concept core remains
+        if trial and _CONCEPT_CORE.search(trial):
             if label not in qualifiers:
                 qualifiers.append(label)
-            remainder = pat.sub(" ", remainder)
+            remainder = trial
     remainder = re.sub(r"\s+", " ", remainder).strip(" .?")
     return remainder, qualifiers
 

@@ -81,7 +81,23 @@ def test_how_does_strips_auxiliary():
     a = analyze_query("How does JavaScript execute code?")
     joined = " ".join(a.concepts).lower()
     assert "does" not in joined.split()
+    # Subject technology stays in the concept (not peeled as filler)
     assert "javascript" in joined
+    assert "execute" in joined
+
+
+def test_tech_subject_not_stripped_as_qualifier():
+    """Technology as sentence subject remains in concept; scoping form becomes qualifier."""
+    subj = analyze_query("How does TypeScript narrow types?")
+    assert "typescript" in " ".join(subj.concepts).lower()
+
+    scoped = analyze_query("Explain event loop in TypeScript")
+    assert scoped.concepts == ["event loop"]
+    assert "TypeScript" in scoped.qualifiers
+
+    leading = analyze_query("Explain the Python event loop")
+    # If "event loop" core remains, language may be qualifier
+    assert "event loop" in " ".join(leading.concepts).lower()
 
 
 def test_exact_canonical_no_llm(repo, settings):
@@ -252,7 +268,7 @@ def test_fts_rank_preserves_bm25_order(repo, settings):
         assert hits[0][1] > hits[1][1]
 
 
-def test_needs_synthesis_forces_hybrid(repo, settings):
+def test_needs_synthesis_kb_when_both_sides_covered(repo, settings):
     repo.upsert_many(
         [
             KnowledgeRecordIn(
@@ -268,15 +284,22 @@ def test_needs_synthesis_forces_hybrid(repo, settings):
         ]
     )
     repo.rebuild_fts()
-    gen = AnswerGenerator(_engine(repo, settings), TrackingLlm(), settings)
+    llm = TrackingLlm()
+    gen = AnswerGenerator(_engine(repo, settings), llm, settings)
     plan = gen.plan(
         AskRequest(
             question="What is the difference between stateful and stateless components?"
         )
     )
     assert plan.diagnostics.needs_synthesis is True
-    assert plan.decision == "hybrid"
-    assert plan.use_llm is True
+    # Both comparison concepts covered by KB → direct_kb, zero provider calls
+    assert plan.decision == "direct_kb"
+    assert plan.use_llm is False
+    assert {c.question for c in plan.evidence} >= {
+        "What are stateful components?",
+        "What are stateless components?",
+    }
+    assert llm.complete_calls == 0
 
 
 def test_llm_only_strips_irrelevant_evidence(repo, settings):
@@ -432,7 +455,8 @@ def test_token_limit_exhaustion():
         asyncio.run(run())
 
 
-def test_stream_fail_before_token_uses_kb_fallback(repo, settings):
+def test_stream_kb_sufficient_skips_provider(repo, settings):
+    """Both comparison sides in KB → direct_kb; stream never calls provider."""
     repo.upsert_many(
         [
             KnowledgeRecordIn(
@@ -448,15 +472,8 @@ def test_stream_fail_before_token_uses_kb_fallback(repo, settings):
         ]
     )
     repo.rebuild_fts()
-
-    class FailImmediate(TrackingLlm):
-        async def stream(self, messages, *, max_tokens=200, temperature=0.2, mode=None, overrides=None):
-            self.stream_calls += 1
-            raise RuntimeError("no tokens")
-            yield  # pragma: no cover
-
-    gen = AnswerGenerator(_engine(repo, settings), FailImmediate(), settings)
-    # Comparison/hybrid path so kb_answer exists
+    llm = TrackingLlm()
+    gen = AnswerGenerator(_engine(repo, settings), llm, settings)
     req = AskRequest(
         question="What is the difference between hoisting and the temporal dead zone?"
     )
@@ -465,6 +482,44 @@ def test_stream_fail_before_token_uses_kb_fallback(repo, settings):
         return [ev async for ev in gen.stream_events(req)]
 
     events = asyncio.run(run())
+    assert events[0]["event"] == "meta"
+    assert events[0]["use_llm"] is False
+    assert events[0].get("answer")
+    assert not any(e.get("event") == "error" for e in events)
+    assert llm.stream_calls == 0
+    assert llm.complete_calls == 0
+
+
+def test_stream_fail_before_token_uses_kb_fallback(repo, settings):
+    """Incomplete comparison → hybrid; provider fail before tokens keeps KB draft."""
+    repo.upsert_many(
+        [
+            KnowledgeRecordIn(
+                question="What is hoisting?",
+                answer="KB HOIST",
+                topic="JavaScript",
+            )
+            # TDZ side intentionally missing → insufficient comparison coverage
+        ]
+    )
+    repo.rebuild_fts()
+
+    class FailImmediate(TrackingLlm):
+        async def stream(self, messages, *, max_tokens=200, temperature=0.2, mode=None, overrides=None):
+            self.stream_calls += 1
+            raise RuntimeError("no tokens")
+            yield  # pragma: no cover
+
+    gen = AnswerGenerator(_engine(repo, settings), FailImmediate(), settings)
+    req = AskRequest(
+        question="What is the difference between hoisting and the temporal dead zone?"
+    )
+
+    async def run():
+        return [ev async for ev in gen.stream_events(req)]
+
+    events = asyncio.run(run())
+    assert events[0]["use_llm"] is True
     err = next(e for e in events if e.get("event") == "error")
     assert err.get("partial") is False
     assert err.get("fallback_answer")
