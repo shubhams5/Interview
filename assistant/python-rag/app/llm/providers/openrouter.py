@@ -4,7 +4,11 @@ from typing import Any, AsyncIterator, Optional
 
 import httpx
 
-from app.llm.openai_compat import complete_chat_completions, stream_chat_completions
+from app.llm.openai_compat import (
+    LlmHttpError,
+    complete_chat_completions,
+    stream_chat_completions,
+)
 from app.llm.providers.base import LlmProvider, ProviderResult
 
 DEFAULT_MODEL = "openai/gpt-4o-mini"
@@ -76,6 +80,10 @@ class OpenRouterProvider(LlmProvider):
                 provider=self.name,
                 model=model or self.model,
                 error="Missing OpenRouter API key",
+                meta={
+                    "fallback_reason": "missing_api_key",
+                    "error_type": "config",
+                },
             )
         used = model or self.model
         try:
@@ -97,10 +105,26 @@ class OpenRouterProvider(LlmProvider):
                 meta={
                     "finish_reason": result.finish_reason,
                     "usage": result.usage,
+                    "generation_id": result.generation_id,
+                    "http_status": result.http_status,
+                    "content_present": True,
                 },
             )
+        except LlmHttpError as e:
+            meta = e.diag.as_log_dict()
+            return ProviderResult(
+                provider=self.name, model=used, error=str(e), meta=meta
+            )
         except Exception as e:  # noqa: BLE001
-            return ProviderResult(provider=self.name, model=used, error=str(e))
+            return ProviderResult(
+                provider=self.name,
+                model=used,
+                error=str(e),
+                meta={
+                    "error_type": type(e).__name__,
+                    "fallback_reason": "unhandled_exception",
+                },
+            )
 
     async def stream(
         self,

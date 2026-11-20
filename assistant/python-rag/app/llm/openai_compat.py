@@ -1,3 +1,5 @@
+"""OpenAI-compatible chat completions client (OpenRouter + Ollama /v1)."""
+
 from __future__ import annotations
 
 import json
@@ -16,6 +18,86 @@ class CompletionResult:
     finish_reason: Optional[str] = None
     usage: dict[str, Any] = field(default_factory=dict)
     raw: dict[str, Any] = field(default_factory=dict)
+    generation_id: Optional[str] = None
+    http_status: int = 200
+
+
+@dataclass
+class ParseDiag:
+    """Sanitized completion diagnostics — no prompts, keys, or full bodies."""
+
+    http_status: int = 0
+    finish_reason: Optional[str] = None
+    content_present: bool = False
+    error_type: Optional[str] = None
+    error_code: Optional[str] = None
+    generation_id: Optional[str] = None
+    fallback_reason: Optional[str] = None
+    model: Optional[str] = None
+
+    def as_log_dict(self) -> dict[str, Any]:
+        return {
+            "http_status": self.http_status,
+            "finish_reason": self.finish_reason,
+            "content_present": self.content_present,
+            "error_type": self.error_type,
+            "error_code": self.error_code,
+            "generation_id": self.generation_id,
+            "fallback_reason": self.fallback_reason,
+            "model": self.model,
+        }
+
+
+def _sanitize_error_obj(err: Any) -> tuple[Optional[str], Optional[str], str]:
+    """Return (error_type, error_code, short_message) without dumping secrets."""
+    if err is None:
+        return None, None, ""
+    if isinstance(err, str):
+        return "error", None, err[:200]
+    if isinstance(err, dict):
+        et = err.get("type") or err.get("code") or "error"
+        code = err.get("code")
+        if code is not None:
+            code = str(code)[:64]
+        msg = err.get("message") or err.get("msg") or str(err)
+        # Drop anything that looks like a bearer token
+        msg_s = str(msg)[:200]
+        if "bearer " in msg_s.lower() or "sk-" in msg_s:
+            msg_s = "[redacted provider message]"
+        return str(et)[:64], code, msg_s
+    return type(err).__name__, None, str(err)[:200]
+
+
+def normalize_message_content(content: Any) -> str:
+    """Accept string or OpenAI-style content parts; never invent text."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts: list[str] = []
+        for p in content:
+            if isinstance(p, str):
+                parts.append(p)
+            elif isinstance(p, dict):
+                if isinstance(p.get("text"), str):
+                    parts.append(p["text"])
+                elif isinstance(p.get("content"), str):
+                    parts.append(p["content"])
+        return "".join(parts).strip()
+    return str(content).strip()
+
+
+def _log_diag(event: str, diag: ParseDiag) -> None:
+    log.info("llm_http_%s %s", event, diag.as_log_dict())
+
+
+class LlmHttpError(RuntimeError):
+    """Provider HTTP/parse failure with sanitized diagnostics attached."""
+
+    def __init__(self, message: str, diag: ParseDiag):
+        super().__init__(message)
+        self.diag = diag
 
 
 async def stream_chat_completions(
@@ -47,30 +129,74 @@ async def stream_chat_completions(
     if extra_headers:
         headers.update(extra_headers)
 
-    async with httpx.AsyncClient(timeout=timeout_s) as client:
-        async with client.stream("POST", url, headers=headers, json=payload) as resp:
-            if resp.status_code >= 400:
-                body = await resp.aread()
-                raise RuntimeError(f"LLM HTTP {resp.status_code}: {body[:400]!r}")
-            async for line in resp.aiter_lines():
-                if not line.startswith("data:"):
-                    continue
-                data = line[5:].strip()
-                if not data or data == "[DONE]":
-                    continue
-                try:
-                    obj = json.loads(data)
-                except json.JSONDecodeError:
-                    continue
-                if obj.get("error"):
-                    raise RuntimeError(str(obj["error"]))
-                choices = obj.get("choices") or []
-                if not choices:
-                    continue
-                delta = choices[0].get("delta") or {}
-                token = delta.get("content") or ""
-                if token:
-                    yield token
+    diag = ParseDiag(model=model)
+    try:
+        async with httpx.AsyncClient(timeout=timeout_s) as client:
+            async with client.stream("POST", url, headers=headers, json=payload) as resp:
+                diag.http_status = resp.status_code
+                if resp.status_code >= 400:
+                    body = await resp.aread()
+                    snippet = body[:200].decode("utf-8", errors="replace")
+                    diag.error_type = "http_error"
+                    diag.error_code = str(resp.status_code)
+                    diag.fallback_reason = f"http_{resp.status_code}"
+                    _log_diag("stream_reject", diag)
+                    raise LlmHttpError(
+                        f"LLM HTTP {resp.status_code}: {snippet!r}", diag
+                    )
+                gen_id: Optional[str] = None
+                finish: Optional[str] = None
+                yielded = 0
+                async for line in resp.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if not data or data == "[DONE]":
+                        continue
+                    try:
+                        obj = json.loads(data)
+                    except json.JSONDecodeError:
+                        continue
+                    if not gen_id and isinstance(obj.get("id"), str):
+                        gen_id = obj["id"]
+                        diag.generation_id = gen_id
+                    if obj.get("error"):
+                        et, code, msg = _sanitize_error_obj(obj["error"])
+                        diag.error_type = et
+                        diag.error_code = code
+                        diag.fallback_reason = "embedded_stream_error"
+                        _log_diag("stream_reject", diag)
+                        raise LlmHttpError(msg or str(obj["error"]), diag)
+                    choices = obj.get("choices") or []
+                    if not choices:
+                        continue
+                    choice = choices[0] or {}
+                    fr = choice.get("finish_reason")
+                    if fr:
+                        finish = fr
+                        diag.finish_reason = fr
+                    delta = choice.get("delta") or {}
+                    token = delta.get("content") or ""
+                    if token:
+                        yielded += 1
+                        diag.content_present = True
+                        yield token
+                diag.finish_reason = finish
+                if yielded == 0:
+                    diag.fallback_reason = "stream_empty_tokens"
+                    _log_diag("stream_empty", diag)
+    except LlmHttpError:
+        raise
+    except httpx.TimeoutException as e:
+        diag.error_type = "timeout"
+        diag.fallback_reason = "timeout"
+        _log_diag("stream_reject", diag)
+        raise LlmHttpError(f"LLM timeout: {e}", diag) from e
+    except httpx.HTTPError as e:
+        diag.error_type = "httpx_error"
+        diag.fallback_reason = "transport_error"
+        _log_diag("stream_reject", diag)
+        raise LlmHttpError(f"LLM transport: {e}", diag) from e
 
 
 async def complete_chat_completions(
@@ -103,43 +229,95 @@ async def complete_chat_completions(
     if extra_headers:
         headers.update(extra_headers)
 
-    async with httpx.AsyncClient(timeout=timeout_s) as client:
-        resp = await client.post(url, headers=headers, json=payload)
-        if resp.status_code >= 400:
-            raise RuntimeError(f"LLM HTTP {resp.status_code}: {resp.text[:400]!r}")
-        try:
-            obj = resp.json()
-        except Exception as e:  # noqa: BLE001
-            raise RuntimeError(f"LLM invalid JSON: {e}") from e
+    diag = ParseDiag(model=model)
+    try:
+        async with httpx.AsyncClient(timeout=timeout_s) as client:
+            resp = await client.post(url, headers=headers, json=payload)
+            diag.http_status = resp.status_code
+            if resp.status_code >= 400:
+                # Keep short body snippet in exception; never log Authorization
+                snippet = (resp.text or "")[:200]
+                diag.error_type = "http_error"
+                diag.error_code = str(resp.status_code)
+                diag.fallback_reason = f"http_{resp.status_code}"
+                _log_diag("complete_reject", diag)
+                raise LlmHttpError(
+                    f"LLM HTTP {resp.status_code}: {snippet!r}", diag
+                )
+            try:
+                obj = resp.json()
+            except Exception as e:  # noqa: BLE001
+                diag.error_type = "invalid_json"
+                diag.fallback_reason = "invalid_json"
+                _log_diag("complete_reject", diag)
+                raise LlmHttpError(f"LLM invalid JSON: {e}", diag) from e
+    except LlmHttpError:
+        raise
+    except httpx.TimeoutException as e:
+        diag.error_type = "timeout"
+        diag.fallback_reason = "timeout"
+        _log_diag("complete_reject", diag)
+        raise LlmHttpError(f"LLM timeout: {e}", diag) from e
+    except httpx.HTTPError as e:
+        diag.error_type = "httpx_error"
+        diag.fallback_reason = "transport_error"
+        _log_diag("complete_reject", diag)
+        raise LlmHttpError(f"LLM transport: {e}", diag) from e
+
+    gen_id = obj.get("id") if isinstance(obj.get("id"), str) else None
+    diag.generation_id = gen_id
 
     if obj.get("error"):
-        raise RuntimeError(str(obj["error"]))
+        et, code, msg = _sanitize_error_obj(obj["error"])
+        diag.error_type = et
+        diag.error_code = code
+        diag.fallback_reason = "embedded_error"
+        _log_diag("complete_reject", diag)
+        raise LlmHttpError(msg or "embedded error", diag)
 
     choices = obj.get("choices") or []
     if not choices:
-        raise RuntimeError("LLM returned no choices")
+        diag.fallback_reason = "no_choices"
+        diag.error_type = "no_choices"
+        _log_diag("complete_reject", diag)
+        raise LlmHttpError("LLM returned no choices", diag)
 
     choice = choices[0] or {}
     message = choice.get("message") or {}
-    text = (message.get("content") or "").strip()
-    # Some reasoning models put final text in alternative fields
+    text = normalize_message_content(message.get("content"))
+    # Reasoning-only is not success content (do not invent from reasoning field)
     if not text and isinstance(message.get("reasoning"), str):
-        # Do not treat reasoning-only as success content
         text = ""
     finish_reason = choice.get("finish_reason")
+    diag.finish_reason = finish_reason if isinstance(finish_reason, str) else None
+    diag.content_present = bool(text)
     usage = obj.get("usage") or {}
     if not isinstance(usage, dict):
         usage = {}
 
     if not text:
         if finish_reason == "length":
-            raise RuntimeError(
-                "LLM token budget exhausted before content (finish_reason=length)"
+            diag.fallback_reason = "empty_content_finish_length"
+            diag.error_type = "empty_content"
+            _log_diag("complete_reject", diag)
+            raise LlmHttpError(
+                "LLM token budget exhausted before content (finish_reason=length)",
+                diag,
             )
-        raise RuntimeError(
-            f"LLM empty content (finish_reason={finish_reason or 'unknown'})"
+        diag.fallback_reason = f"empty_content_finish_{finish_reason or 'unknown'}"
+        diag.error_type = "empty_content"
+        _log_diag("complete_reject", diag)
+        raise LlmHttpError(
+            f"LLM empty content (finish_reason={finish_reason or 'unknown'})",
+            diag,
         )
 
+    _log_diag("complete_ok", diag)
     return CompletionResult(
-        text=text, finish_reason=finish_reason, usage=usage, raw=obj
+        text=text,
+        finish_reason=diag.finish_reason,
+        usage=usage,
+        raw=obj,
+        generation_id=gen_id,
+        http_status=diag.http_status,
     )

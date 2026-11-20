@@ -168,6 +168,7 @@ class LlmOrchestrator:
         order = provider_order(effective)
         attempts: list[ProviderAttempt] = []
         last_err: Optional[str] = None
+        primary_fail_meta: dict[str, Any] = {}
         for i, name in enumerate(order):
             prov = self._resolve_provider(name, overrides)
             model = self._model_for(name, overrides) or ""
@@ -182,13 +183,40 @@ class LlmOrchestrator:
             if result.error or not (result.text or "").strip():
                 err = result.error or "empty response"
                 last_err = err
+                rmeta = dict(result.meta or {})
+                reason = (
+                    rmeta.get("fallback_reason")
+                    or ("provider_error" if result.error else "empty_response")
+                )
+                if i == 0:
+                    primary_fail_meta = {**rmeta, "fallback_reason": reason}
                 attempts.append(
                     ProviderAttempt(
                         provider=name, model=model, duration_ms=dt, error=err, ok=False
                     )
                 )
-                log.warning("LLM %s failed before output: %s", name, err)
+                # Sanitized structured fallback trigger — no prompts / keys / bodies
+                log.warning(
+                    "llm_orch_primary_fail provider=%s reason=%s http_status=%s "
+                    "finish_reason=%s content_present=%s error_type=%s error_code=%s "
+                    "generation_id=%s detail=%s",
+                    name,
+                    reason,
+                    rmeta.get("http_status"),
+                    rmeta.get("finish_reason"),
+                    rmeta.get("content_present"),
+                    rmeta.get("error_type"),
+                    rmeta.get("error_code"),
+                    rmeta.get("generation_id"),
+                    (err or "")[:200],
+                )
                 if i < len(order) - 1:
+                    log.info(
+                        "llm_orch_fallback_try from=%s to=%s reason=%s",
+                        name,
+                        order[i + 1],
+                        reason,
+                    )
                     continue
                 primary_ms = attempts[0].duration_ms if attempts else dt
                 fallback_ms = attempts[1].duration_ms if len(attempts) > 1 else 0.0
@@ -200,6 +228,7 @@ class LlmOrchestrator:
                     primary_ms=primary_ms,
                     fallback_ms=fallback_ms,
                     attempts=attempts,
+                    extras={**rmeta, "fallback_reason": reason},
                 )
                 return result
             attempts.append(
@@ -210,6 +239,18 @@ class LlmOrchestrator:
             used_fallback = i > 0
             primary_ms = attempts[0].duration_ms
             fallback_ms = attempts[1].duration_ms if used_fallback and len(attempts) > 1 else 0.0
+            extras = dict(result.meta or {})
+            if used_fallback:
+                extras["primary_fail"] = primary_fail_meta
+                extras["fallback_reason"] = primary_fail_meta.get(
+                    "fallback_reason", "primary_failed"
+                )
+                log.info(
+                    "llm_orch_fallback_ok from=%s to=%s reason=%s",
+                    order[0],
+                    name,
+                    extras["fallback_reason"],
+                )
             self.last_meta = OrchestratorMeta(
                 provider=name,
                 model=result.model,
@@ -219,7 +260,7 @@ class LlmOrchestrator:
                 primary_ms=primary_ms,
                 fallback_ms=fallback_ms,
                 attempts=attempts,
-                extras=dict(result.meta or {}),
+                extras=extras,
             )
             return result
         self.last_meta = OrchestratorMeta(
@@ -292,6 +333,12 @@ class LlmOrchestrator:
             except Exception as e:  # noqa: BLE001
                 dt = (time.perf_counter() - t0) * 1000
                 last_err = str(e)
+                diag = getattr(e, "diag", None)
+                reason = (
+                    getattr(diag, "fallback_reason", None)
+                    if diag is not None
+                    else "stream_exception"
+                )
                 attempts.append(
                     ProviderAttempt(
                         provider=name,
@@ -301,7 +348,13 @@ class LlmOrchestrator:
                         ok=False,
                     )
                 )
-                log.warning("LLM stream %s failed (yielded=%s): %s", name, yielded, e)
+                log.warning(
+                    "llm_orch_stream_fail provider=%s yielded=%s reason=%s detail=%s",
+                    name,
+                    yielded,
+                    reason,
+                    last_err[:200],
+                )
                 if yielded > 0:
                     self.last_meta.error = last_err
                     self.last_meta.attempts = attempts
@@ -316,7 +369,21 @@ class LlmOrchestrator:
                         primary_ms=attempts[0].duration_ms if attempts else dt,
                         fallback_ms=attempts[1].duration_ms if len(attempts) > 1 else 0.0,
                         attempts=attempts,
+                        extras={"fallback_reason": reason},
                     )
                     raise
+                log.info(
+                    "llm_orch_fallback_try from=%s to=%s reason=%s",
+                    name,
+                    order[i + 1],
+                    reason,
+                )
+                continue
+            if last_err and i < len(order) - 1:
+                log.info(
+                    "llm_orch_fallback_try from=%s to=%s reason=stream_empty_tokens",
+                    name,
+                    order[i + 1],
+                )
                 continue
         raise RuntimeError(last_err or "all providers failed")
