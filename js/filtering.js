@@ -53,3 +53,30 @@ export function getScopedQuestionPool(questionList, topic, category) {
       return record.category === category;
     });
 }
+
+// Applies a saved view state (from loadViewState, or null) against the loaded data.
+// Stale topic -> defaultStack with no category; stale category -> topic with no category.
+export function resolveViewState(saved, questionList, defaultStack) {
+  const resolved = {
+    selectedStack: defaultStack,
+    selectedCategory: "",
+    searchQuery: "",
+    categoriesExpanded: true,
+  };
+
+  if (!saved) {
+    return resolved;
+  }
+
+  resolved.searchQuery = saved.searchQuery;
+  resolved.categoriesExpanded = saved.categoriesExpanded;
+
+  if (getTopics(questionList).includes(saved.selectedStack)) {
+    resolved.selectedStack = saved.selectedStack;
+    if (getCategories(questionList, saved.selectedStack).includes(saved.selectedCategory)) {
+      resolved.selectedCategory = saved.selectedCategory;
+    }
+  }
+
+  return resolved;
+}

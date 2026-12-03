@@ -1,0 +1,19 @@
+[
+  {
+    "id": "t-c-1",
+    "topic": "T",
+    "category": "C",
+    "question": "What is alpha?",
+    "answer": "Yes.",
+    "difficulty": "Medium",
+    "tags": [
+      "greek"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  }
+]

@@ -2,6 +2,12 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { backupFile } = require("./lib/backup");
+const { validate } = require("./validate-questions-v2");
+
+const CONFIG_FILE = path.resolve(__dirname, "..", "data", "sort-order.json");
+// Expected right after an import: the mirror is stale and new rows sit at the end until sort runs.
+const POST_IMPORT_CODES = ["mirror-mismatch", "out-of-order"];
 
 const QUESTIONS_FILE = path.resolve(__dirname, "..", "data", "questions.v2.json");
 
@@ -361,15 +367,28 @@ async function loadExistingQuestionsJson() {
   return parsed;
 }
 
+function assertImportValid(data) {
+  const config = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
+  const result = validate({ rawText: JSON.stringify(data), mirrorText: null, config });
+  const blocking = result.errors.filter((error) => !POST_IMPORT_CODES.includes(error.code));
+  if (blocking.length) {
+    const details = blocking.map((error) => `  - ${error.message}`).join("\n");
+    throw new Error(`Validation failed; nothing written:\n${details}\nAdd the topic/category to data/sort-order.json or pick a listed --topic/--category.`);
+  }
+}
+
 async function saveQuestionsJson(data) {
   validateQuestionsV2Structure(data);
 
   const serialized = `${JSON.stringify(data, null, 2)}\n`;
   JSON.parse(serialized);
 
+  const backupPath = backupFile(QUESTIONS_FILE);
+
   const tmpPath = `${QUESTIONS_FILE}.tmp`;
   await fs.promises.writeFile(tmpPath, serialized, "utf8");
   await fs.promises.rename(tmpPath, QUESTIONS_FILE);
+  return backupPath;
 }
 
 async function run() {
@@ -397,9 +416,11 @@ async function run() {
 
     const existing = await loadExistingQuestionsJson();
     const result = mergeIntoQuestions(existing, args.topic, args.category, extractedPairs);
+    assertImportValid(result.mergedData);
 
+    let backupPath = null;
     if (!args.dryRun) {
-      await saveQuestionsJson(result.mergedData);
+      backupPath = await saveQuestionsJson(result.mergedData);
     }
 
     console.log("Import Summary");
@@ -410,6 +431,10 @@ async function run() {
     console.log(`Imported: ${result.importedCount}`);
     console.log(`Duplicates Removed: ${result.duplicatesRemoved}`);
     console.log(`Mode: ${args.dryRun ? "dry-run (no file written)" : "write"}`);
+    if (backupPath) {
+      console.log(`Backup: ${path.relative(process.cwd(), backupPath)}`);
+      console.log("Next: run node scripts/sort-questions-v2.js to place the new questions in curated order.");
+    }
   } catch (error) {
     console.error(`Import failed: ${error.message}`);
     process.exitCode = 1;

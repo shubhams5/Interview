@@ -11,50 +11,33 @@
   </head>
   <body>
     <div class="background-glow" aria-hidden="true"></div>
-    <button id="sidebarToggleBtn" class="sidebar-toggle-btn" type="button" aria-expanded="true" aria-controls="sidebarPanel">Filters</button>
     <div class="layout">
       <aside id="sidebarPanel" class="sidebar">
-        <div class="brand">
-          <h1>Interview<br />Navigator</h1>
-          <p>Use quick-select buttons to jump between interview stacks and topics.</p>
-        </div>
-
-        <div class="filter-group filter-group--search">
-          <p class="group-label">Search</p>
+        <label id="searchBox" class="search-box" title="Search">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
           <input id="searchInput" class="search-input" type="text" placeholder="Search question or answer" aria-label="Search questions and answers" />
-        </div>
+        </label>
 
-        <div class="filter-group filter-group--favorites">
-          <div class="group-label-row">
-            <p class="group-label">Favorites</p>
-            <span id="favoriteCount" class="favorite-count">0</span>
+        <div class="sb-scroll">
+          <nav id="stackButtons" class="nav-list" aria-label="Tech stacks"></nav>
+
+          <div class="cat-section">
+            <div class="group-label-row">
+              <p class="group-label">Categories</p>
+              <button id="toggleCategoriesBtn" class="group-toggle-btn" type="button" aria-expanded="true" aria-controls="categoryButtons">Collapse</button>
+            </div>
+            <div id="categoryButtons" class="cat-list" aria-label="Categories"></div>
           </div>
-          <label class="favorite-switch" for="favoriteOnlyToggle">
-            <span class="favorite-switch-label">Favorites Only</span>
-            <input id="favoriteOnlyToggle" type="checkbox" />
-            <span class="favorite-switch-track" aria-hidden="true"></span>
-          </label>
         </div>
 
-        <div class="filter-group filter-group--scope">
-          <p class="group-label">Current Scope</p>
-          <p id="currentScope" class="scope-value">Topic - None | Category - All</p>
+        <div class="sb-footer">
+          <button id="clearBtn" class="nav-item" type="button" title="Reset filters">
+            <span class="nav-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></span><span class="nav-label">Reset filters</span>
+          </button>
+          <button id="sidebarToggleBtn" class="nav-item" type="button" aria-expanded="true" aria-controls="sidebarPanel" aria-label="Collapse sidebar" title="Collapse sidebar">
+            <span class="nav-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></span><span class="nav-label">Collapse sidebar</span>
+          </button>
         </div>
-
-        <div class="filter-group filter-group--stacks">
-          <p class="group-label">Tech Stacks</p>
-          <div id="stackButtons" class="button-group" aria-label="Tech stacks"></div>
-        </div>
-
-        <div class="filter-group filter-group--categories">
-          <div class="group-label-row">
-            <p class="group-label">Categories</p>
-            <button id="toggleCategoriesBtn" class="group-toggle-btn" type="button" aria-expanded="true" aria-controls="categoryButtons">Collapse</button>
-          </div>
-          <div id="categoryButtons" class="button-group" aria-label="Categories"></div>
-        </div>
-
-        <button id="clearBtn" class="clear-btn" type="button">Reset Filters</button>
       </aside>
 
       <main class="content">

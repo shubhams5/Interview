@@ -94,7 +94,7 @@ export function debounce(fn, waitMs) {
   };
 }
 
-function escapeHtml(value) {
+export function escapeHtml(value) {
   return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
@@ -102,18 +102,29 @@ function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+// Always returns safe HTML. Matches on raw text, then escapes each piece, so tokens
+// like "lt" or "amp" cannot split entities such as &lt;.
 export function createHighlighter(tokens) {
   if (!tokens.length) {
     return (text) => escapeHtml(text);
   }
 
-  const pattern = tokens.map(escapeRegex).join("|");
-  const regex = new RegExp(`(${pattern})`, "gi");
+  const regex = new RegExp(`(${tokens.map(escapeRegex).join("|")})`, "gi");
 
-  return (text) => {
-    const safeText = escapeHtml(text);
-    return safeText.replace(regex, '<mark class="match-highlight">$1</mark>');
-  };
+  return (text) =>
+    String(text)
+      .split(regex)
+      .map((part, i) => (i % 2 ? `<mark class="match-highlight">${escapeHtml(part)}</mark>` : escapeHtml(part)))
+      .join("");
+}
+
+// Plain text without a search; highlighted (escaped) HTML with one.
+export function setText(el, text, highlighter) {
+  if (highlighter) {
+    el.innerHTML = highlighter(text);
+  } else {
+    el.textContent = text;
+  }
 }
 
 export function formatCodeForDisplay(code, language) {

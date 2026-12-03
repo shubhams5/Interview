@@ -1,0 +1,519 @@
+{
+  "project": "servicenow-rag",
+  "version": "2026-12-03-complete",
+  "exclude": [
+    "tensai",
+    "ci-manager"
+  ],
+  "questions": [
+    {
+      "id": "snr-arch-01",
+      "question": "Describe the ServiceNow RAG architecture in this repository.",
+      "answer": "Backend-only FastAPI RAG: ServiceNow KB ingest into Elasticsearch with ELSER sparse vectors per chunk; hybrid sparse+lexical retrieve for tickets; LLM generation via Hugging Face (default) or Azure OpenAI. No frontend, no Oracle vector tier, no RRF.",
+      "category": "architecture",
+      "subcategory": "overview",
+      "difficulty": "medium",
+      "related_components": [
+        "api",
+        "ingest",
+        "elasticsearch",
+        "elser",
+        "llm"
+      ],
+      "source_files": [
+        "src/api/main.py",
+        "src/run_pipeline.py",
+        "ARCHITECTURE.md"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "architecture",
+        "rag"
+      ]
+    },
+    {
+      "id": "snr-arch-02",
+      "question": "Is there a frontend in this project?",
+      "answer": "No. The repository is backend/API only.",
+      "category": "architecture",
+      "subcategory": "frontend",
+      "difficulty": "easy",
+      "related_components": [
+        "api"
+      ],
+      "source_files": [
+        "README.md",
+        "PROJECT_OVERVIEW.md"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "frontend"
+      ]
+    },
+    {
+      "id": "snr-ingest-01",
+      "question": "How does ServiceNow ingestion work?",
+      "answer": "run_pipeline fetches kb_knowledge via Table API with basic auth, filter active+published+non-empty text, limit 20, downloads attachments, chunks, runs ELSER, bulk indexes to Elasticsearch, then reprocesses failures from article_failures.",
+      "category": "ingestion",
+      "subcategory": "servicenow",
+      "difficulty": "medium",
+      "related_components": [
+        "servicenow",
+        "pipeline"
+      ],
+      "source_files": [
+        "src/run_pipeline.py",
+        "src/servicenow/fetch_kb.py",
+        "src/servicenow/fetch_attachments.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "ingestion"
+      ]
+    },
+    {
+      "id": "snr-ingest-02",
+      "question": "Do you have incremental sync and deletion detection?",
+      "answer": "No. There is no sys_updated_on watermark or delete tombstones. Re-ingest overwrites by doc_id; weekly scheduler available.",
+      "category": "ingestion",
+      "subcategory": "sync",
+      "difficulty": "medium",
+      "related_components": [
+        "pipeline",
+        "scheduler"
+      ],
+      "source_files": [
+        "src/run_pipeline.py",
+        "src/run_scheduler.py",
+        "SERVICENOW_INGESTION.md"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "sync"
+      ]
+    },
+    {
+      "id": "snr-ingest-03",
+      "question": "Is src/ingestion/servicenow_ingest.py the live path?",
+      "answer": "No. It is legacy/broken (wrong env names and imports). Live path is run_pipeline.py plus servicenow fetch modules.",
+      "category": "ingestion",
+      "subcategory": "legacy",
+      "difficulty": "easy",
+      "related_components": [
+        "ingest"
+      ],
+      "source_files": [
+        "src/ingestion/servicenow_ingest.py",
+        "src/run_pipeline.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "legacy"
+      ]
+    },
+    {
+      "id": "snr-chunk-01",
+      "question": "How do you chunk KB articles and keep parent relationships?",
+      "answer": "Per-article word windows (CHUNK_SIZE/OVERLAP defaults 512/50 words). Each chunk stores sys_id, article_number, title, chunk_no, prev/next, and doc_id sys_id__chunk_no as ES _id.",
+      "category": "document_processing",
+      "subcategory": "chunking",
+      "difficulty": "medium",
+      "related_components": [
+        "chunking",
+        "elasticsearch"
+      ],
+      "source_files": [
+        "src/embeddings/chunk_and_embed.py",
+        "src/rag/kb_fields.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "chunking"
+      ]
+    },
+    {
+      "id": "snr-chunk-02",
+      "question": "Do you preserve HTML headings as sections?",
+      "answer": "Not implemented. A single synthetic page/section wraps the article text before word windowing.",
+      "category": "document_processing",
+      "subcategory": "structure",
+      "difficulty": "easy",
+      "related_components": [
+        "chunking"
+      ],
+      "source_files": [
+        "src/embeddings/chunk_and_embed.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "chunking"
+      ]
+    },
+    {
+      "id": "snr-embed-01",
+      "question": "Which fields are used for ELSER embedding and where are vectors stored?",
+      "answer": "ELSER inputs: cleaned chunk body, title, and keyword tags. Sparse vectors stored on the same Elasticsearch chunk document as elser_chunk_content, elser_title, elser_keywords in index ELASTICSEARCH_INDEX_NAME (default articles).",
+      "category": "embeddings",
+      "subcategory": "elser",
+      "difficulty": "hard",
+      "related_components": [
+        "elser",
+        "elasticsearch"
+      ],
+      "source_files": [
+        "src/embeddings/chunk_and_embed.py",
+        "src/storage/elasticsearch.py",
+        "src/rag/kb_fields.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "elser",
+        "fields"
+      ]
+    },
+    {
+      "id": "snr-embed-02",
+      "question": "Why not OpenAI embeddings alone in this repo?",
+      "answer": "The live retrieval stack is ELSER sparse plus lexical multi_match inside Elasticsearch. Azure OpenAI generate_embeddings exists but is not called by ingestion, so OpenAI-alone dense retrieval is not the implemented design.",
+      "category": "embeddings",
+      "subcategory": "openai",
+      "difficulty": "medium",
+      "related_components": [
+        "openai",
+        "elser"
+      ],
+      "source_files": [
+        "src/embeddings/azure_openai.py",
+        "src/rag/ticket_retrieval.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "openai"
+      ]
+    },
+    {
+      "id": "snr-embed-03",
+      "question": "Dense vs sparse retrieval in this project?",
+      "answer": "Sparse ELSER is implemented for index and query. Dense OpenAI vectors are not indexed. Lexical multi_match provides BM25-style matching alongside sparse clauses.",
+      "category": "embeddings",
+      "subcategory": "dense_sparse",
+      "difficulty": "medium",
+      "related_components": [
+        "elser",
+        "bm25"
+      ],
+      "source_files": [
+        "src/rag/ticket_retrieval.py",
+        "EMBEDDINGS_AND_VECTOR_SEARCH.md"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "dense",
+        "sparse"
+      ]
+    },
+    {
+      "id": "snr-embed-04",
+      "question": "Is Oracle Database 23ai AI Vector Search used?",
+      "answer": "No. There is no Oracle client or AI Vector Search integration in this repository.",
+      "category": "embeddings",
+      "subcategory": "oracle",
+      "difficulty": "easy",
+      "related_components": [],
+      "source_files": [
+        "PROJECT_OVERVIEW.md",
+        "SOURCE_INDEX.md"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "oracle"
+      ]
+    },
+    {
+      "id": "snr-ret-01",
+      "question": "Explain hybrid search and whether you use RRF.",
+      "answer": "Hybrid search is a single bool.should combining three ELSER sparse_vector clauses (with boosts) and a multi_match over chunk/title/tags. RRF is not implemented.",
+      "category": "retrieval",
+      "subcategory": "hybrid",
+      "difficulty": "hard",
+      "related_components": [
+        "retrieval",
+        "elser"
+      ],
+      "source_files": [
+        "src/rag/ticket_retrieval.py",
+        "RETRIEVAL_AND_RERANKING.md"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "hybrid",
+        "rrf"
+      ]
+    },
+    {
+      "id": "snr-ret-02",
+      "question": "How does reranking work?",
+      "answer": "After retrieval, filter_articles_by_tags and rerank_articles_by_keyword score tag token overlap. There is no cross-encoder reranker.",
+      "category": "retrieval",
+      "subcategory": "reranking",
+      "difficulty": "medium",
+      "related_components": [
+        "pipeline"
+      ],
+      "source_files": [
+        "src/rag/pipeline.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "rerank"
+      ]
+    },
+    {
+      "id": "snr-ret-03",
+      "question": "What Top-K do you use?",
+      "answer": "retrieve_ticket_kbs uses top_k=3 for the ticket RAG path. The hybrid query size parameter mirrors top_k.",
+      "category": "retrieval",
+      "subcategory": "topk",
+      "difficulty": "easy",
+      "related_components": [
+        "retrieval"
+      ],
+      "source_files": [
+        "src/rag/retrieval.py",
+        "src/rag/ticket_retrieval.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "topk"
+      ]
+    },
+    {
+      "id": "snr-llm-01",
+      "question": "How is the LLM provider selected and what is the default?",
+      "answer": "LLM_PROVIDER config/env selects huggingface (default, lazy transformers pipeline) or azure_openai (chat completions with api-key). Default HF model google/flan-t5-base via LLM_MODEL.",
+      "category": "llm",
+      "subcategory": "providers",
+      "difficulty": "medium",
+      "related_components": [
+        "llm"
+      ],
+      "source_files": [
+        "src/generation/llm.py",
+        "src/config.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "llm",
+        "huggingface",
+        "azure"
+      ]
+    },
+    {
+      "id": "snr-llm-02",
+      "question": "How do you construct the RAG prompt and limit context?",
+      "answer": "build_rag_prompt builds an IT-support instruction block, ticket text, and KB1..N title/body sections. Each KB body is truncated to max_kb_chars=1500. Azure uses temperature 0.2; max tokens from LLM_MAX_NEW_TOKENS.",
+      "category": "llm",
+      "subcategory": "prompting",
+      "difficulty": "medium",
+      "related_components": [
+        "llm",
+        "prompt"
+      ],
+      "source_files": [
+        "src/generation/llm.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "prompt"
+      ]
+    },
+    {
+      "id": "snr-llm-03",
+      "question": "How do you prevent hallucinations?",
+      "answer": "Prompt instructs to use only KB content and admit gaps; API returns related_articles; empty retrieval yields 404. There is no automated faithfulness or citation verifier.",
+      "category": "llm",
+      "subcategory": "grounding",
+      "difficulty": "medium",
+      "related_components": [
+        "llm",
+        "api"
+      ],
+      "source_files": [
+        "src/generation/llm.py",
+        "src/rag/pipeline.py",
+        "src/api/main.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "hallucination"
+      ]
+    },
+    {
+      "id": "snr-sum-01",
+      "question": "Is there a summarization stage before generation?",
+      "answer": "No separate summarization model. The generation prompt asks for a Summary section; context may already be truncated.",
+      "category": "summarization",
+      "subcategory": "pipeline",
+      "difficulty": "easy",
+      "related_components": [
+        "llm"
+      ],
+      "source_files": [
+        "src/generation/llm.py",
+        "RETRIEVAL_AND_RERANKING.md"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "summarization"
+      ]
+    },
+    {
+      "id": "snr-eval-01",
+      "question": "What evaluation metrics are implemented?",
+      "answer": "None of Precision@K, Recall@K, MRR, NDCG, or faithfulness automation are implemented. pytest covers config, docs, contracts, API hardening, and ops with dummy credentials.",
+      "category": "evaluation",
+      "subcategory": "metrics",
+      "difficulty": "medium",
+      "related_components": [
+        "tests"
+      ],
+      "source_files": [
+        "tests/",
+        "INTERVIEW_QA.md"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "evaluation"
+      ]
+    },
+    {
+      "id": "snr-sec-01",
+      "question": "How is the API secured?",
+      "answer": "When API_KEY is set, POST /retrieve and /rag require X-API-Key (HMAC compare). /healthz and /readyz stay open. Docs can be disabled in production. Secrets stay in gitignored env/yaml.",
+      "category": "security",
+      "subcategory": "api",
+      "difficulty": "medium",
+      "related_components": [
+        "api",
+        "auth"
+      ],
+      "source_files": [
+        "src/api/auth.py",
+        "src/api/main.py",
+        "SECURITY.md"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "security"
+      ]
+    },
+    {
+      "id": "snr-ops-01",
+      "question": "How do you deploy and test this service?",
+      "answer": "Pinned requirements, Dockerfile for uvicorn API, docker-compose with optional Elasticsearch profile, GitHub Actions CI running pytest with dummy env vars.",
+      "category": "operations",
+      "subcategory": "deployment",
+      "difficulty": "medium",
+      "related_components": [
+        "docker",
+        "ci"
+      ],
+      "source_files": [
+        "Dockerfile",
+        "docker-compose.yml",
+        ".github/workflows/ci.yml"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "docker",
+        "ci"
+      ]
+    },
+    {
+      "id": "snr-ops-02",
+      "question": "How do you troubleshoot empty or bad RAG answers?",
+      "answer": "Distinguish 503 (ES/search backend) vs 404 (no hits). Verify ELSER endpoint, index fields, ingest limit, tag filter behavior, then related_articles vs LLM output to separate retrieval from generation faults.",
+      "category": "operations",
+      "subcategory": "troubleshooting",
+      "difficulty": "hard",
+      "related_components": [
+        "api",
+        "retrieval",
+        "llm"
+      ],
+      "source_files": [
+        "src/api/main.py",
+        "src/rag/retrieval.py",
+        "src/rag/pipeline.py"
+      ],
+      "verification_status": "PROJECT CONTEXT",
+      "tags": [
+        "troubleshooting"
+      ]
+    },
+    {
+      "id": "snr-meta-01",
+      "question": "Which ServiceNow fields are metadata versus embedding inputs?",
+      "answer": "ELSER uses cleaned text chunks, short_description as title, and derived tags. sys_id and article_number are metadata identifiers. category, topic, author, meta_description, article_id are fetched but not stored on chunk documents today.",
+      "category": "document_processing",
+      "subcategory": "metadata",
+      "difficulty": "hard",
+      "related_components": [
+        "servicenow",
+        "chunking"
+      ],
+      "source_files": [
+        "src/servicenow/fetch_kb.py",
+        "src/embeddings/chunk_and_embed.py",
+        "DOCUMENT_PROCESSING.md"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "metadata",
+        "fields"
+      ]
+    },
+    {
+      "id": "snr-scale-01",
+      "question": "What are the main scaling and cost constraints visible in code?",
+      "answer": "Ingest capped at 20 articles per run, three serial ELSER HTTP calls per chunk, ThreadPool of 4, HF model memory on first generate, and Azure token cost if enabled. No measured dollar metrics in repo.",
+      "category": "operations",
+      "subcategory": "cost",
+      "difficulty": "medium",
+      "related_components": [
+        "pipeline",
+        "elser",
+        "llm"
+      ],
+      "source_files": [
+        "src/run_pipeline.py",
+        "src/embeddings/chunk_and_embed.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "scale",
+        "cost"
+      ]
+    },
+    {
+      "id": "snr-neigh-01",
+      "question": "How do you retrieve neighboring chunks?",
+      "answer": "prev_chunk_no and next_chunk_no are stored on each chunk but the query/RAG path does not fetch neighbors for context expansion.",
+      "category": "retrieval",
+      "subcategory": "neighbors",
+      "difficulty": "medium",
+      "related_components": [
+        "chunking",
+        "retrieval"
+      ],
+      "source_files": [
+        "src/embeddings/chunk_and_embed.py",
+        "src/rag/pipeline.py"
+      ],
+      "verification_status": "VERIFIED",
+      "tags": [
+        "neighbors"
+      ]
+    }
+  ]
+}

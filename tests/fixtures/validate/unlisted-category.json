@@ -1,0 +1,19 @@
+[
+  {
+    "id": "t-c-1",
+    "topic": "T",
+    "category": "Z",
+    "question": "What is alpha?",
+    "answer": "Alpha is the first letter of the Greek alphabet.",
+    "difficulty": "Medium",
+    "tags": [
+      "greek"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  }
+]

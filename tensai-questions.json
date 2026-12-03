@@ -1,0 +1,1261 @@
+[
+  {
+    "id": "TENSAI-001",
+    "question": "Can you give an overview of Tensai V3's business purpose and overall technical architecture?",
+    "answer": "Tensai V3 is a multi-tenant enterprise IT Operations, ITSM Analytics, AIOps, CMDB Governance, and Automation ROI platform. It solves the problem of fragmented operational tooling by pulling data from ServiceNow, Elasticsearch, Automation orchestrators like IntegrationHub and Airflow, cloud providers, Microsoft 365, Amazon Connect, and SecureWorks into unified role- and business-unit-scoped dashboards and control planes. Technically, the repository is organized around a React 19 Vite SPA in `web/` and seven NestJS 11 microservices: `authentication-service` on port 8000 for tenants, RBAC, provisioning, and audit cleanup; `data-integration-service` on 8001 as the central widget orchestrator with 25 domain connectors; `elk-service` on 8002 for Elasticsearch queries and writes; `service-now-service` on 8003 as a resilient ServiceNow gateway; `product-companion-service` on 8005 for our CopilotKit Sensei assistant; `notification-service` on 8006 for email and inbox alerts; and `secureworks-service` for security alert GraphQL proxying, plus Python one-off utilities in `data-migration-service/`. PostgreSQL uses schema-per-tenant isolation, Redis handles distributed locking and 600-second auth caching, and Azure Key Vault secures startup secrets and payload encryption.",
+    "category": "Tensai Architecture & Business Understanding",
+    "subcategory": "Platform Topology",
+    "difficulty": "Senior",
+    "related_modules": ["Platform Core", "authentication-service", "data-integration-service", "web"],
+    "source_files": [
+      "web/package.json",
+      "authentication-service/src/main.ts",
+      "data-integration-service/src/main.ts",
+      "elk-service/src/main.ts",
+      "service-now-service/src/main.ts",
+      "product-companion-service/src/main.ts",
+      "notification-service/src/main.ts",
+      "secureworks-service/src/main.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["architecture", "microservices", "nestjs", "react", "multi-tenancy"]
+  },
+  {
+    "id": "TENSAI-002",
+    "question": "How does Tensai V3 route and execute System View widgets versus Custom or 360 View widgets?",
+    "answer": "In `data-integration-service`, `DataIntegrationController` exposes two primary widget execution paths with distinct metadata resolution and dispatch patterns. First, System View dashboards—like Service Insights, Delivery Health, AIOps Insights, Scorecard, and CI Manager—call `POST /data-integration/WidgetData/:widgetId/:refresh`. `DataIntegrationService.fetchSVWidgetData` extracts the caller's email domain to locate the active `Tenant`, queries tenant-scoped `Widget`, `ProductTenantMapping`, and `DashboardWidget` records via `req.queryRunner`, and hands off to `SystemViewWidgetConnector.handleRequest`. That connector preloads `TenantConfigAnswerMaster` for the active business unit and dispatches based on the `SystemViewDashboardCode` enum to one of 13 specialized module connectors. Second, Custom, BYOD, and 360 View widgets call `POST /data-integration/widgets/:widgetId` or `GET /data-integration/widgets/:widgetId`. `DataIntegrationService.fetchProductDetails` loads `CustomWidget`, `ManagedQueue`, and `ProductTenantMapping`, then dispatches via `CustomViewDashboardConnector` using `StandardConnectorCode`—for example `ServiceNowConnector` or `ElkConnector`—applying dynamic JSON transform specs (`widgetMapSpec`) on top of the fetched product data. Keeping both paths separated lets System Views enforce complex domain aggregations while Custom Views stay configuration-driven.",
+    "category": "Tensai Architecture & Business Understanding",
+    "subcategory": "Widget Orchestration",
+    "difficulty": "Senior",
+    "related_modules": ["data-integration-service", "360 View", "System View Dashboards"],
+    "source_files": [
+      "data-integration-service/src/controllers/data-integration-controller.ts",
+      "data-integration-service/src/services/data-integration.service.ts",
+      "data-integration-service/src/connectors/system-view-connector.ts",
+      "data-integration-service/src/connectors/custom-view-connector.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["widget-pipeline", "connector-pattern", "system-view", "custom-view"]
+  },
+  {
+    "id": "TENSAI-003",
+    "question": "How does Tensai manage secrets at startup across its microservices, and why does it avoid populating `process.env`?",
+    "answer": "Every NestJS service in Tensai boots through `src/preboot.ts` before importing `main.ts`. Inside `preboot.ts`, the service awaits `loadSecretsFromKeyVault()`, which connects to Azure Key Vault using `@azure/keyvault-secrets` `SecretClient` and `DefaultAzureCredential` bound to the service's User-Assigned Managed Identity (`AZURE_CLIENT_ID`). All keys defined in `KV_SECRET_NAMES` are fetched once at startup and stored exclusively inside a module-scoped private JavaScript `Map<string, string>` named `_secrets`, exposed via `getSecret()`. Crucially, `keyvault.config.ts` never writes secrets back into `process.env`. The security rationale is defense-in-depth against supply-chain or third-party npm packages that dump or inspect `Object.keys(process.env)` during errors or telemetry. Additionally, `notification-service/src/main.ts` adds a defensive guard (`areSecretsLoaded()`) so Nest watch restarts cannot accidentally bypass `preboot.ts`. The intentional trade-off is that runtime rotation of Key Vault secrets requires restarting or recycling the container instance, because values are cached in memory at boot.",
+    "category": "Tensai Architecture & Business Understanding",
+    "subcategory": "Secret Management",
+    "difficulty": "Senior",
+    "related_modules": ["All Backend Services", "Azure Key Vault"],
+    "source_files": [
+      "data-integration-service/src/preboot.ts",
+      "data-integration-service/src/config/keyvault/keyvault.config.ts",
+      "authentication-service/src/preboot.ts",
+      "notification-service/src/main.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["azure-key-vault", "security", "preboot", "secrets"]
+  },
+  {
+    "id": "TENSAI-004",
+    "question": "What is CI Manager's business purpose, and how does it fit inside Tensai V3?",
+    "answer": "CI Manager—also referred to internally in code as Service Management or MetaOps—is an integrated operational module inside Tensai under the AnyCloud MetaOps route `/anycloud/metaops/ci-manager`, mapped to `SystemViewDashboardCode.SERVICE_MANAGEMENT`. It is not a separate application; it shares Tensai's React shell, MSAL auth, hybrid payload encryption, NestJS `data-integration-service`, `elk-service`, and `service-now-service`. Business-wise, it gives operations teams a governed, self-service control plane to browse CI inventory, onboard new servers or devices, modify single or bulk CI monitoring thresholds and enrichment attributes, decommission CIs, and schedule recurring maintenance windows. Every mutation enforces ITSM change governance: an operator must supply an open ServiceNow `SCTASK` or `CTASK` before staging edits, reviewing the diff, pushing the payload to Elasticsearch for downstream automation pickup, and having Tensai automatically document and close the ServiceNow task once processing completes. For customer scoping, `MenuItems.js` explicitly hides CI Manager sidebar entries for domains in `CI_MANAGER_NON_ALLOWED_DOMAINS` like `hexaware.com`, `tmsw.com`, `wickes.co.uk`, and `hnicorp.com`.",
+    "category": "CI Manager",
+    "subcategory": "Business Context & Integration",
+    "difficulty": "Senior",
+    "related_modules": ["CI Manager", "data-integration-service", "web"],
+    "source_files": [
+      "web/src/views/metaops/MetaOpsManager.jsx",
+      "web/src/layouts/full/vertical/sidebar/MenuItems.js",
+      "data-integration-service/src/connectors/service-managment-connector.ts",
+      "data-integration-service/src/common/widget-code/service-management-widget-codes.enum.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["ci-manager", "metaops", "itsm", "governance"]
+  },
+  {
+    "id": "TENSAI-005",
+    "question": "How is the dynamic CI Manager Question Wizard modeled in the database and assembled on the frontend?",
+    "answer": "On the backend, CI Manager's dynamic form metadata lives in five `public`-schema PostgreSQL tables created by `authentication-service/migrations/1767701076199-CIManager.ts`: `Steps`, `Sections`, `Questions`, `Options`, and `UserConditions`. Unlike tenant-isolated dashboard data in `tenant_<name>` schemas, the base wizard steps, sections, and questions are shared in `public`, while `Options` and `UserConditions` scope tenant customization via a `tenant_id` column. `ServiceManagementController` exposes `/service-management/*` endpoints backed by `ServiceManagementService`. On the React side, `transformQuestions.js` and `inventorySteps.js` resolve the user's `tenantId` by domain (falling back to a hardcoded default UUID if empty), call `/steps`, `/sections`, and `/conditions/:tenantId` in parallel via `Promise.all`, and stitch sections into steps using display names like `Device Information`, `ITSM Configuration`, and `Threshold Configuration`. Inside form components like `AddCIComponent.jsx` and `UpdateCIComponent.jsx`, `hex_account` is pinned first so selecting an account filters downstream questions dynamically, and filesystem questions expand per `drive_name` using `enrichment_subkey` categories (`default`, `cpu`, `memory`, `filesystem`). One subtle schema quirk we discovered in code is that the migration defines `stepId` and `sectionId` as `character varying` while the TypeORM entity marks them `uuid`, and `UserConditions` uses `ON DELETE NO ACTION` instead of `CASCADE`.",
+    "category": "CI Manager",
+    "subcategory": "Dynamic Wizard & Schema",
+    "difficulty": "Senior",
+    "related_modules": ["CI Manager", "authentication-service", "data-integration-service", "web"],
+    "source_files": [
+      "authentication-service/migrations/1767701076199-CIManager.ts",
+      "data-integration-service/src/controllers/service-managemnt.controller.ts",
+      "data-integration-service/src/services/service-management.service.ts",
+      "data-integration-service/src/entities/serviceManagementQuestionWizardUserCondition.entity.ts",
+      "web/src/views/metaops/utils/transformQuestions.js",
+      "web/src/views/metaops/inventory/utils/inventorySteps.js",
+      "web/src/views/metaops/inventory/AddCIComponent.jsx"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["ci-manager", "question-wizard", "typeorm", "dynamic-forms"]
+  },
+  {
+    "id": "TENSAI-006",
+    "question": "Trace an end-to-end CI Manager action from ServiceNow SR validation through Elasticsearch push and ServiceNow task closure.",
+    "answer": "First, inventory and maintenance lists load via `ServiceManagementConnector` calling `getServiceManagementDrilldown` (`90365758-...`) and `getServiceMaintenanceDrilldown` (`2002710a-...`), which query `elk-service` with `{ size: 10000 }`. When an engineer starts an add, modify, bulk-edit, or delete workflow, they enter a ServiceNow `SCTASK` or `CTASK` number. The UI triggers widget `a7aa779e-...` (`validateSRNumber`), which calls `service-now-service /getData` using either the SCTASK or CTASK template and verifies `state === '1'` (Open), returning `{ validateSR: true, sysId }`. Edits are then staged in browser `localStorage` under `inventory_staged_actions_<srNumber>` and inspected in `ReviewActionsComponent.jsx`. Submitting triggers widget `0eb410fb-...` (inventory) or `4b5bd875-...` (maintenance) into `ServiceManagementService2.serviceManagementActions`. There, the backend stamps `user_name` from `UserContext`, runs `coerceRowNoForElk` to guarantee numeric `row_no` values, acquires an M2M client-credentials token, and posts to `elk-service /pushElkData`. `elk-service` uses single-document `client.index({ refresh: true })` so mapping failures fail loudly. Next, `SRStatusDialog.jsx` opens and polls `SR_STATUS_TRACKER` (`f5d599f9-...`) every 3,000 milliseconds until the ELK status reaches `completed` or `failed`. Once `completed`, the UI triggers `UPDATE_SR_TASK` (`4f75f001-...`), calling `snow-service /patchData` to set `state: '3'` and attach `[code]<table>...</table>[/code]` HTML `work_notes` and `close_notes`.",
+    "category": "CI Manager",
+    "subcategory": "End-to-End Runtime Workflow",
+    "difficulty": "Senior",
+    "related_modules": ["CI Manager", "data-integration-service", "elk-service", "service-now-service"],
+    "source_files": [
+      "web/src/views/metaops/utils/guidEnums.js",
+      "web/src/views/metaops/inventory/ReviewActionsComponent.jsx",
+      "web/src/views/metaops/inventory/SRStatusDialog.jsx",
+      "data-integration-service/src/services/service-management2.service.ts",
+      "elk-service/src/app.service.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["ci-manager", "servicenow", "elasticsearch", "polling", "workflow"]
+  },
+  {
+    "id": "TENSAI-007",
+    "question": "What production quirks, data-integrity bugs, and failure-handling mechanisms exist in CI Manager?",
+    "answer": "Three concrete engineering realities stand out in CI Manager. First, Elasticsearch mapping safety: `ServiceManagementService2.coerceRowNoForElk` converts string or missing `row_no` fields into integers using a monotonic `Date.now() + offset` fallback so ES integer fields don't reject payloads, and `elk-service` writes with `client.index({ refresh: true })` instead of `bulk` so schema errors immediately surface. Second, key-normalization bugfixing: in commit `e8d18cd36`, `ViewCIComponent.jsx` was fixed to handle duplicate ELK payload keys differing only by trailing whitespace or newlines, such as `'cpu_p1'` versus `'cpu_p1\\n'`, by trimming and lowercasing keys and selecting the non-empty match. Third, distributed partial failures: there is no two-phase commit or outbox table spanning `elk-service /pushElkData`, external orchestrator processing, and `snow-service /patchData`. If ELK completes (`status === 'completed'`) but the subsequent `UPDATE_SR_TASK` ServiceNow `PATCH` fails—say due to a transient ServiceNow outage—`SRStatusDialog.jsx` surfaces a manual Retry button (`onStatusCompleted`) to re-attempt closing the task without re-pushing to ELK. One scale and concurrency gap to watch is that `CIManagementTable` disables duplicate review submissions via `isSubmittingReview`, whereas `ReviewActionsComponent` relies on immediate navigation rather than button disabling, and list reads currently cap at ES `size: 10000`.",
+    "category": "CI Manager",
+    "subcategory": "Error Handling & Edge Cases",
+    "difficulty": "Senior",
+    "related_modules": ["CI Manager", "elk-service", "service-now-service"],
+    "source_files": [
+      "web/src/views/metaops/inventory/ViewCIComponent.jsx",
+      "web/src/views/metaops/inventory/CIManagementTable.jsx",
+      "web/src/views/metaops/inventory/ReviewActionsComponent.jsx",
+      "web/src/views/metaops/inventory/SRStatusDialog.jsx",
+      "data-integration-service/src/services/service-management2.service.ts",
+      "elk-service/src/app.service.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["ci-manager", "error-handling", "distributed-systems", "bugfix"]
+  },
+  {
+    "id": "TENSAI-008",
+    "question": "How does CI Manager enforce active maintenance windows and preserve UI state across its sub-tabs?",
+    "answer": "Inside `web/src/views/metaops/MetaOpsManager.jsx`, the three tabs—Inventory (`CIManagementTable`), Maintenance Window (`MaintenanceWindowTable`), and Previous Operations (`PreviousOperationsTable`)—are kept mounted in the DOM simultaneously and hidden with CSS `display: 'none'` instead of conditional React unmounting. That preserves table filters, pagination, and fetched state when engineers jump back and forth between verifying an inventory host and checking maintenance schedules. To enforce business safety during active maintenance, `CIManagementTable` cross-references the Maintenance Window ELK dataset (`2002710a-...`): if an item matches `is_deleted === false`, `action_item === 'add'`, `status === 'Under-maintenance'`, and has `enrichment_details`, edit actions on that CI are disabled so engineers cannot concurrently mutate thresholds or decommission a host that is mid-maintenance. For CI deletions during ServiceNow task closure, `updateSRTask` also intentionally generates different HTML table columns: `work_notes` receives Host IP only, while `close_notes` records both Host Name and Host IP.",
+    "category": "CI Manager",
+    "subcategory": "Maintenance & UI State",
+    "difficulty": "Mid-Senior",
+    "related_modules": ["CI Manager", "web"],
+    "source_files": [
+      "web/src/views/metaops/MetaOpsManager.jsx",
+      "web/src/views/metaops/inventory/CIManagementTable.jsx",
+      "web/src/views/metaops/maintenance/MaintenanceWindowTable.jsx",
+      "data-integration-service/src/services/service-management2.service.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["ci-manager", "maintenance-window", "react-state"]
+  },
+  {
+    "id": "TENSAI-009",
+    "question": "How was AIOps Maps Overview implemented across the frontend and backend, including customer-specific features?",
+    "answer": "AIOps Maps Overview lives in `web/src/views/dashboards/aiops_insights/MapsOverviewTab.jsx` and is toggled per tenant via `tenantWidgetConfig.js`—for instance, Subsea7 enables `showMapsOverViewTab: true`. It exposes two core widgets: Global IT Infrastructure (`LOCATION_MAP`, `ce3de2b1-...`) and SD-WAN Health (`SDEWAN_HEALTH`, `3ff2622b-...`). On the backend in `AIOpsInsightsServicePart6.getLocationMap`, instead of querying Elasticsearch sequentially, we issue five parallel `elk-service` queries via `Promise.all`—network host coordinates, server coordinates, active monitoring incidents, static site metadata (`isWhat: 'site'`), and vessel metadata (`isWhat: 'vessel'`)—then correlate down hosts against monitoring incidents by `Hex_Hostname`. `getSDWANMap` similarly parallelizes three ELK region queries. On the frontend, `MapsChart.jsx` renders an amCharts 5 `geoMercator` world map with health-colored markers, animated regional zooming, export tooling (`ChartExportMenu`), and custom SVG ship pins for maritime vessels. For operations centers, `MultiMapView.jsx` provides a full-screen dual-map NOC mode with configurable auto-rotation, refresh timers, and a sliding `MapIncidents.jsx` drawer showing critical and high monitoring incidents. Note that while `MapsChart.jsx` and `MultiMapContent.jsx` use amCharts 5, the sibling `DrillDownMap.jsx` still uses amCharts 4.",
+    "category": "Other Major Modules",
+    "subcategory": "AIOps Maps Overview",
+    "difficulty": "Senior",
+    "related_modules": ["AIOps Insights", "Maps Overview", "elk-service"],
+    "source_files": [
+      "web/src/views/dashboards/aiops_insights/MapsOverviewTab.jsx",
+      "web/src/views/dashboards/aiops_insights/components/MapsChart.jsx",
+      "web/src/views/dashboards/aiops_insights/multiMapView/MultiMapView.jsx",
+      "web/src/views/dashboards/aiops_insights/multiMapView/DrillDownMap.jsx",
+      "web/src/views/dashboards/aiops_insights/multiMapView/MapIncidents.jsx",
+      "web/src/config/tenantWidgetConfig.js",
+      "data-integration-service/src/services/aiops-insights.service.part6.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["aiops", "maps-overview", "amcharts", "elasticsearch", "parallelism"]
+  },
+  {
+    "id": "TENSAI-010",
+    "question": "How do Automation Scorecard and Bot Drilldown route between IntegrationHub and Airflow, and how are ROI metrics calculated?",
+    "answer": "In `data-integration-service`, `ScoreCardConnector` delegates to `ScoreCardFactory.getScorecardService(orchestratorId)`. Depending on the tenant's orchestrator, `Orchestrator.INTEGRATION_HUB` routes to `IntegrationHubService`, which pulls execution data from `elk-service` and ticket metrics from `service-now-service`, while `Orchestrator.AIRFLOW` routes to `AirflowService`, which opens a direct Elasticsearch client against `tenant.dataLakeConfig` using `scroll: '10s'` pagination. Both extend `ScorecardService` (`scorecard.service.ts`), which merges PostgreSQL `botdetails` and `BotDetailsConfig` (`manualhours`, `onsite`/`offsite` rates) with tenant config keys like dev and analysis bot counts. The core calculations are exact: `costSaved = manualhours * rate`, `timeSaved` in seconds equals `sum(manualhours) * 3600`, `productivity` sums execution `runtime / 1000`, `effortReduced` compares `manualhours * 3600` against automated MTTR, and `successRate` is `(relevantExecutions / totalExecutions) * 100`. On the frontend (`Home.jsx`, `ROIInsights.jsx`, `CategoryBotSavingsDrillDown.jsx`, `BotDrilldown.jsx`), TanStack Query caches widget calls for 5 minutes, `BotDrilldown` staggers queries by `index * 100ms`, and `ROIInsights` converts backend USD figures into the selected currency—currently using `DEFAULT_CURRENCY_RATES` in `currencyService.js` because the live FX endpoint in `botService.js` returns `{}`.",
+    "category": "Other Major Modules",
+    "subcategory": "Automation Scorecard & Bot Drilldown",
+    "difficulty": "Senior",
+    "related_modules": ["Automation Scorecard", "Bot Drilldown", "data-integration-service", "elk-service"],
+    "source_files": [
+      "data-integration-service/src/connectors/scorecard-insights-connector.ts",
+      "data-integration-service/src/services/scorecard-factory.ts",
+      "data-integration-service/src/services/scorecard.service.ts",
+      "data-integration-service/src/services/scorecardIhubInsights.service.ts",
+      "data-integration-service/src/services/scorecardAirflowInsights.service.ts",
+      "web/src/views/automation/Scorecard/Home.jsx",
+      "web/src/views/automation/Scorecard/subtabs/ROIInsights.jsx",
+      "web/src/views/automation/Scorecard/subtabs/CategoryBotSavingsDrillDown.jsx",
+      "web/src/views/automation/Scorecard/BotDrilldown.jsx",
+      "web/src/views/automation/Scorecard/services/currencyService.js"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["automation-scorecard", "bot-drilldown", "factory-pattern", "roi", "airflow"]
+  },
+  {
+    "id": "TENSAI-011",
+    "question": "How do Service Insights and Aging Incidents & Tasks compute aging buckets and trend data, and what legacy pitfalls exist in the codebase?",
+    "answer": "In `web/src/views/dashboards/service_insights/ServiceInsights.jsx`, role-filtered tabs include `Open Incidents and Tasks`, `Aging Incidents and Tasks`, `SLA`, `Resolution`, `Agent Utilization`, plus domain-gated tabs for `carlyle.com` and `alpinvest.com`. A critical nuance in the codebase is that `AgingTicketsTab.jsx` is a deprecated mock component with hardcoded sample rows; `ServiceInsights.jsx` explicitly blacklists `'aging tickets'` via `DEPRECATED_SERVICE_INSIGHTS_TAB_NAMES`, and the real production tab is `AgingIncidentsAndTasksTab.jsx`. It batches widget requests via `useMultipleServiceInsightsWidgetsData` (`batchSize: 2..3`, 150ms spacing, `staleTime: Infinity`) and prefetches `Assigned To` metadata so filter modals open immediately. On the backend (`serviceInsights.service.part1.ts` and `part14.ts`), timestamps are shifted into the tenant's configured timezone via `snow-date.util.ts` and bucketed into `0-2`, `3-5`, `6-10`, `11-15`, `16-30`, and `>30` days, converting any ServiceNow drilldown query over 1,024 characters into a `sysparm_tiny` link to avoid HTTP 414 errors. For trends, `INCIDENT_DAILY_TRENDS` (`part2.ts`) reads the last 30 days from `snow-service /daily-trend` (populated nightly by Tensai V2), while `part12.ts` runs V3's `@Cron('0 12 * * 0')` job (`syncWeeklyWowTrendData`) to persist Carlyle's `incident_wow_trends`—notably running Sunday 12:00 UTC in code versus `00:02` stated in `data-integration-service/docs/servicenow-dashboard-background-jobs.md`.",
+    "category": "Other Major Modules",
+    "subcategory": "Service Insights & Aging",
+    "difficulty": "Senior",
+    "related_modules": ["Service Insights", "Aging Incidents & Tasks", "service-now-service"],
+    "source_files": [
+      "web/src/views/dashboards/service_insights/ServiceInsights.jsx",
+      "web/src/views/dashboards/service_insights/AgingIncidentsAndTasksTab.jsx",
+      "web/src/views/dashboards/service_insights/AgingTicketsTab.jsx",
+      "web/src/views/dashboards/service_insights/services/serviceInsightsWidgetDataService.jsx",
+      "data-integration-service/src/services/serviceInsights.service.part1.ts",
+      "data-integration-service/src/services/serviceInsights.service.part2.ts",
+      "data-integration-service/src/services/serviceInsights.service.part12.ts",
+      "data-integration-service/src/utils/snow-date.util.ts",
+      "data-integration-service/docs/servicenow-dashboard-background-jobs.md"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["service-insights", "aging-tickets", "timezone", "cron", "servicenow"]
+  },
+  {
+    "id": "TENSAI-012",
+    "question": "What engineering optimizations were built into Delivery Health and ServiceNow MTTR/query execution?",
+    "answer": "Delivery Health (`DeliveryHealth.jsx`) handles large multi-group ITSM KPIs across Grid and Table views, and several deliberate optimizations protect both ServiceNow stability and numerical accuracy. First, on the frontend, `useDeliveryHealthWidgetData.jsx` staggers widget queries by `sequentialIndex * 1000` milliseconds to avoid triggering ServiceNow concurrent API throttling bursts, and collapses expanded `Non Hex Managed Queues` selections back to `['All']` plus `hexManagedAssignmentGroups` so the backend emits an inverted `NOT IN` filter instead of listing hundreds of non-managed group IDs. Second, in `data-integration-service/src/utils/service-now-url.util.ts`, `buildServiceNowBatchRequestUrls` splits long `IN` clauses into chunks capped at `maxValuesPerChunk = 40` and `maxUrlLength = 1800` characters, preventing HTTP 414 URI Too Long failures. Third, for MTTR accuracy, `snow-duration-agg.util.ts` (`accumulateWeightedPeriodAvg`) fixes two severe calculation distortions: it weights group averages using ServiceNow `stats.sum` and implied non-null count rather than averaging group means naively, and it explicitly retains `00:00:00` zero-second durations—because excluding zeros previously inflated Current Month MTTR from roughly 12.2 hours to 18.6 hours. It also calls `buildCurrentPeriodStatsUrl` in parallel for accurate month-to-date `CurTimePeriodValue` alongside ELK `08:00` snapshot backlog widgets (`part2.ts`).",
+    "category": "Other Major Modules",
+    "subcategory": "Delivery Health & Query Optimization",
+    "difficulty": "Senior",
+    "related_modules": ["Delivery Health", "data-integration-service", "service-now-service"],
+    "source_files": [
+      "web/src/views/dashboards/delivery_health/DeliveryHealth.jsx",
+      "web/src/views/dashboards/delivery_health/hooks/useDeliveryHealthWidgetData.jsx",
+      "data-integration-service/src/services/delivery-health.service.part1.ts",
+      "data-integration-service/src/services/delivery-health.service.part2.ts",
+      "data-integration-service/src/utils/snow-duration-agg.util.ts",
+      "data-integration-service/src/utils/service-now-url.util.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["delivery-health", "mttr", "http-414", "servicenow", "optimization"]
+  },
+  {
+    "id": "TENSAI-013",
+    "question": "Where do Ticket Analysis, Summary Breakdown, and 360 View Aging widgets actually live in Tensai V3?",
+    "answer": "An interesting discovery in Tensai V3 is that the legacy sidebar registry entry `DASHBOARD_TICKET_ANALYSIS` pointing to `/automation/ticket-analysis` is explicitly flagged `hidden: true` in `dashboardMenuRegistry.js`. Instead, live Ticket Analysis and Summary capabilities exist across two active places. First, inside the **Service Performance** dashboard (`ServicePerformanceConnector` -> `ServicePerformanceServicePart8`), methods like `subcategoryAndDescWidgetsForAutomationTab` and `filteredStackBarForAutomationTab` aggregate ServiceNow incidents by `short_description`, `subcategory`, `assignment_group`, and `state`. Second, inside **360 View and WSR Persona Dashboards** (`web/src/views/360_view/widgets/`), self-fetching widgets render modular views: `TicketAnalysisDetailsWidget.jsx` calls `TICKET_ANALYSIS_DETAILS` (`WidgetData`) and renders `ApexDonutWithPaginatedLegend` with interactive `Duration`, `Group By`, `Assignment Group`, and `State` slices; `SummaryBreakdownWidget.jsx` calls `SUMMARY_WIDGET_CODE` to chart `Opened`, `Updated`, and `Resolved` counts per group; and `IncidentAgingWidget.jsx` / `SrAgingWidget.jsx` hit the Custom View endpoint `POST /data-integration/widgets/:widgetId` to render 6-bucket aging tables (`0-5`, `6-10`, `11-15`, `>15`, `>30`, `>60` days), backed by `ServiceNowWidgetsServicePart8` and `Part11`.",
+    "category": "Other Major Modules",
+    "subcategory": "Ticket Analysis & 360 View",
+    "difficulty": "Mid-Senior",
+    "related_modules": ["Ticket Analysis", "360 View", "Service Performance"],
+    "source_files": [
+      "web/src/layouts/full/vertical/sidebar/dashboardMenuRegistry.js",
+      "web/src/views/360_view/widgets/ticket_analysis_details/TicketAnalysisDetailsWidget.jsx",
+      "web/src/views/360_view/widgets/summary_breakdown/SummaryBreakdownWidget.jsx",
+      "web/src/views/360_view/widgets/incident_aging/IncidentAgingWidget.jsx",
+      "web/src/views/360_view/widgets/sr_aging/SrAgingWidget.jsx",
+      "data-integration-service/src/services/service-performance.service.part8.ts",
+      "data-integration-service/src/services/service-now-widgets.service.part8.ts",
+      "data-integration-service/src/services/service-now-widgets.service.part11.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["ticket-analysis", "360-view", "wsr", "service-performance"]
+  },
+  {
+    "id": "TENSAI-014",
+    "question": "How is CMDB Business Application Mapping (BAM) visualization and multi-cloud filter scoping implemented?",
+    "answer": "CMDB Insights combines interactive topology graphing with scoped multi-cloud state management. Under `web/src/views/dashboards/cmdb_insights/bam/`, diagrams such as `ServiceMapDiagram.jsx`, `AddmDiagram.jsx`, and `ServiceLevelDiagram.jsx` are built using `@xyflow/react` (ReactFlow) paired with `@dagrejs/dagre` for automated hierarchical graph layout. Engineers can filter topology edges and nodes by discovery confidence rank (`CONF_RANK`), discovery method, and hidden resource types, and click nodes or edges to inspect properties in slide-over drawers. For multi-cloud subscription scoping (`Azure`, `AWS`, `On-Prem`), `CMDBFilterStore.jsx` uses Zustand with `immer` middleware to maintain independent `subscriptionIdsByScope` buckets (`overview`, `assetsOverall`, `assetsAzure`, `assetsAws`) alongside metric-card drilldown navigation (`clickedCardFilter`). Isolating subscription state per tab scope prevents selecting an Azure subscription in the Assets Azure subtab from accidentally wiping or overriding the AWS or Overview filter state.",
+    "category": "Other Major Modules",
+    "subcategory": "CMDB Insights & BAM",
+    "difficulty": "Mid-Senior",
+    "related_modules": ["CMDB Insights", "web"],
+    "source_files": [
+      "web/src/views/dashboards/cmdb_insights/bam/ServiceMapDiagram.jsx",
+      "web/src/views/dashboards/cmdb_insights/bam/AddmDiagram.jsx",
+      "web/src/views/dashboards/cmdb_insights/bam/ServiceLevelDiagram.jsx",
+      "web/src/store/CMDBFilterStore.jsx"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["cmdb", "reactflow", "dagre", "zustand"]
+  },
+  {
+    "id": "TENSAI-015",
+    "question": "Why does the React frontend use TanStack Query, Redux Toolkit, and Zustand together instead of a single state library?",
+    "answer": "Tensai intentionally partitions frontend state by lifecycle and access pattern rather than forcing everything into one store. Remote server and widget data uses **TanStack React Query v5** (`useWidgetDataQuery`, `useDeliveryHealthWidgetData`, `useMultipleServiceInsightsWidgetsData`). That gives us deterministic cache keys via `stableStringify`, request deduplication, `staleTime: Infinity` or 5-minute windows, and `refetchOnWindowFocus: false`—which is critical so alt-tabbing in a browser never triggers dozens of expensive ServiceNow queries. Application-wide synchronous state—such as auth user status, global toast messages (`messageSlice`), modal dialogs (`dialogSlice`), and the multi-step `widgetBuilder` editor—lives in **Redux Toolkit** (`web/src/store/index.js`). Meanwhile, **Zustand with Immer** (`CMDBFilterStore.jsx`) manages localized, high-churn multi-cloud filter state and per-subtab subscription scopes cleanly without Redux boilerplate. Note that `WidgetStore.jsx` is also a Zustand file, though inspecting it shows it serves static/mock helper data (`getStaticWidgetData`) rather than live API orchestration.",
+    "category": "React & Frontend Engineering",
+    "subcategory": "State Management Architecture",
+    "difficulty": "Senior",
+    "related_modules": ["web", "CMDB Insights", "Service Insights", "Delivery Health"],
+    "source_files": [
+      "web/src/App.jsx",
+      "web/src/hooks/useWidgetDataQuery.js",
+      "web/src/store/index.js",
+      "web/src/store/CMDBFilterStore.jsx",
+      "web/src/store/WidgetStore.jsx"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["react", "tanstack-query", "redux-toolkit", "zustand", "architecture"]
+  },
+  {
+    "id": "TENSAI-016",
+    "question": "Can you describe subtle React rendering or closure bugs present in Tensai and how they were fixed in source code?",
+    "answer": "Two real React pitfalls stand out in the Tensai codebase. First, inside `AIOps Insights` (`AvailabilityTab.jsx` and `HostsTab.jsx`), `SubTabPanel` was previously declared inline inside the parent component render function. Every time parent state updated—such as clicking a KPI card or changing filters—React saw a brand-new `SubTabPanel` component function reference, unmounted the entire subtree including `WidgetDataProvider`, and remounted it from scratch, triggering redundant API fetch storms. Both files explicitly fix and document hoisting `SubTabPanel` and `HostsSubTabPanel` to module scope outside the parent component. Second, in `AuthProvider.jsx`, `getAuthHeaders` needs the active `platformUser` email, tenant ID, and user ID on every API request, yet putting `platformUser` directly in `useCallback` dependencies would recreate `getAuthHeaders` on user profile hydration and cause downstream hooks to refire. `AuthProvider` solves this by mirroring `platformUser` into `platformUserRef` so `getAuthHeaders` maintains a stable reference across re-renders.",
+    "category": "React & Frontend Engineering",
+    "subcategory": "Rendering & Hook Stability",
+    "difficulty": "Senior",
+    "related_modules": ["web", "AIOps Insights", "Auth"],
+    "source_files": [
+      "web/src/views/dashboards/aiops_insights/AvailabilityTab.jsx",
+      "web/src/views/dashboards/aiops_insights/HostsTab.jsx",
+      "web/src/context/AuthProvider.jsx"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["react", "hooks", "performance", "bugfix", "usecallback"]
+  },
+  {
+    "id": "TENSAI-017",
+    "question": "How is the Vite 6 build configured for MUI v7 exports, chunk splitting, and zero-downtime deployment recovery?",
+    "answer": "In `web/vite.config.js`, three practical production decisions are made. First, `resolve.alias` aliases `html2canvas` to `html2canvas-pro` because legacy `html2canvas` crashes when exporting MUI v7 components styled with modern CSS `oklch()` or `color()` functions. Second, `esbuild.drop = ['console', 'debugger']` strips debug statements in production builds, while `rollupOptions.output.manualChunks` groups long-lived dependencies into six deterministic vendor bundles: `react-vendor`, `mui-vendor`, `azure-vendor`, `chart-vendor`, `state-vendor`, and `utils-vendor`. Third, to eliminate post-deployment blank screens when a user's open browser tab still holds an old chunk manifest, `nginx.conf` serves `index.html` with `Cache-Control: no-store` while caching hashed assets for 1 year, and `web/src/main.jsx` + `DashboardContainer.jsx` combine a global `unhandledrejection` listener with `ChunkLoadErrorBoundary`. When a lazy route fails (`Failed to fetch dynamically imported module`), `chunkReload.js` ignores cancelled/unloading requests, sets `sessionStorage.tensai_chunk_reloaded` to prevent reload loops, forces a single cache-busted `?_cb=` reload, and clears the guard 8 seconds after healthy mount.",
+    "category": "React & Frontend Engineering",
+    "subcategory": "Bundling & Resilience",
+    "difficulty": "Senior",
+    "related_modules": ["web", "Deployment"],
+    "source_files": [
+      "web/vite.config.js",
+      "web/src/main.jsx",
+      "web/src/utils/chunkReload.js",
+      "web/src/views/dashboards/DashboardContainer.jsx",
+      "web/nginx/nginx.conf"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["vite", "mui-v7", "chunk-splitting", "error-boundary", "nginx"]
+  },
+  {
+    "id": "TENSAI-018",
+    "question": "How does frontend RBAC and tab-level visibility work, and what is the real status of `@casl/react` in `web/`?",
+    "answer": "Although `@casl/react` appears in `web/package.json`, searching `web/src` confirms zero imports or usage of `defineAbility`, `createMongoAbility`, or CASL components—it is an unused dependency. Instead, frontend authorization uses a combination of route guards, permission checks, and role-based tab filtering. At the route level, `ProtectedRoute` waits for MSAL `InteractionStatus.None` and `useAuth().isAuthenticated` before rendering; `TenantAdminRoute` checks `TENANT_ADMINISTRATION` or `ADMINISTER_USERS` from `GET /roles/user/permissions`; `OnboardProductsAdminRoute` checks `CONFIG_SERVICE`; and `ManageDashboardRoute` checks `MANAGE_DASHBOARD`. For sidebar navigation, `useDynamicDashboards` fetches permitted dashboards from `/dashboards/role/getDashboard/user` and matches them against `dashboardMenuRegistry.js`. Inside multi-tab dashboards like Service Insights and AIOps, `useRoleFilteredTabs` fetches `getVisibleTabsForRole` via TanStack Query (`10m` staleTime), intersects backend visible tab IDs with UI tab definitions, normalizes aliases, and applies a safety fallback so misconfigured backend metadata never leaves zero visible tabs.",
+    "category": "React & Frontend Engineering",
+    "subcategory": "Frontend Authorization",
+    "difficulty": "Senior",
+    "related_modules": ["web", "RBAC"],
+    "source_files": [
+      "web/package.json",
+      "web/src/routes/ProtectedRoute.jsx",
+      "web/src/routes/TenantAdminRoute.jsx",
+      "web/src/views/dashboards/hooks/useRoleFilteredTabs.js",
+      "web/src/layouts/full/vertical/sidebar/dashboardMenuRegistry.js"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["rbac", "react-router", "casl", "audit-finding"]
+  },
+  {
+    "id": "TENSAI-019",
+    "question": "Walk through the exact NestJS request lifecycle in `data-integration-service` from HTTP ingress to controller execution.",
+    "answer": "When an HTTP request hits `data-integration-service`, `main.ts` first applies Helmet security headers, adds `X-XSS-Protection: 1; mode=block`, enables optional HSTS, attaches `ApmTenantMiddleware` outside local mode, and configures `ValidationPipe` with `whitelist: true`, `forbidNonWhitelisted: true`, and `transform: true`. Next, Express middleware `XssDetectionMiddleware` scans unencrypted `req.body` payloads, intentionally deferring inspection if `X-Encrypted-Payload` is set. Then global NestJS interceptors and guards run in order: `DecryptInterceptor` unwraps hybrid AES/RSA payloads on mutating verbs and triggers `containsXSS` post-decryption; `JwtAuthGuard` + `UnifiedJwtStrategy` validates the Azure AD B2C RS256 token via JWKS and resolves `UserContext` from Redis (`600s` TTL) or Postgres; `PermissionGuard` enforces `@RequirePermissions` (bypassing for `UserType.ADMIN`); `RlsContextInterceptor` resolves the tenant schema from email domain, validates Business Unit membership against `user_business_unit_mapping`, starts a TypeORM `QueryRunner` transaction, and runs `set_config` session vars; finally `AuditMetadataInterceptor` attaches `@Audit` metadata into `RequestContext`, and `AllExceptionsFilter` normalizes any thrown exceptions.",
+    "category": "Node.js & NestJS",
+    "subcategory": "Request Pipeline",
+    "difficulty": "Senior",
+    "related_modules": ["data-integration-service", "Security"],
+    "source_files": [
+      "data-integration-service/src/main.ts",
+      "data-integration-service/src/app.module.ts",
+      "data-integration-service/src/common/middleware/xss-detection.middleware.ts",
+      "data-integration-service/src/encryption/decrypt.interceptor.ts",
+      "data-integration-service/src/common/guards/jwt-auth.guard.ts",
+      "data-integration-service/src/common/guards/permission.guard.ts",
+      "data-integration-service/src/common/interceptor/rls-context.interceptor.ts",
+      "data-integration-service/src/common/audit-logger/audit-metadata.interceptor.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["nestjs", "guards", "interceptors", "middleware", "lifecycle"]
+  },
+  {
+    "id": "TENSAI-020",
+    "question": "How does `data-integration-service` structure its connectors and handle oversized NestJS service files for SonarQube?",
+    "answer": "`data-integration-service` applies a two-level Connector and Factory architecture so `DataIntegrationService` stays decoupled from individual products. For System View dashboards, `SystemViewWidgetConnector` dispatches by `SystemViewDashboardCode` to 13 domain connectors like `AIOpsInsightsConnector`, `DeliveryHealthConnector`, or `ServiceManagementConnector`; for Custom Views, `CustomViewDashboardConnector` dispatches by `StandardConnectorCode` (`ServiceNow`, `ELK`, `AWS`, `AmazonConnect`, `SecureWorks`, `CloudBolt`, `Airflow`, `IntegrationHub`); and inside Scorecard, `ScoreCardFactory` dynamically selects `IntegrationHubService` versus `AirflowService`. Because legacy analytics services like `ServiceInsightsService`, `ServiceNowWidgetsService`, `DeliveryHealthService`, and `AIOpsInsightsService` grew beyond SonarQube's max file-length rule (`S104`), the codebase splits them along linear TypeScript class-inheritance chains—`*.service.base.ts` extended by `*.service.part1.ts` through `partN.ts` down to the exported leaf service—often annotated with `@ts-nocheck` and excluded from Sonar CPD checks. While this unblocked Sonar S104 cleanly without breaking NestJS DI tokens, as a senior architect I would note it increases implicit protected-method coupling compared to composition into independent NestJS helper services.",
+    "category": "Node.js & NestJS",
+    "subcategory": "Design Patterns & Modularity",
+    "difficulty": "Senior",
+    "related_modules": ["data-integration-service"],
+    "source_files": [
+      "data-integration-service/src/connectors/system-view-connector.ts",
+      "data-integration-service/src/connectors/custom-view-connector.ts",
+      "data-integration-service/src/services/scorecard-factory.ts",
+      "data-integration-service/src/services/serviceInsights.service.base.ts",
+      "sonar-project.properties"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["nestjs", "design-patterns", "sonarqube", "refactoring", "trade-offs"]
+  },
+  {
+    "id": "TENSAI-021",
+    "question": "How does Tensai implement ReDoS-safe XSS filtering and tenant-scoped audit logging?",
+    "answer": "For XSS detection (`xss-detection.middleware.ts` and `DecryptInterceptor`), Tensai explicitly avoids complex regular expressions—referencing Sonar rule S4784 against ReDoS (Regular Expression Denial of Service) attacks. Instead, `containsXSS` recursively walks nested objects and arrays and evaluates normalized lowercase strings using deterministic substring checks (`indexOf`/`includes`) for tags and event handler patterns across both plaintext requests and decrypted JSON payloads (`xss_detected_post_decrypt`). For audit logging, endpoints carry `@Audit({ action, entity, descriptionTemplate })`, which `AuditMetadataInterceptor` writes into `UserContext`. Services then invoke `AuditEventWriter` and `AuditLogRepository` to persist `oldValues` and `newValues` JSON snapshots inside the tenant's own `audit_logs` table rather than a central log table. Finally, to bound database growth, `authentication-service` runs `AuditLogsCleanupService` via `@Cron('0 0 2 1 * *')`—every 1st of the month at 02:00 UTC—purging `audit_logs` older than 90 days across all active tenant schemas.",
+    "category": "Node.js & NestJS",
+    "subcategory": "Security & Auditing",
+    "difficulty": "Senior",
+    "related_modules": ["data-integration-service", "authentication-service"],
+    "source_files": [
+      "data-integration-service/src/common/middleware/xss-detection.middleware.ts",
+      "data-integration-service/src/encryption/decrypt.interceptor.ts",
+      "data-integration-service/src/common/audit-logger/audit-metadata.interceptor.ts",
+      "authentication-service/src/services/audit-logs-cleanup.service.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["xss", "redos", "audit-logging", "cron", "nestjs"]
+  },
+  {
+    "id": "TENSAI-022",
+    "question": "How does PostgreSQL schema-per-tenant isolation work with TypeORM `DataSource` management across services?",
+    "answer": "Tensai stores platform-wide metadata—such as `tenants`, standard connectors, system view catalogs, and CI Manager wizard structure—in the PostgreSQL `public` schema, while isolating customer configurations, RBAC mappings, custom dashboards, bot metadata, and audit logs inside dedicated schemas named `tenant_<slug>` (like `tenant_carlyle`, `tenant_subsea7`, or `tenant_amerihealth`). Because standard single-`DataSource` TypeORM configuration binds statically to one schema, `authentication-service` and `data-integration-service` implement `TenantDatabaseService`, which maintains an in-memory `Map<string, DataSource>` keyed by schema name. On first access for a schema, it initializes a TypeORM `DataSource` configured with `schema: schemaName`, `synchronize: false`, and `idleTimeoutMillis: 60_000`. That gives clean logical tenant isolation and supports schema-specific migrations across all 17 tenant schemas, while keeping `synchronize: false` in production. The main operational trade-off to watch as tenant count scales is connection pool multiplication—N tenants times M microservice replicas—so tuning `idleTimeoutMillis`, pool max sizes, or fronting Postgres with PgBouncer becomes important at higher tenant density.",
+    "category": "PostgreSQL & TypeORM",
+    "subcategory": "Multi-Tenant DataSources",
+    "difficulty": "Senior",
+    "related_modules": ["authentication-service", "data-integration-service", "PostgreSQL"],
+    "source_files": [
+      "authentication-service/src/shared/services/tenant-database.service.ts",
+      "data-integration-service/src/services/tenant-database.service.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["postgresql", "typeorm", "multi-tenancy", "connection-pooling"]
+  },
+  {
+    "id": "TENSAI-023",
+    "question": "How does Tensai onboard a new tenant without timing out HTTP creation requests or leaving orphaned schemas?",
+    "answer": "`TenantsServicePart1` and `TenantProvisioningService` inside `authentication-service` implement a two-phase provisioning saga backed by `tenant-schema-ddl.ts`. When an admin creates a tenant, the service first verifies uniqueness of the tenant name and normalized schema name, then executes Phase 1 synchronously: `createSchemaAndCoreTables` creates the PostgreSQL schema and runs `CORE_TABLE_DDL` covering `business_units`, `users`, `roles`, `user_role_mapping`, and `user_business_unit_mapping`. Next, it saves the `public.tenants` record, seeds the default BU, admin role, and initial admin user, and writes an audit event. If any synchronous step fails, a compensating rollback invokes `dropTenantSchema` and cleans up the tenant record so no half-created schemas persist. Once Phase 1 commits and returns HTTP 201 quickly, `scheduleBackgroundProvisioning` uses `setImmediate()` to run Phase 2 asynchronously—executing `BACKGROUND_TABLE_DDL` to create over 20 operational tables (`botdetails`, `dashboards`, `widgets`, `managed_queue`, `audit_logs`, etc.) and reporting status via `TenantProvisioningNotificationService`. Note that if the container restarts mid-`setImmediate`, background DDL would need manual re-triggering (`INFERRED` operational edge case).",
+    "category": "PostgreSQL & TypeORM",
+    "subcategory": "Tenant Provisioning",
+    "difficulty": "Senior",
+    "related_modules": ["authentication-service", "PostgreSQL"],
+    "source_files": [
+      "authentication-service/src/services/tenants.service.part1.ts",
+      "authentication-service/src/services/tenant-provisioning.service.ts",
+      "authentication-service/src/config/tenant-schema-ddl.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["provisioning", "saga", "ddl", "postgresql", "async"]
+  },
+  {
+    "id": "TENSAI-024",
+    "question": "How does `RlsContextInterceptor` prevent Business Unit spoofing, and what is the actual state of PostgreSQL RLS policies in the repo?",
+    "answer": "In `data-integration-service/src/common/interceptor/rls-context.interceptor.ts`, every authenticated request undergoes strict tenant and Business Unit verification before reaching the controller. It resolves the caller's active tenant from their email domain via `LOWER(:domain) = ANY (SELECT LOWER(d) FROM unnest(t.domains) d)`, checks `x-tenant-id` and `x-user-id` headers, and if `x-business-unit-id` is anything other than `'ALL'`, explicitly queries `tenant_<name>.user_business_unit_mapping` to prove the user actually belongs to that BU—blocking client-side header spoofing. It then starts a TypeORM `QueryRunner` transaction, executes transaction-local `SELECT set_config('app.current_tenant_id' | 'app.current_app_user_id' | 'app.current_business_unit_id', $1, true)`, attaches `req.queryRunner`, and commits or rolls back inside RxJS `finalize`. An important ground-truth detail we verified from source: `ENABLE ROW LEVEL SECURITY` and `CREATE POLICY` SQL statements do not live in `authentication-service/migrations/*.ts` or `tenant-schema-ddl.ts`; they appear in `data-migration-service/run_tenant_rls_migration.py` targeting `tenant_carlyle`. So app-layer schema routing and BU validation enforce isolation universally, while DB-level RLS policies depend on executing that migration script per tenant.",
+    "category": "PostgreSQL & TypeORM",
+    "subcategory": "Row-Level Security & Anti-Spoofing",
+    "difficulty": "Senior",
+    "related_modules": ["data-integration-service", "authentication-service", "data-migration-service"],
+    "source_files": [
+      "data-integration-service/src/common/interceptor/rls-context.interceptor.ts",
+      "authentication-service/src/config/tenant-schema-ddl.ts",
+      "data-migration-service/run_tenant_rls_migration.py"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["rls", "postgresql", "anti-spoofing", "multi-tenancy", "typeorm"]
+  },
+  {
+    "id": "TENSAI-025",
+    "question": "How are TypeORM database migrations structured across the monorepo, and what migration pitfalls exist?",
+    "answer": "All TypeORM migrations—229 migration files spanning the `public` schema and 17 tenant schemas (`amerihealth`, `carlyle`, `eurostar`, `havi`, `hexaware`, `hni`, `inland`, `karering`, `luminare`, `ministry_brands`, `ppg`, `reworld`, `splunk`, `ssrm`, `subsea7`, `vontier`, `wickes`)—live exclusively inside `authentication-service/migrations/`, with `tenant-data-source.ts` targeting `tenant_amerihealth`. Even though `data-integration-service/package.json` defines `migration:*` npm scripts, no `migrations/` directory actually exists there. Two subtle quirks highlight why inspecting raw migration SQL matters: first, in `1767701076199-CIManager.ts`, foreign-key columns use quoted camelCase (`\"stepId\"`, `\"sectionId\"`, `\"questionId\"`) and type `\"stepId\"`/`\"sectionId\"` as `character varying` even though the corresponding TypeORM entity declares `type: 'uuid'`; second, `UserConditions` specifies `ON DELETE NO ACTION` whereas `Sections`, `Questions`, and `Options` specify `CASCADE`, meaning deleting a question with attached conditions throws a foreign-key violation unless cleaned up explicitly first.",
+    "category": "PostgreSQL & TypeORM",
+    "subcategory": "Migrations & Schema Governance",
+    "difficulty": "Senior",
+    "related_modules": ["authentication-service", "data-integration-service", "CI Manager"],
+    "source_files": [
+      "authentication-service/tenant-data-source.ts",
+      "authentication-service/migrations/1767701076199-CIManager.ts",
+      "data-integration-service/package.json",
+      "data-integration-service/src/entities/serviceManagementQuestionWizardUserCondition.entity.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["migrations", "typeorm", "postgresql", "schema-drift"]
+  },
+  {
+    "id": "TENSAI-026",
+    "question": "What responsibilities does `elk-service` own, and how does it manage multi-tenant Elasticsearch connections?",
+    "answer": "`elk-service` on port 8002 acts as Tensai's centralized Elasticsearch proxy under the `/elk` route prefix. It exposes `/getData` and `/getDatafromDatalake/:flag` for arbitrary DSL queries across dashboards like AIOps Maps Overview, Service Insights ELK backlog snapshots, and CI Manager inventory/status reads; `/get-data-from-index/automation-scorecard-insights/:flag` for Scorecard insights; `/pushElkData/:flag` for CI Manager document indexing; `/deleteElkData` for `deleteByQuery`; and specialized Connect Insights real-time endpoints. To avoid hitting PostgreSQL on every widget search, `elk-service` caches each tenant's product authentication configuration (`url`, credentials, index details) in Redis for 600 seconds, while supporting a `:flag` boolean parameter so callers can force-bypass cached auth config immediately after credential updates or troubleshooting. Notice that one sibling connector—`AirflowService` inside `data-integration-service`—still opens its own direct `@elastic/elasticsearch` client from `tenant.dataLakeConfig` rather than routing through `elk-service`.",
+    "category": "Elasticsearch",
+    "subcategory": "Proxy Architecture & Caching",
+    "difficulty": "Mid-Senior",
+    "related_modules": ["elk-service", "AIOps Insights", "CI Manager", "Automation Scorecard"],
+    "source_files": [
+      "elk-service/src/app.controller.ts",
+      "elk-service/src/app.service.ts",
+      "data-integration-service/src/services/scorecardAirflowInsights.service.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["elasticsearch", "elk-service", "redis-cache", "proxy"]
+  },
+  {
+    "id": "TENSAI-027",
+    "question": "Why does CI Manager write to Elasticsearch using single-document `index({ refresh: true })` instead of `bulk`, and where does Tensai use `scroll`?",
+    "answer": "In `elk-service/src/app.service.ts`, `pushElkData` deliberately executes single-document `client.index({ index, document, refresh: true })` rather than Elasticsearch's `_bulk` API. The reasoning is transactional clarity for interactive CI Manager writes: `_bulk` returns HTTP 200 even when individual documents fail mapping validation unless callers parse every item's error sub-object, whereas `client.index` fails loudly and throws an exception back to `ServiceManagementService2` and the UI. Setting `refresh: true` also guarantees immediate read-after-write visibility when `SRStatusDialog.jsx` begins polling `SR_STATUS_TRACKER` 3 seconds later, while mapping tenant `59a07e3c-1fbe-422e-a137-fd1aae028198` to `'CI Manager elk'`. Conversely, when reading large historical execution sets in `AirflowService` (`scorecardAirflowInsights.service.ts`), the backend uses Elasticsearch's `scroll: '10s'` cursor loop (`maxHits: 10000`) to iterate across multi-page Airflow execution records without stressing single-page response buffers.",
+    "category": "Elasticsearch",
+    "subcategory": "Indexing & Pagination Trade-offs",
+    "difficulty": "Senior",
+    "related_modules": ["elk-service", "CI Manager", "Automation Scorecard"],
+    "source_files": [
+      "elk-service/src/app.service.ts",
+      "data-integration-service/src/services/scorecardAirflowInsights.service.ts",
+      "data-integration-service/src/services/service-management2.service.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["elasticsearch", "refresh-true", "scroll", "ci-manager"]
+  },
+  {
+    "id": "TENSAI-028",
+    "question": "How do Tensai V3 dashboards interact with Tensai V2 Elasticsearch snapshot pipelines?",
+    "answer": "Documented in `data-integration-service/docs/servicenow-dashboard-background-jobs.md` and verified across `service-now-service` and `data-integration-service`, Tensai V3 still depends on Tensai V2's `elastic-search-service` for two pre-aggregated ServiceNow snapshot feeds stored in Elasticsearch. First, V2 runs a nightly `00:30` job populating the `incidentdailytrends` index; in V3, `ServiceInsightsServicePart2` (`INCIDENT_DAILY_TRENDS`) calls `service-now-service GET /snow/daily-trend/:tenantId/:type`, which runs a 30-day (`now-30d` to `now/d`) Elasticsearch query against that index. Second, V2 runs hourly checks matching `08:00` in each tenant's local timezone to push open backlog snapshots into Elasticsearch; in V3, `DeliveryHealthServicePart2` handles five ELK backlog widgets (`AGED_TICKET_BACKLOG_FROM_ELK`, etc.) by calling `elk-service /getDatafromDatalake/:flag` and recalculating filter counts in memory across `Records[]` (`Assignment_group`, `Caller`, `State`, `Category`, `VIP`, `Priority`). Meanwhile, Carlyle's weekly WoW sync (`syncWeeklyWowTrendData`) was migrated directly into V3 `data-integration-service` (`@Cron('0 12 * * 0')`) writing to PostgreSQL `incident_wow_trends`.",
+    "category": "Elasticsearch",
+    "subcategory": "Cross-Version Data Pipelines",
+    "difficulty": "Senior",
+    "related_modules": ["Service Insights", "Delivery Health", "elk-service", "service-now-service"],
+    "source_files": [
+      "data-integration-service/docs/servicenow-dashboard-background-jobs.md",
+      "service-now-service/src/app.service.ts",
+      "data-integration-service/src/services/serviceInsights.service.part2.ts",
+      "data-integration-service/src/services/serviceInsights.service.part12.ts",
+      "data-integration-service/src/services/delivery-health.service.part2.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["elasticsearch", "v2-v3-coexistence", "snapshots", "cron"]
+  },
+  {
+    "id": "TENSAI-029",
+    "question": "Why do read-oriented dashboard widgets use `POST` requests (`WidgetData/:widgetId/:refresh`), and how does Tensai handle validation and oversized payloads?",
+    "answer": "Although REST conventions typically favor `GET` for queries, Tensai dashboards routinely send complex multi-dimensional filter payloads—arrays of hundreds of `assignmentGroup` `sys_id`s, company lists, date ranges, queue modes, and CI payloads—that would exceed URL length limits (`414 URI Too Long`) or leak sensitive filter parameters into proxy access logs under `GET`. Therefore, `DataIntegrationController` exposes `POST /data-integration/WidgetData/:widgetId/:refresh` alongside `GET` for parameterless reads, and `POST /data-integration/widgets/:widgetId` for custom widgets. Globally, `main.ts` attaches `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })` to strip or reject unexpected DTO fields on typed routes, raises Express JSON limits (`1000mb` in `data-integration-service` and `authentication-service`, `50mb` in `service-now-service`) for large CI bulk or ELK payloads, and registers `AllExceptionsFilter` for uniform HTTP error payloads. Downstream, when building drilldown links back to ServiceNow, `convertSysparmQueryToSysparmTiny` converts queries exceeding 1,024 characters into ServiceNow TinyURLs via `/now/tinyurl`.",
+    "category": "REST API Design",
+    "subcategory": "Payload Design & Constraints",
+    "difficulty": "Mid-Senior",
+    "related_modules": ["data-integration-service", "service-now-service", "Service Insights"],
+    "source_files": [
+      "data-integration-service/src/main.ts",
+      "data-integration-service/src/controllers/data-integration-controller.ts",
+      "service-now-service/src/main.ts",
+      "data-integration-service/src/services/serviceInsights.service.part1.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["rest-api", "post-query", "validation-pipe", "tinyurl", "http-414"]
+  },
+  {
+    "id": "TENSAI-030",
+    "question": "How does Tensai's end-to-end hybrid payload encryption protocol work between the React client and NestJS backend?",
+    "answer": "To protect sensitive payloads beyond TLS termination at Azure App Service/proxies, Tensai implements hybrid RSA-OAEP-256 plus AES-256-GCM body encryption when `VITE_ENABLE_PAYLOAD_ENCRYPTION` is enabled. On the frontend, `apiClientConfig.js` hooks Axios mutations and `main.jsx` wraps global `fetch` (`installFetchPayloadEncryption`, covering CopilotKit GraphQL too) for `POST`, `PUT`, `PATCH`, and `DELETE` JSON requests. `encryption.js` fetches the public RSA SPKI PEM key from `/.well-known/public-key`—caching it in memory for 24 hours with in-flight promise deduplication—generates an ephemeral 256-bit AES-GCM key and 12-byte IV via WebCrypto, encrypts the serialized body (appending a 16-byte GCM authentication tag), wraps the raw AES key with `RSA-OAEP` SHA-256, sets `X-Encrypted-Payload: 1`, and sends `{ encryptedKey, iv, ciphertext }`. On the backend, `XssDetectionMiddleware` sees the header and defers inspection to `DecryptInterceptor`, which sends `encryptedKey` to Azure Key Vault `CryptographyClient.unwrapKey('RSA-OAEP-256', ...)` via `KeyManagementService`, decrypts AES-256-GCM in `payload-crypto.util.ts`, replaces `req.body`, and runs `containsXSS(req.body)` post-decryption. Notice `requestEncryption.js` purposefully fails open in dev/local errors so local debugging isn't blocked if unconfigured.",
+    "category": "REST API Design",
+    "subcategory": "Hybrid Payload Encryption",
+    "difficulty": "Senior",
+    "related_modules": ["web", "data-integration-service", "Azure Key Vault"],
+    "source_files": [
+      "web/src/main.jsx",
+      "web/src/config/apiClientConfig.js",
+      "web/src/payloadEncryption/encryption.js",
+      "web/src/payloadEncryption/requestEncryption.js",
+      "data-integration-service/src/encryption/decrypt.interceptor.ts",
+      "data-integration-service/src/encryption/key-management.service.ts",
+      "data-integration-service/src/encryption/payload-crypto.util.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["encryption", "aes-gcm", "rsa-oaep", "azure-key-vault", "security"]
+  },
+  {
+    "id": "TENSAI-031",
+    "question": "How does frontend authentication via Azure AD B2C and MSAL handle multi-service token scopes and 401 retries?",
+    "answer": "Tensai authenticates users against Azure AD B2C (`hextensai.b2clogin.com`, `B2C_1A_SIGNIN_TENSAI`) using `@azure/msal-browser` and `@azure/msal-react` configured in `msalConfig.js` with `localStorage` caching. Inside `App.jsx`, MSAL initializes and processes redirect callbacks cleanly before rendering routes. `AuthProvider.jsx` coordinates user hydration: once MSAL has an active account, it calls `validateUser` against `authentication-service`, enforces `isActive`, reconciles the active Business Unit selection (`reconcileBusinessUnitSelection`), and resolves the user's landing dashboard (`resolveHomeDashboardHref`). Because each backend microservice can have distinct Azure B2C API scopes (`SERVICE_SCOPES[serviceType]`), `getAuthHeaders(serviceType)` acquires a silent token scoped specifically for that target service, falling back to `acquireTokenRedirect` on `InteractionRequiredAuthError`, and injects `Authorization`, `email`, `x-user-id`, `x-tenant-id`, and `x-business-unit-id`. In `apiClientConfig.js`, each Axios instance attaches a response interceptor that catches HTTP 401 once (`originalRequest._retry = true`), forces a token refresh via `getAuthHeaders`, and retries the original call—or redirects to `/login` if refresh fails.",
+    "category": "Authentication & Authorization",
+    "subcategory": "MSAL & Token Lifecycle",
+    "difficulty": "Senior",
+    "related_modules": ["web", "authentication-service"],
+    "source_files": [
+      "web/src/config/msalConfig.js",
+      "web/src/App.jsx",
+      "web/src/context/AuthProvider.jsx",
+      "web/src/config/apiClientConfig.js"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["msal", "azure-b2c", "jwt", "axios-interceptor"]
+  },
+  {
+    "id": "TENSAI-032",
+    "question": "How do `UnifiedJwtStrategy` and `PermissionGuard` enforce RBAC on backend endpoints, and did your audit uncover any gaps?",
+    "answer": "Across Tensai's API services, `JwtAuthGuard` and `UnifiedJwtStrategy` validate incoming Bearer tokens using `jwks-rsa` against Azure B2C's JWKS endpoint (`b2c-jwks-url`) and verify the service audience (`di-service-client-id`). Rather than hitting PostgreSQL on every API call to reconstruct roles and business units, `UnifiedJwtStrategy` caches the resolved `UserContext` in Redis under `usercontext-email-<email>` for 600 seconds before falling back to `UserService.findUserContextByEmail`. Next, `PermissionGuard` checks `@RequirePermissions(...)` metadata: it skips endpoints without the decorator, bypasses permission checks for `UserType.ADMIN`, looks up BU-scoped permissions in Redis under `user-permissions:${buId}:${user.id}` (600s TTL), and on cache miss calls `AuthServiceGateway.getPermissionsForRoles(tenantId, roleIds)`. While auditing controllers, we verified two specific gaps to flag for hardening: first, in `DataIntegrationController`, `@Post('widgets/:widgetId')` omits `@RequirePermissions` and `@Get('widgets/:widgetId')` has `// @RequirePermissions(Permission.VIEW_DASHBOARD)` commented out; second, `ServiceManagementController`'s `/service-management/*` GET routes lack `@RequirePermissions` and accept `:tenantId` in URL paths without validating ownership against `UserContext`.",
+    "category": "Authentication & Authorization",
+    "subcategory": "Backend JWT & RBAC",
+    "difficulty": "Senior",
+    "related_modules": ["data-integration-service", "authentication-service", "CI Manager"],
+    "source_files": [
+      "data-integration-service/src/common/strategies/unified-jwt.strategy.ts",
+      "data-integration-service/src/common/guards/permission.guard.ts",
+      "data-integration-service/src/controllers/data-integration-controller.ts",
+      "data-integration-service/src/controllers/service-managemnt.controller.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["rbac", "jwt", "redis", "security-audit", "permission-guard"]
+  },
+  {
+    "id": "TENSAI-033",
+    "question": "How does `service-now-service` support multiple enterprise customer ServiceNow authentication schemes?",
+    "answer": "Enterprise customers connect ServiceNow to Tensai under very different security policies, so `service-now-service/src/auth/` implements an extensible Strategy-based `ServiceNowAuthenticator` supporting five authentication strategies: `jwt-bearer`, `client-credentials`, `basic-auth`, `token-based`, and `mtls`. For `jwt-bearer` OAuth2 flows, `KeyVaultJwtSigner` signs JWT assertions directly using Azure Key Vault cryptographic keys (`CryptographyClient`) so private signing keys never leave HSM/Key Vault, while `LocalJwtSigner` supports local PEM keys for development. For `mtls`, the client constructs an `https.Agent` loaded with client certificate, private key, and CA bundle. Recent commit `fe867a2e1` also enhanced the `token-based` strategy to honor a tenant-configured `tokenBaseUrl` alongside DB-less cache invalidation when token endpoints sit on separate domains from the instance URL. Product auth configs live per tenant in `product_tenant_mapping` and are parsed dynamically per request/tenant so onboarding a new customer with JWT Bearer or mTLS requires configuration rather than code deployments.",
+    "category": "Authentication & Authorization",
+    "subcategory": "Outbound ServiceNow Auth",
+    "difficulty": "Senior",
+    "related_modules": ["service-now-service", "Azure Key Vault"],
+    "source_files": [
+      "service-now-service/src/auth/servicenow-authenticator.ts",
+      "service-now-service/src/auth/strategies/jwt-signers/azure-key-vault.signer.ts",
+      "service-now-service/src/auth/strategies/jwt-signers/local-key.signer.ts",
+      "service-now-service/src/auth/strategies/token-based.strategy.ts",
+      "service-now-service/src/auth/strategies/mtls.strategy.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["servicenow", "oauth2", "jwt-bearer", "mtls", "azure-key-vault"]
+  },
+  {
+    "id": "TENSAI-034",
+    "question": "How do Tensai microservices authenticate with each other during interactive user requests versus background tasks?",
+    "answer": "Across `data-integration-service`, inter-service communication to `service-now-service`, `elk-service`, and `authentication-service` switches cleanly between delegated user-token forwarding and machine-to-machine (M2M) client credentials depending on context. During interactive dashboard requests, `DataIntegrationService` and `SystemViewWidgetConnector` inspect `RequestContext` (`ctx?.getAuthorization?.()`) and forward the incoming caller's `Authorization` Bearer header plus tenant/email/BU context headers downstream. When executing unattended tasks—such as `ServiceInsightsServicePart12.syncWeeklyWowTrendData` cron runs—or explicit M2M integrations like `ServiceManagementConnector` pushing CI Manager actions to `elk-service /pushElkData`, the service invokes `GetAccessToken.getToken(scope)` (using Azure AD client credentials configured in Key Vault for `snow-service-scope` or `elk-service-scope`) so downstream guards always validate a cryptographically valid audience-scoped JWT.",
+    "category": "Microservices & Inter-Service Communication",
+    "subcategory": "Service-to-Service Auth",
+    "difficulty": "Senior",
+    "related_modules": ["data-integration-service", "service-now-service", "elk-service", "authentication-service"],
+    "source_files": [
+      "data-integration-service/src/services/data-integration.service.ts",
+      "data-integration-service/src/connectors/system-view-connector.ts",
+      "data-integration-service/src/connectors/service-managment-connector.ts",
+      "data-integration-service/src/services/serviceInsights.service.part12.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["microservices", "client-credentials", "token-propagation", "azure-ad"]
+  },
+  {
+    "id": "TENSAI-035",
+    "question": "How does `service-now-service` prevent OAuth token refresh stampedes across scaled pods?",
+    "answer": "When a ServiceNow OAuth token nears expiration under concurrent dashboard traffic, dozens of widget requests across multiple App Service instances could simultaneously call the ServiceNow `/oauth_token.do` endpoint, triggering rate limits or invalidating sibling tokens. `service-now-service/src/auth/cache/redis-token-cache.ts` (`RedisTokenCache`) prevents this stampede with a distributed Redis mutex. First, it applies a 60-second safety buffer (`EXPIRY_BUFFER_SEC = 60`) before actual expiry. On cache miss, a worker tries `SET lockKey lockValue NX PX 10000` (a 10-second TTL lock containing a unique ownership token). Only the lock winner calls ServiceNow's token endpoint, caches the new token, and releases the mutex using an atomic Lua `UNLOCK_SCRIPT` (`if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`) so a slow worker never accidentally deletes another pod's lock. Meanwhile, competing pods poll Redis every `100ms` (up to `5,000ms`) and immediately reuse the freshly cached token once the winner finishes.",
+    "category": "Microservices & Inter-Service Communication",
+    "subcategory": "Distributed Locking",
+    "difficulty": "Senior",
+    "related_modules": ["service-now-service", "Redis"],
+    "source_files": [
+      "service-now-service/src/auth/cache/redis-token-cache.ts",
+      "service-now-service/src/auth/servicenow-authenticator.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["redis", "distributed-lock", "lua", "token-stampede", "concurrency"]
+  },
+  {
+    "id": "TENSAI-036",
+    "question": "How do `TenantCircuitBreaker` and `ServiceNowApiClient` protect Tensai from cascading failures and duplicate mutations?",
+    "answer": "`service-now-service/src/auth/circuit-breaker/tenant-circuit-breaker.ts` implements a per-tenant `TenantCircuitBreaker` state machine (`CLOSED`, `OPEN`, `HALF_OPEN`) so one customer's degraded ServiceNow instance cannot exhaust threads or hang other tenants. Crucially, `shouldTripCircuit` only counts infrastructure or transient faults—HTTP `5xx`, `429` rate limits, `ECONNABORTED`, and `ETIMEDOUT`—ignoring client `4xx` validation or permissions errors so bad widget queries never trip the breaker for everyone. After 5 consecutive transient failures (`failureThreshold: 5`), the tenant circuit opens for `30,000ms`, immediately failing fast; once `cooldownPeriodMs` expires, it allows probes in `HALF_OPEN` and requires 2 consecutive successes (`halfOpenSuccessThreshold: 2`) to close again. Complementing this, `ServiceNowApiClient` (`service-now-api-client.ts`) and `retry.util.ts` enforce idempotency safety: `GET`/`HEAD` requests retry up to 3 times with exponential backoff (`1s`, `2s`, `4s`), whereas non-idempotent `POST`/`PATCH`/`PUT`/`DELETE` calls explicitly set `maxRetries = 0` for `5xx`/network errors so we never duplicate ServiceNow incident or task updates, allowing only a single forced-token-refresh retry on HTTP 401.",
+    "category": "Microservices & Inter-Service Communication",
+    "subcategory": "Circuit Breaker & Retry Safety",
+    "difficulty": "Senior",
+    "related_modules": ["service-now-service", "CI Manager"],
+    "source_files": [
+      "service-now-service/src/auth/circuit-breaker/tenant-circuit-breaker.ts",
+      "service-now-service/src/auth/servicenow-api.client.ts",
+      "service-now-service/src/auth/errors/retry.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["circuit-breaker", "idempotency", "retries", "resilience"]
+  },
+  {
+    "id": "TENSAI-037",
+    "question": "How did Tensai optimize ServiceNow query URLs, HTTP 414 limits, and dashboard concurrency throttling?",
+    "answer": "Large enterprise tenants often filter dashboards across hundreds of ServiceNow `assignment_group` `sys_id`s, which caused HTTP 414 URI Too Long failures and ServiceNow API concurrency throttling. Tensai applies four coordinated optimizations across frontend and backend. First, in `DeliveryHealth.jsx` and `useDeliveryHealthWidgetData.jsx`, frontend queries are staggered by `sequentialIndex * 1000` milliseconds and `Non Hex Managed Queues` selections are collapsed to `['All']` plus `hexManagedAssignmentGroups` rather than expanding every non-managed ID. Second, `delivery-health.service.part1.ts` inverts `Non Hex Managed Queues` into a compact `assignment_groupNOT IN<hexIds>` filter. Third, `service-now-url.util.ts` (`buildServiceNowBatchRequestUrls`) chunks long `IN` clauses at `maxValuesPerChunk = 40` and `maxUrlLength = 1800` characters, executing chunks concurrently and aggregating counts/stats in memory. Fourth, whenever generated ServiceNow drilldown links exceed 1,024 characters (`serviceInsights.service.part1.ts`), `convertSysparmQueryToSysparmTiny` creates a ServiceNow `sysparm_tiny` short link via `/now/tinyurl`, while TanStack Query (`staleTime: Infinity`) eliminates redundant re-fetches on tab switches.",
+    "category": "Performance Optimization",
+    "subcategory": "ServiceNow Query & Rate-Limit Optimization",
+    "difficulty": "Senior",
+    "related_modules": ["Delivery Health", "Service Insights", "data-integration-service", "service-now-service"],
+    "source_files": [
+      "web/src/views/dashboards/delivery_health/DeliveryHealth.jsx",
+      "web/src/views/dashboards/delivery_health/hooks/useDeliveryHealthWidgetData.jsx",
+      "data-integration-service/src/utils/service-now-url.util.ts",
+      "data-integration-service/src/services/delivery-health.service.part1.ts",
+      "data-integration-service/src/services/serviceInsights.service.part1.ts",
+      "service-now-service/src/app.service.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["performance", "servicenow", "http-414", "batching", "staggering"]
+  },
+  {
+    "id": "TENSAI-038",
+    "question": "Where does Tensai leverage parallel execution for performance, and where did your codebase audit spot remaining sequential bottlenecks?",
+    "answer": "A strong example of backend parallelism is `AIOpsInsightsServicePart6.getLocationMap`, which fires five separate Elasticsearch searches simultaneously via `Promise.all`—network hosts, server hosts, monitoring incidents, site metadata, and vessel metadata—before correlating hostnames in memory, rather than blocking across five sequential round-trips. Similarly, `transformQuestions.js` fetches CI Manager steps, sections, and tenant conditions concurrently with `Promise.all`, and `buildCurrentPeriodStatsUrl` executes current-month MTTR aggregate stats alongside historical buckets in parallel. However, inspecting the full codebase also surfaced real remaining sequential bottlenecks we should be candid about: inside `AIOpsInsightsServicePart1.getAvailability`, `currentResponse` and `hourlyResponse` are still awaited sequentially one after the other even though they are independent; and `ServiceInsights` / `DeliveryHealth` deliberately serialize or stagger frontend calls (`150ms`–`1000ms`) as an intentional trade-off against ServiceNow tenant concurrency limits rather than pure raw speed.",
+    "category": "Performance Optimization",
+    "subcategory": "Parallelism vs Throttling Trade-Offs",
+    "difficulty": "Senior",
+    "related_modules": ["AIOps Insights", "CI Manager", "Delivery Health", "Service Insights"],
+    "source_files": [
+      "data-integration-service/src/services/aiops-insights.service.part6.ts",
+      "data-integration-service/src/services/aiops-insights.service.part1.ts",
+      "web/src/views/metaops/utils/transformQuestions.js",
+      "data-integration-service/src/utils/snow-duration-agg.util.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["performance", "promise-all", "concurrency", "bottlenecks"]
+  },
+  {
+    "id": "TENSAI-039",
+    "question": "Explain the weighted MTTR aggregation and zero-duration bug fix in `snow-duration-agg.util.ts`.",
+    "answer": "When Delivery Health chunks a large assignment-group filter across multiple ServiceNow Stats API requests, simply taking the arithmetic mean of each chunk's `avg` duration severely skews tenant MTTR—for example, giving a 2-ticket group chunk the same weight as a 2,000-ticket chunk. `snow-duration-agg.util.ts` (`accumulateWeightedPeriodAvg`) solves this by extracting `stats.sum` and `stats.avg` per chunk, deriving the implied non-null count (`count = sum / avg`), summing total duration and total ticket count across chunks, and computing the true weighted average at the end. Just as importantly, `extractDurationStats` explicitly preserves `'00:00:00'` zero-second resolution durations (`avgMs >= 0`). As documented directly in `snow-duration-agg.util.ts`, previously filtering out zero durations excluded auto-resolved or instant-closed incidents and caused Current Month MTTR to inflate from roughly 12.2 hours to 18.6 hours. Combined with `buildCurrentPeriodStatsUrl` running a parallel month-to-date aggregate query, `CurTimePeriodValue` matches ServiceNow's exact aggregate calculation.",
+    "category": "Performance Optimization",
+    "subcategory": "Analytical Accuracy & Chunk Aggregation",
+    "difficulty": "Senior",
+    "related_modules": ["Delivery Health", "data-integration-service"],
+    "source_files": [
+      "data-integration-service/src/utils/snow-duration-agg.util.ts",
+      "data-integration-service/src/services/delivery-health.service.part1.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["mttr", "servicenow", "statistics", "bugfix", "weighted-average"]
+  },
+  {
+    "id": "TENSAI-040",
+    "question": "How is automated testing and the SonarQube Quality Gate wired across Tensai's monorepo PRs?",
+    "answer": "Pull requests targeting `develop` and `main` trigger `.github/workflows/sonar-scan.yml` (`test-and-scan` job) on self-hosted `[self-hosted, tensai-v3]` runners. The workflow runs `npm test -- --coverage --ci` across all seven NestJS backend services (`authentication-service`, `data-integration-service`, `elk-service`, `service-now-service`, `notification-service`, `product-companion-service`, and `secureworks-service`). Because SonarQube scans Tensai as a single monorepo project defined in `sonar-project.properties`, a CI script rewrites each service's `coverage/lcov.info` `SF:` source file paths so they resolve relative to the repository root rather than the microservice subdirectory. Afterward, SonarScanner uploads coverage alongside static analysis results for both backend services and `web/src` and enforces `-Dsonar.qualitygate.wait=true` with a 600-second timeout—blocking PR merges if the Sonar Quality Gate fails.",
+    "category": "Testing & Quality Gates",
+    "subcategory": "CI Test & Sonar Integration",
+    "difficulty": "Mid-Senior",
+    "related_modules": ["CI/CD", "SonarQube", "All Backend Services"],
+    "source_files": [
+      ".github/workflows/sonar-scan.yml",
+      "sonar-project.properties",
+      "data-integration-service/package.json"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["jest", "sonarqube", "ci-cd", "lcov", "quality-gate"]
+  },
+  {
+    "id": "TENSAI-041",
+    "question": "What gaps exist in Tensai's current test coverage and static analysis setup, and how would you improve them?",
+    "answer": "Looking candidly at the codebase, three testing and quality-gate gaps stand out. First, all seven backend `package.json` files set Jest `coverageThreshold` values to `0`, meaning local `npm test` runs never fail on low coverage; coverage enforcement relies entirely on SonarQube's New Code Quality Gate rules. Second, `web/package.json` has no configured unit or component test runner (`Vitest` or `Jest`)—so `web/src` is scanned by SonarQube for bugs, code smells, and security hotspots, but reports zero automated test coverage. Third, `sonar-project.properties` excludes `**/*.service.part*.ts` from copy-paste duplication (`sonar.cpd.exclusions`) and those split files carry `@ts-nocheck` to comply with Sonar S104 length constraints. As a senior engineer, I would introduce incremental coverage thresholds per new PR, add React Testing Library + Vitest coverage for high-risk stateful flows like CI Manager staging/validation (`transformQuestions.js`, `SRStatusDialog.jsx`) and Delivery Health MTTR formatting, and gradually extract `@ts-nocheck` `.partN` methods into strictly typed, unit-tested NestJS domain services.",
+    "category": "Testing & Quality Gates",
+    "subcategory": "Gap Analysis & Improvement",
+    "difficulty": "Senior",
+    "related_modules": ["web", "data-integration-service", "CI/CD"],
+    "source_files": [
+      "sonar-project.properties",
+      "web/package.json",
+      "data-integration-service/package.json",
+      "authentication-service/package.json"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["testing", "coverage", "technical-debt", "sonarqube", "vitest"]
+  },
+  {
+    "id": "TENSAI-042",
+    "question": "Why do backend services use `DockerFile.Build` and `DockerFile.Publish` as two separate Dockerfiles instead of one multi-stage Dockerfile?",
+    "answer": "Each NestJS service defines a `DockerFile.Build` and `DockerFile.Publish` (both based on `node:22-alpine`). In GitHub Actions, the pipeline builds `DockerFile.Build`—which installs dependencies, runs `nest build`, and executes unit tests—creates a temporary container, extracts `dist/`, `node_modules/`, `package.json`, and `coverage/` via `docker cp` onto the self-hosted runner, and then builds the lean `DockerFile.Publish` image from those extracted artifacts, starting with `node dist/preboot.js`. That separation lets CI capture Jest `coverage` artifacts and inspect build/test output directly on the runner before publishing to Azure Container Registry, while still shipping a clean runtime image without TypeScript sources or build tools. Meanwhile, `web/Dockerfile` uses a standard single-file multi-stage build: Stage 1 on `node:24-alpine` allocates `NODE_OPTIONS='--max-old-space-size=4096'` to compile Vite with build-time `VITE_*` args (and charts/MUI bundles), and Stage 2 copies `dist/` into `nginx:stable-alpine`.",
+    "category": "Docker & CI/CD",
+    "subcategory": "Containerization Strategy",
+    "difficulty": "Mid-Senior",
+    "related_modules": ["CI/CD", "web", "All Backend Services"],
+    "source_files": [
+      "data-integration-service/DockerFile.Build",
+      "data-integration-service/DockerFile.Publish",
+      "web/Dockerfile"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["docker", "ci-cd", "nginx", "nodejs"]
+  },
+  {
+    "id": "TENSAI-043",
+    "question": "How do Tensai's CI/CD pipelines deploy across environments and configure Nginx security and caching in production?",
+    "answer": "The repository contains 17 workflows in `.github/workflows/` executing on self-hosted runners tagged `[self-hosted, tensai-v3]`. Cloud authentication uses passwordless Azure User-Assigned Managed Identity (`azure/login@v2`) rather than stored static publish profiles. Pushes or merges to `develop` push container images to the dev ACR and deploy to Azure App Service `-dev` apps (`sitecontainers-config`), while merges to `main` promote through prod ACR to **dual-region production Azure App Services** in East US (`-prod-us`) and West Europe (`-prod-eu`). On the frontend edge, `web/nginx/nginx.conf` enforces strict security headers—a tailored `Content-Security-Policy` permitting MSAL B2C, Azure endpoints, and Elastic APM, alongside HSTS, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `X-XSS-Protection: 1; mode=block`, and `Permissions-Policy`. For performance and zero-downtime SPA deploys, Nginx sets `Cache-Control: public, max-age=31536000, immutable` on `/assets/*` hashed bundles while marking `index.html` `no-store, no-cache, must-revalidate`.",
+    "category": "Docker & CI/CD",
+    "subcategory": "CD Promotion & Nginx Hardening",
+    "difficulty": "Senior",
+    "related_modules": ["CI/CD", "web", "Azure App Service"],
+    "source_files": [
+      ".github/workflows/sonar-scan.yml",
+      "web/nginx/nginx.conf",
+      "web/Dockerfile"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["github-actions", "azure", "uami", "nginx", "csp", "multi-region"]
+  },
+  {
+    "id": "TENSAI-044",
+    "question": "How would you design a multi-tenant enterprise ServiceNow and ELK analytics platform like Tensai, and what would you evolve next?",
+    "answer": "Tensai demonstrates solid foundational patterns for a multi-tenant integration orchestrator: strict tenant schema isolation (`tenant_<slug>`) paired with `RlsContextInterceptor` BU validation, per-tenant `TenantCircuitBreaker` and Redis `SET NX PX` token locks inside `service-now-service`, URL chunking and `sysparm_tiny` links to bypass ServiceNow HTTP 414 constraints, and pre-aggregated Elasticsearch daily/08:00 snapshots for expensive trend and backlog views. If evolving the system to handle even larger enterprise tenants and lower p95 latency, I would focus on three architectural upgrades. First, shift live ServiceNow Table/Stats fan-outs in Delivery Health and Service Insights toward asynchronous tenant-scheduled sync workers or incremental webhook/delta ingestion into PostgreSQL/Elasticsearch so dashboard renders serve local pre-computed views rather than waiting on staggered 1-second ServiceNow chains. Second, replace per-schema `DataSource` pools in Node processes with PgBouncer transaction pooling as tenant counts scale past dozens of schemas. Third, finish rolling out database-enforced `ENABLE ROW LEVEL SECURITY` policies across every tenant schema via `authentication-service` migrations rather than external Python scripts.",
+    "category": "System Design",
+    "subcategory": "Multi-Tenant Analytics Architecture",
+    "difficulty": "Staff/Principal",
+    "related_modules": ["Platform Core", "service-now-service", "data-integration-service", "PostgreSQL"],
+    "source_files": [
+      "data-integration-service/src/common/interceptor/rls-context.interceptor.ts",
+      "service-now-service/src/auth/circuit-breaker/tenant-circuit-breaker.ts",
+      "service-now-service/src/auth/cache/redis-token-cache.ts",
+      "data-integration-service/src/utils/service-now-url.util.ts",
+      "data-migration-service/run_tenant_rls_migration.py"
+    ],
+    "verification_status": "INFERRED",
+    "tags": ["system-design", "multi-tenancy", "scalability", "pgbouncer", "rls"]
+  },
+  {
+    "id": "TENSAI-045",
+    "question": "How would you evolve CI Manager to eliminate its 10k ES window cap and distributed ELK-to-ServiceNow partial failure risk?",
+    "answer": "Inspecting CI Manager today reveals two clear scaling and consistency boundaries. First, `getServiceManagementDrilldown` and `getServiceMaintenanceDrilldown` fetch ELK with `{ size: 10000 }`, and edits stage locally in `localStorage`. As CI fleets grow past 10,000 hosts, that hits Elasticsearch's default `max_result_window`. I would switch CI Inventory and Maintenance tables to server-side pagination, filtering, and sorting using Elasticsearch `search_after` + `point_in_time` (PIT), and persist staged action drafts in PostgreSQL keyed by `(tenant_id, sr_number, user_id)` so drafts survive browser switches and allow concurrent peer review. Second, to close the distributed transaction gap where `elk-service /pushElkData` succeeds and the external orchestrator finishes, yet `snow-service /patchData` (`UPDATE_SR_TASK`) fails or gets double-submitted, I would introduce a transactional PostgreSQL `ci_action_jobs` state machine (`STAGED -> ELK_PUSHED -> ORCHESTRATED -> SNOW_PATCHED | FAILED`) with deterministic idempotency keys and a background reconciliation worker—eliminating browser-dependent 3-second polling and manual Retry dependency.",
+    "category": "System Design",
+    "subcategory": "Workflow Reliability & Scale",
+    "difficulty": "Senior",
+    "related_modules": ["CI Manager", "elk-service", "service-now-service"],
+    "source_files": [
+      "data-integration-service/src/services/service-management2.service.ts",
+      "web/src/views/metaops/inventory/SRStatusDialog.jsx",
+      "web/src/views/metaops/inventory/ReviewActionsComponent.jsx",
+      "elk-service/src/app.service.ts"
+    ],
+    "verification_status": "INFERRED",
+    "tags": ["system-design", "ci-manager", "outbox-pattern", "search-after", "idempotency"]
+  },
+  {
+    "id": "TENSAI-046",
+    "question": "How does Tensai's Sensei AI Companion (`product-companion-service`) integrate securely with the frontend and LLM providers?",
+    "answer": "`product-companion-service` runs on port 8005 and hosts `InsightsCopilotController` (`/copilotkit`), built on `@copilotkit/runtime`'s `CopilotRuntime` and `OpenAIAdapter`. Depending on Key Vault configuration, it targets either standard OpenAI or Azure OpenAI deployments and wraps the OpenAI client with Langfuse's `observeOpenAI` (`@langfuse/openai` / `langfuse`) for prompt, latency, and token observability. Security-wise, `product-companion-service` applies the exact same enterprise hardening as `data-integration-service`: Key Vault secrets load via `preboot.ts` without touching `process.env`, `XssDetectionMiddleware` scans requests, `JwtAuthGuard` validates Azure AD B2C tokens, and `PermissionGuard` enforces `Permission.VIEW_DASHBOARD`. Because `@copilotkit/react-core` issues GraphQL requests via native `fetch` rather than Axios, `web/src/main.jsx` installs `installFetchPayloadEncryption()` globally at startup so CopilotKit mutations also receive transparent RSA-OAEP-256 + AES-256-GCM payload encryption alongside standard Axios REST calls.",
+    "category": "System Design",
+    "subcategory": "AI Companion Integration",
+    "difficulty": "Senior",
+    "related_modules": ["product-companion-service", "web", "Security"],
+    "source_files": [
+      "product-companion-service/src/main.ts",
+      "product-companion-service/src/insights-copilot.controller.ts",
+      "web/src/main.jsx",
+      "web/src/payloadEncryption/requestEncryption.js"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["copilotkit", "openai", "langfuse", "fetch-encryption", "ai"]
+  },
+  {
+    "id": "TENSAI-047",
+    "question": "Users report blank screens or dynamic import errors immediately after a production frontend deployment. How does Tensai diagnose and recover from this?",
+    "answer": "In a Vite SPA hosted behind Nginx, this happens when a user keeps a browser tab open during deployment: the old `index.html` references old hashed JS chunk URLs (`assets/ServiceInsights-abc123.js`) that were replaced on the server, causing dynamic `import()` to fail with `Failed to fetch dynamically imported module`. Tensai prevents prolonged caching at the edge via `web/nginx/nginx.conf`, which sets `Cache-Control: no-store, no-cache, must-revalidate` on `index.html`, while caching hashed `/assets/*` files for 1 year. Inside the app, `web/src/main.jsx` attaches a global `unhandledrejection` listener and `DashboardContainer.jsx` wraps lazy-loaded views in `ChunkLoadErrorBoundary`, both routing through `web/src/utils/chunkReload.js`. `tryReloadOnChunkError` filters out harmless user cancellations or page-unload aborts (`AbortError`, `beforeunload`/`pagehide`), checks `sessionStorage.tensai_chunk_reloaded` so a broken CDN never causes an infinite reload loop, executes one hard cache-busted reload (`?_cb=<timestamp>`), strips `_cb` via `history.replaceState`, and clears the guard 8 seconds after boot via `markChunkReloadResolved`.",
+    "category": "Production Troubleshooting",
+    "subcategory": "Frontend Deployment Recovery",
+    "difficulty": "Senior",
+    "related_modules": ["web", "Deployment"],
+    "source_files": [
+      "web/nginx/nginx.conf",
+      "web/src/main.jsx",
+      "web/src/utils/chunkReload.js",
+      "web/src/views/dashboards/DashboardContainer.jsx"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["troubleshooting", "vite", "nginx", "chunk-error", "zero-downtime"]
+  },
+  {
+    "id": "TENSAI-048",
+    "question": "How would you troubleshoot an incident where a CI Manager update shows `completed` in ELK, yet the ServiceNow SCTASK remains Open—or CI fields render duplicates?",
+    "answer": "If an operator reports that ELK processing succeeded (`completed`) while the ServiceNow `SCTASK` or `CTASK` is still Open (`state === '1'`), I would trace the three-step chain in `ServiceManagementService2` and `SRStatusDialog.jsx`. Because there is no distributed transaction across `elk-service /pushElkData` and `snow-service /patchData`, the UI runs `UPDATE_SR_TASK` (`4f75f001-...`) only after polling `SR_STATUS_TRACKER` (`f5d599f9-...`) hits `completed`. First, check `data-integration-service` and `service-now-service` Elastic APM traces for `patchData` failures—for example a `TenantCircuitBreaker` OPEN trip, ServiceNow ACL rejection, or invalid `sysId`. Crucially, do NOT tell the user to resubmit the CI action from scratch, because `pushElkData` already succeeded; instead, use `SRStatusDialog`'s built-in Retry button (`onStatusCompleted`) which re-fires only `UPDATE_SR_TASK`. For duplicate CI threshold fields or integer mapping errors on submission, verify `ViewCIComponent.jsx` key normalization (commit `e8d18cd36` trimmed trailing `'\\n'` duplicate keys like `'cpu_p1\\n'`) and inspect `coerceRowNoForElk` logs for malformed `row_no` values.",
+    "category": "Production Troubleshooting",
+    "subcategory": "CI Manager & Distributed Flows",
+    "difficulty": "Senior",
+    "related_modules": ["CI Manager", "elk-service", "service-now-service"],
+    "source_files": [
+      "web/src/views/metaops/inventory/SRStatusDialog.jsx",
+      "web/src/views/metaops/inventory/ViewCIComponent.jsx",
+      "data-integration-service/src/services/service-management2.service.ts",
+      "service-now-service/src/auth/circuit-breaker/tenant-circuit-breaker.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["troubleshooting", "ci-manager", "servicenow", "apm", "partial-failure"]
+  },
+  {
+    "id": "TENSAI-049",
+    "question": "How would you investigate a sudden spike in Delivery Health Current Month MTTR or ServiceNow HTTP 414/429 errors?",
+    "answer": "For an unexpected jump in Current Month MTTR, I would immediately inspect `snow-duration-agg.util.ts` (`accumulateWeightedPeriodAvg` and `extractDurationStats`) and verify whether `stats.sum` and `'00:00:00'` zero-second incidents are being preserved. As documented directly in that utility, accidentally filtering out zero durations or averaging chunk averages unweighted inflated Current Month MTTR from around 12.2 hours to 18.6 hours, and `buildCurrentPeriodStatsUrl` must match the target `CurTimePeriodValue` window. For ServiceNow `414 URI Too Long` or `429` throttling spikes, I would check four places in order: first, verify `useDeliveryHealthWidgetData.jsx` is applying its `1000ms` stagger and collapsing `Non Hex Managed Queues` to `NOT IN <hexIds>` rather than enumerating hundreds of non-managed groups; second, confirm `buildServiceNowBatchRequestUrls` is chunking at 40 IDs / 1,800 chars; third, verify `convertSysparmQueryToSysparmTiny` is shortening drilldown URLs over 1,024 chars; and fourth, inspect `service-now-service` Redis `TenantCircuitBreaker` and `RedisTokenCache` logs in Elastic APM.",
+    "category": "Production Troubleshooting",
+    "subcategory": "ITSM Metrics & Rate Limiting",
+    "difficulty": "Senior",
+    "related_modules": ["Delivery Health", "Service Insights", "service-now-service"],
+    "source_files": [
+      "data-integration-service/src/utils/snow-duration-agg.util.ts",
+      "data-integration-service/src/utils/service-now-url.util.ts",
+      "web/src/views/dashboards/delivery_health/hooks/useDeliveryHealthWidgetData.jsx",
+      "data-integration-service/src/services/delivery-health.service.part1.ts",
+      "service-now-service/src/auth/circuit-breaker/tenant-circuit-breaker.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["troubleshooting", "mttr", "http-414", "http-429", "servicenow"]
+  },
+  {
+    "id": "TENSAI-050",
+    "question": "Walk me through your primary contributions as a Senior Software Engineer on Tensai V3 across these modules.",
+    "answer": "[PROJECT CONTEXT] On Tensai V3, I worked as a Senior Software Engineer contributing across CI Manager, AIOps Maps Overview, Automation Scorecard and Bot Drilldown, Service Insights and Aging Incidents/Tasks, Delivery Health, Ticket Analysis, and cross-stack performance optimizations. In CI Manager—which is an integrated operational module inside Tensai—our work spanned the dynamic Question Wizard, Inventory and Maintenance workflows, ServiceNow SCTASK/CTASK validation and closure, ELK indexing, and fixes like normalizing trailing-newline keys in `ViewCIComponent.jsx`. In AIOps Maps Overview, the platform pairs amCharts 5 geographic maps and NOC incident drawers with 5 parallel Elasticsearch queries in `AIOpsInsightsServicePart6`, plus Subsea7 maritime vessel markers and hoisting `SubTabPanel` to prevent React remount fetch storms. Across Scorecard, Service Insights, Delivery Health, and Ticket Analysis, key verified engineering patterns include the IntegrationHub/Airflow factory, timezone-aware aging buckets, `NOT IN` hex queue rewriting, 40-ID URL batching, weighted MTTR aggregation preserving `00:00:00` durations, and `1000ms` query staggering. [TO CONFIRM: Specify your exact individual PR ownership, sprint leadership, and measured latency/adoption gains from `PERSONAL_CONFIRMATIONS.md`.]",
+    "category": "Senior Decisions & Personal Contributions",
+    "subcategory": "Role & Ownership Overview",
+    "difficulty": "Senior",
+    "related_modules": [
+      "CI Manager",
+      "AIOps Insights",
+      "Automation Scorecard",
+      "Service Insights",
+      "Delivery Health",
+      "Ticket Analysis"
+    ],
+    "source_files": [
+      "web/src/views/metaops/inventory/ViewCIComponent.jsx",
+      "data-integration-service/src/services/aiops-insights.service.part6.ts",
+      "web/src/views/dashboards/aiops_insights/AvailabilityTab.jsx",
+      "data-integration-service/src/services/scorecard-factory.ts",
+      "data-integration-service/src/utils/snow-duration-agg.util.ts",
+      "data-integration-service/src/utils/service-now-url.util.ts"
+    ],
+    "verification_status": "PROJECT CONTEXT",
+    "tags": ["personal-contributions", "senior-engineer", "summary", "ownership"]
+  },
+  {
+    "id": "TENSAI-051",
+    "question": "How did you collaborate with external and sibling engineering teams on Tensai V3, and what architectural boundaries mattered most?",
+    "answer": "[PROJECT CONTEXT + VERIFIED] Tensai sits at the intersection of multiple operational teams, so clean contract boundaries were critical to shipping safely. First, collaborating around Tensai V2 pipelines: V3 dashboards such as `INCIDENT_DAILY_TRENDS` and Delivery Health's five ELK backlog widgets (`AGED_TICKET_BACKLOG_FROM_ELK`, etc.) consume `incidentdailytrends` and `08:00` tenant-timezone snapshots produced by V2's `elastic-search-service` (`data-integration-service/docs/servicenow-dashboard-background-jobs.md`), requiring strict alignment on ELK document schemas (`Records[]` fields) and timezone schedules—while V3 took over Carlyle's Sunday WoW sync directly (`@Cron('0 12 * * 0')`). Second, collaborating with ServiceNow ITSM and customer onboarding teams: `service-now-service` had to accommodate five customer auth schemes (`jwt-bearer` with Key Vault signing, `mtls`, `token-based` with `tokenBaseUrl`, `client-credentials`, `basic-auth`), while CI Manager required agreement on `SCTASK`/`CTASK` state rules (`'1'` -> `'3'`) and HTML `[code]<table>` work-note formats. [TO CONFIRM: Add 1–2 concrete personal stories of resolving cross-team schema or ServiceNow ACL blockers from `PERSONAL_CONFIRMATIONS.md`.]",
+    "category": "Senior Decisions & Personal Contributions",
+    "subcategory": "Cross-Team Collaboration",
+    "difficulty": "Senior",
+    "related_modules": ["CI Manager", "Service Insights", "Delivery Health", "service-now-service"],
+    "source_files": [
+      "data-integration-service/docs/servicenow-dashboard-background-jobs.md",
+      "data-integration-service/src/services/serviceInsights.service.part12.ts",
+      "data-integration-service/src/services/delivery-health.service.part2.ts",
+      "data-integration-service/src/services/service-management2.service.ts",
+      "service-now-service/src/auth/servicenow-authenticator.ts"
+    ],
+    "verification_status": "PROJECT CONTEXT",
+    "tags": ["collaboration", "cross-team", "servicenow", "v2-v3", "behavioral"]
+  },
+  {
+    "id": "TENSAI-052",
+    "question": "If given two sprints to pay down technical debt in Tensai V3 based on your codebase analysis, what top engineering issues would you prioritize?",
+    "answer": "Based strictly on verified codebase findings, I would prioritize four targeted engineering fixes by risk and ROI. First, security hardening: restore `@RequirePermissions(Permission.VIEW_DASHBOARD)` on `DataIntegrationController`'s `@Get/@Post('widgets/:widgetId')` endpoints (where `@Get` currently has the decorator commented out), add `@RequirePermissions` and caller-tenant validation on `ServiceManagementController`'s `/service-management/*` routes, and finish deploying PostgreSQL `ENABLE ROW LEVEL SECURITY` policies across every tenant schema inside `authentication-service` migrations instead of relying solely on `run_tenant_rls_migration.py`. Second, CI Manager data & workflow integrity: fix the `uuid` versus `varchar` column mismatch and `ON DELETE NO ACTION` constraint in `1767701076199-CIManager.ts`, disable Submit in `ReviewActionsComponent.jsx`, and add a durable job/outbox record between `pushElkData` and `UPDATE_SR_TASK`. Third, clean up unused or legacy code causing confusion—remove unused `@casl/react` from `web/package.json` and retire deprecated static files like `AgingTicketsTab.jsx` and `recommend_aiops.jsx`. Fourth, raise Jest `coverageThreshold` above `0`, parallelize `AIOpsInsightsServicePart1.getAvailability`'s two sequential ELK awaits, and add Vitest coverage on critical UI flows.",
+    "category": "Senior Decisions & Personal Contributions",
+    "subcategory": "Technical Debt & Engineering Judgment",
+    "difficulty": "Staff/Principal",
+    "related_modules": ["Platform Core", "CI Manager", "data-integration-service", "web"],
+    "source_files": [
+      "data-integration-service/src/controllers/data-integration-controller.ts",
+      "data-integration-service/src/controllers/service-managemnt.controller.ts",
+      "authentication-service/migrations/1767701076199-CIManager.ts",
+      "data-migration-service/run_tenant_rls_migration.py",
+      "web/package.json",
+      "web/src/views/dashboards/service_insights/AgingTicketsTab.jsx",
+      "data-integration-service/src/services/aiops-insights.service.part1.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["technical-debt", "security", "refactoring", "senior-judgment"]
+  },
+  {
+    "id": "TENSAI-053",
+    "question": "What did you do to optimize ServiceNow calls, and how did you reduce them by 40%?",
+    "answer": "When `Non Hex Managed Queues` or `All` assignment groups were selected, enumerating hundreds of non-managed `sys_id`s in `sysparm_query` caused HTTP `414 URI Too Long` errors, repeated calls, and UI lockups. Across verified commits (`7a10e49d6`, `f5cd3c06f`, `0e88124e2`, `870c48980`, `3e5b965f8`), we implemented five optimizations: (1) `NOT IN` hex inversion (`buildAllQueueAssignmentClause` / `buildAssignmentGroupFilterClause`) so non-managed queues invert against managed Hex IDs instead of listing customer queues; (2) `buildServiceNowBatchRequestUrls` splitting large `sys_id` lists into max 40 IDs / 1,800 chars in parallel `Promise.all` with `mergeBatchResponses`, weighted MTTR aggregation (`snow-duration-agg.util.ts`), and `convertSysparmQueryToSysparmTiny` shortening URLs over 1,024 chars; (3) TanStack Query caching (`staleTime: Infinity`, `refetchOnWindowFocus: false`) plus `1000ms` / `150ms` batch staggering; (4) `TenantTimezoneCacheService` and `RedisTokenCache` distributed `SET NX PX` token locks; and (5) offloading heavy ServiceNow dashboards to V2 ES snapshots (`/daily-trend`, `/getDatafromDatalake`). [PROJECT CONTEXT: No benchmark report exists in Git for the 40% figure—confirm whether 40% measured outbound call count reduction or p95 latency reduction.]",
+    "category": "Performance & Optimization",
+    "subcategory": "ServiceNow Query & Batch Optimization",
+    "difficulty": "Staff/Principal",
+    "related_modules": ["Delivery Health", "Service Insights", "service-now-service", "data-integration-service"],
+    "source_files": [
+      "data-integration-service/src/utils/service-now-url.util.ts",
+      "data-integration-service/src/utils/snow-duration-agg.util.ts",
+      "data-integration-service/src/services/delivery-health.service.part1.ts",
+      "data-integration-service/src/services/tenant-timezone-cache.service.ts",
+      "web/src/views/dashboards/delivery_health/hooks/useDeliveryHealthWidgetData.jsx",
+      "web/src/views/dashboards/service_insights/services/serviceInsightsWidgetDataService.jsx",
+      "service-now-service/src/auth/cache/redis-token-cache.ts"
+    ],
+    "verification_status": "PROJECT CONTEXT",
+    "tags": ["servicenow", "optimization", "40-percent", "batching", "not-in", "caching"]
+  },
+  {
+    "id": "TENSAI-054",
+    "question": "If a colleague's API returns very large JSON and loads slowly, how would you investigate it without knowing the code?",
+    "answer": "I run a top-down, layer-by-layer isolation workflow rather than guessing. First, test outside the UI (`curl -w` / HAR) to separate TTFB from content-download time, uncompressed vs `Content-Encoding: gzip/br` size, and response headers—fast TTFB (<200ms) with slow download points to over-fetching and missing compression, while slow TTFB points to server execution or downstream stalls. Second, inspect distributed APM traces (Elastic APM + `ApmTenantMiddleware` in Tensai) to split time across auth/middleware, SQL, downstream HTTP, and serialization. Third, inspect SQL logs / `pg_stat_statements` / `EXPLAIN (ANALYZE, BUFFERS)` for `N+1` loops, sequential scans, missing pagination, or open transactions held across slow downstream HTTP calls (`RlsContextInterceptor`). Fourth, profile Node CPU bottlenecks—such as encrypting multi-megabyte JSON in `web/src/payloadEncryption/encryption.js` and post-decrypt recursive `containsXSS` scanning in `DecryptInterceptor`—plus browser DevTools rendering bottlenecks, then fix root causes with pagination, field projection, compression, and caching.",
+    "category": "Production Troubleshooting",
+    "subcategory": "Black-Box Slow API Investigation",
+    "difficulty": "Senior",
+    "related_modules": ["Platform Core", "data-integration-service", "web"],
+    "source_files": [
+      "data-integration-service/src/common/middleware/apm-tenant.middleware.ts",
+      "data-integration-service/src/encryption/decrypt.interceptor.ts",
+      "data-integration-service/src/common/interceptor/rls-context.interceptor.ts",
+      "web/src/payloadEncryption/encryption.js"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["troubleshooting", "ttfb", "compression", "n+1", "profiling", "large-json"]
+  },
+  {
+    "id": "TENSAI-055",
+    "question": "What are interceptors, and how do they differ from middleware?",
+    "answer": "Middleware runs early at the raw Express/Fastify HTTP level (`(req, res, next)`) before NestJS creates an `ExecutionContext` or evaluates Guards, so it cannot read `@SetMetadata` via `Reflector` or wrap response streams. In `data-integration-service`, `XssDetectionMiddleware` scans unencrypted bodies while letting `x-encrypted-payload` envelopes pass. NestJS Interceptors implement `NestInterceptor.intercept(context, next)` around handlers: they run after Guards and before Pipes on ingress, access `Reflector` metadata (`@Audit`), run async `switchMap` transformations, and hook egress/errors via RxJS `tap`/`finalize`. Crucially, registering `DecryptInterceptor` as `APP_INTERCEPTOR` (via `EncryptionModule`) instead of Middleware ensures `JwtAuthGuard` and `PermissionGuard` reject unauthenticated requests using headers alone before triggering Azure Key Vault `unwrapKey` calls, while still mutating `req.body` before `ValidationPipe` validates DTOs.",
+    "category": "NestJS Architecture",
+    "subcategory": "Middleware vs Interceptors",
+    "difficulty": "Senior",
+    "related_modules": ["data-integration-service", "Platform Core"],
+    "source_files": [
+      "data-integration-service/src/app.module.ts",
+      "data-integration-service/src/common/middleware/xss-detection.middleware.ts",
+      "data-integration-service/src/encryption/decrypt.interceptor.ts",
+      "data-integration-service/src/common/interceptor/rls-context.interceptor.ts",
+      "data-integration-service/src/common/audit-logger/audit-metadata.interceptor.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["nestjs", "interceptor", "middleware", "rxjs", "decrypt", "lifecycle"]
+  },
+  {
+    "id": "TENSAI-056",
+    "question": "What is the lifecycle of a NestJS API call?",
+    "answer": "In `data-integration-service`, a request traverses a strict pipeline: (1) Express global middleware in `main.ts` (`Helmet`, `X-XSS-Protection`, CORS, `ApmTenantMiddleware`, `json({ limit: '1000mb' })`); (2) module-bound `XssDetectionMiddleware` scanning plaintext requests; (3) Guards in registration order—`JwtAuthGuard` (`UnifiedJwtStrategy` validating B2C RS256 JWKS + 600s Redis user cache) then `PermissionGuard` checking BU-scoped Redis permissions; (4) global interceptors on ingress in registration order—`DecryptInterceptor` (`EncryptionModule` imported first in `AppModule`, unwrapping Key Vault AES keys and running post-decrypt `containsXSS`), `RlsContextInterceptor` (validating `user_business_unit_mapping`, starting a TypeORM `QueryRunner` transaction, running `set_config`), and `AuditMetadataInterceptor` (recording `@Audit`); (5) `ValidationPipe` (`whitelist: true, forbidNonWhitelisted: true`) validating the decrypted DTO; (6) Controller and service execution; (7) RxJS interceptor egress (`AuditMetadataInterceptor` clear, `RlsContextInterceptor` `COMMIT`/rollback + `release()`); and (8) `AllExceptionsFilter` mapping uncaught errors to HTTP JSON responses.",
+    "category": "NestJS Architecture",
+    "subcategory": "Request Execution Pipeline",
+    "difficulty": "Senior",
+    "related_modules": ["data-integration-service", "Platform Core"],
+    "source_files": [
+      "data-integration-service/src/main.ts",
+      "data-integration-service/src/app.module.ts",
+      "data-integration-service/src/common/guards/jwt-auth.guard.ts",
+      "data-integration-service/src/common/guards/permission.guard.ts",
+      "data-integration-service/src/encryption/decrypt.interceptor.ts",
+      "data-integration-service/src/common/interceptor/rls-context.interceptor.ts",
+      "data-integration-service/src/common/audit-logger/audit-metadata.interceptor.ts",
+      "data-integration-service/src/config/all-exceptions.filter.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["nestjs", "lifecycle", "guards", "interceptors", "pipes", "exception-filter"]
+  },
+  {
+    "id": "TENSAI-057",
+    "question": "What is idempotency, and where is it or should it be used in Tensai?",
+    "answer": "Idempotency guarantees that repeating the exact same request leaves system state identical to executing it once, protecting against client double-clicks, proxy timeouts, and queue redeliveries. In HTTP, `GET`, `PUT`, and `DELETE` are idempotent by semantics, whereas `POST`/`PATCH` require `Idempotency-Key` headers paired with unique DB constraints or upserts. Tensai already uses idempotency in three places: `service-now-service` (`ServiceNowApiClient`) sets `maxRetries = 0` for `POST`/`PATCH`/`PUT`/`DELETE` on 5xx/timeouts so mutations never replay blindly; tenant schema provisioning DDL uses `CREATE TABLE/INDEX IF NOT EXISTS`; and `serviceInsights.service.part12.ts` runs date/tenant upserts. The prime workflow needing stronger idempotency is CI Manager (`ReviewActionsComponent.jsx` -> `ServiceManagementService2` -> `elk-service /pushElkData` -> `service-now-service /patchData`): adding an `Idempotency-Key` tied to `(srNumber, action)` plus disabling Submit during in-flight requests prevents duplicate ELK CI records on double-click or retry.",
+    "category": "Reliability & Distributed Systems",
+    "subcategory": "Idempotency & Safe Retries",
+    "difficulty": "Senior",
+    "related_modules": ["CI Manager", "service-now-service", "authentication-service", "data-integration-service"],
+    "source_files": [
+      "service-now-service/src/auth/servicenow-api.client.ts",
+      "authentication-service/src/config/tenant-schema-ddl.ts",
+      "data-integration-service/src/services/serviceInsights.service.part12.ts",
+      "data-integration-service/src/services/service-management2.service.ts",
+      "web/src/views/metaops/inventory/ReviewActionsComponent.jsx"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["idempotency", "retries", "ci-manager", "servicenow", "upsert"]
+  },
+  {
+    "id": "TENSAI-058",
+    "question": "Why were the project's design choices made, and what would you do differently?",
+    "answer": "Tensai's key design choices optimized enterprise tenant isolation, security compliance, and delivery velocity: PostgreSQL schema-per-tenant (`tenant_<slug>`) via `TenantDatabaseService`'s `Map<schema, DataSource>` simplified customer data separation and per-tenant migrations; React 19 + hybrid Key Vault RSA/AES encryption satisfied strict corporate transport policies; linear service inheritance (`base -> part1..partN`) met SonarQube `S104` file-length checks without refactoring NestJS DI tokens; and `service-now-service` isolated five customer OAuth/mTLS/JWT strategies behind Redis distributed locks and per-tenant circuit breakers. Given hindsight, I would improve four things: replace `@ts-nocheck` inheritance chains with injected helper services; move CI Manager's browser-driven `SRStatusDialog` ELK->SNOW orchestration into a durable backend queue + Postgres outbox; close auth gaps (`@Get('widgets/:widgetId')` and `/service-management/*` permissions, plus Redis outage fallback in `PermissionGuard`); and embed `ENABLE ROW LEVEL SECURITY` in TypeORM migrations while raising Jest `coverageThreshold` above 0.",
+    "category": "Senior Decisions & Personal Contributions",
+    "subcategory": "Architecture Trade-offs & Retrospective",
+    "difficulty": "Staff/Principal",
+    "related_modules": ["Platform Core", "CI Manager", "data-integration-service", "service-now-service"],
+    "source_files": [
+      "authentication-service/src/shared/services/tenant-database.service.ts",
+      "data-integration-service/src/services/serviceInsights.service.base.ts",
+      "data-integration-service/src/controllers/data-integration-controller.ts",
+      "data-integration-service/src/controllers/service-managemnt.controller.ts",
+      "service-now-service/src/auth/servicenow-authenticator.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["architecture", "trade-offs", "retrospective", "senior-judgment"]
+  },
+  {
+    "id": "TENSAI-059",
+    "question": "How did you manage authorization of API requests?",
+    "answer": "API authorization uses four layers from browser to Postgres: (1) React `AuthProvider.jsx` / `apiClientConfig.js` acquires Azure AD B2C tokens per `SERVICE_SCOPES` and attaches `Authorization`, `x-business-unit-id`, and encrypted payloads; (2) `JwtAuthGuard` skips `@Public()` endpoints and runs `UnifiedJwtStrategy`, verifying RS256 B2C signatures via JWKS and hydrating `UserContext` (`usercontext-email-<email>`, 600s Redis TTL with Postgres fallback); (3) `PermissionGuard` evaluates `@RequirePermissions(...)` against BU-scoped Redis permissions while allowing `UserType.ADMIN` bypass; and (4) `RlsContextInterceptor` validates `x-business-unit-id` against `tenant_<name>.user_business_unit_mapping` and sets Postgres transaction-local `app.current_tenant` and `app.current_business_unit`. Verified hardening gaps include a commented-out `@RequirePermissions` on `@Get('widgets/:widgetId')`, missing permission checks on `/service-management/*`, and no `try/catch` around `this.redis.get` in `PermissionGuard`.",
+    "category": "Security & Authentication",
+    "subcategory": "RBAC, Guards & Tenant Isolation",
+    "difficulty": "Senior",
+    "related_modules": ["data-integration-service", "authentication-service", "web"],
+    "source_files": [
+      "web/src/context/AuthProvider.jsx",
+      "web/src/config/apiClientConfig.js",
+      "data-integration-service/src/common/guards/jwt-auth.guard.ts",
+      "data-integration-service/src/common/strategies/unified-jwt.strategy.ts",
+      "data-integration-service/src/common/guards/permission.guard.ts",
+      "data-integration-service/src/common/interceptor/rls-context.interceptor.ts",
+      "data-integration-service/src/controllers/service-managemnt.controller.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["authorization", "rbac", "rls", "guards", "b2c"]
+  },
+  {
+    "id": "TENSAI-060",
+    "question": "What is JWT?",
+    "answer": "A JSON Web Token (RFC 7519) is a self-contained token with three Base64URL parts (`header.payload.signature`) encoding claims (`iss`, `sub`, `aud`, `exp`, `email`). Its signature guarantees integrity and issuer authenticity—not secrecy, since Base64URL payloads are readable unless encrypted—so JWTs avoid sensitive secrets and enforce bounded `exp` lifetimes with asymmetric `RS256` verification. In Tensai, user session JWTs are never signed by NestJS: Azure AD B2C issues `RS256` JWTs to the SPA, and `UnifiedJwtStrategy` validates them against B2C JWKS endpoints via `passport-jwt`. Separately, Tensai signs outbound JWTs inside `service-now-service` (`jwt-bearer.strategy.ts`), using Azure Key Vault HSM (`azure-key-vault.signer.ts`) or `local-key.signer.ts` to sign `jwt-bearer` client assertions sent to ServiceNow's `/oauth_token.do` endpoint.",
+    "category": "Security & Authentication",
+    "subcategory": "JWT Verification & Outbound Signing",
+    "difficulty": "Mid/Senior",
+    "related_modules": ["data-integration-service", "authentication-service", "service-now-service", "web"],
+    "source_files": [
+      "data-integration-service/src/common/strategies/unified-jwt.strategy.ts",
+      "authentication-service/src/common/strategies/unified-jwt.strategy.ts",
+      "service-now-service/src/auth/strategies/jwt-signers/azure-key-vault.signer.ts",
+      "service-now-service/src/auth/strategies/jwt-signers/local-key.signer.ts",
+      "web/src/config/msalConfig.js"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["jwt", "rs256", "jwks", "key-vault", "b2c"]
+  },
+  {
+    "id": "TENSAI-061",
+    "question": "What are access tokens and refresh tokens?",
+    "answer": "An access token is a short-lived credential attached to API requests so resource servers can authenticate calls statelessly or with brief identity caching, minimizing damage if leaked. A refresh token is a longer-lived credential held solely by the auth client and never forwarded to backend APIs, used to obtain new access tokens silently without forcing re-login. In Tensai's frontend, `@azure/msal-browser` stores B2C access and refresh tokens in `localStorage` (`msalConfig.js`), and `AuthProvider.jsx` calls `acquireTokenSilent` per `SERVICE_SCOPES` before API requests. Internally, microservice-to-ServiceNow traffic (`service-now-service/src/auth/cache/redis-token-cache.ts`) caches ServiceNow OAuth access tokens in Redis with `EXPIRY_BUFFER_SEC = 60` and single-flight refresh via a `SET NX PX` lock, whereas `GetAccessToken` in `data-integration-service` acquires M2M client-credentials tokens directly per call (`TO CONFIRM`: B2C access/refresh TTL values in Azure).",
+    "category": "Security & Authentication",
+    "subcategory": "Token Lifecycles & Caching",
+    "difficulty": "Mid/Senior",
+    "related_modules": ["web", "service-now-service", "data-integration-service"],
+    "source_files": [
+      "web/src/config/msalConfig.js",
+      "web/src/context/AuthProvider.jsx",
+      "service-now-service/src/auth/cache/redis-token-cache.ts",
+      "data-integration-service/src/services/get-access-token.service.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["access-token", "refresh-token", "msal", "redis-token-cache"]
+  },
+  {
+    "id": "TENSAI-062",
+    "question": "How did you prevent users from being logged out while refreshing tokens?",
+    "answer": "In React (`AuthProvider.jsx`), MSAL `acquireTokenSilent` is wrapped with `platformUserRef` so token lookup callbacks remain stable across re-renders, silently renewing expired B2C access tokens via cached refresh tokens and only triggering `acquireTokenRedirect` when MSAL throws `InteractionRequiredAuthError`. In `web/src/config/apiClientConfig.js`, an Axios response interceptor catches `401` errors, marks `originalRequest._retry = true` to avoid infinite loops, fetches a fresh token from `getAccessTokenForService`, updates `Authorization`, and replays the failed call—logging out to `/login` only if refresh itself fails. Importantly, `apiClientConfig.js` creates a new Axios instance per call without an application-level single-flight `refreshPromise` lock across parallel dashboard widgets (`INFERRED` gap): introducing a shared `Map<ServiceType, Promise<string>>` in `AuthProvider` with `forceRefresh: true` ensures concurrent `401` calls await one shared refresh promise.",
+    "category": "Security & Authentication",
+    "subcategory": "Silent Refresh & Concurrency Coordination",
+    "difficulty": "Senior",
+    "related_modules": ["web", "service-now-service"],
+    "source_files": [
+      "web/src/context/AuthProvider.jsx",
+      "web/src/config/apiClientConfig.js",
+      "web/src/config/msalConfig.js",
+      "service-now-service/src/auth/cache/redis-token-cache.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["msal", "token-refresh", "401-retry", "single-flight", "axios"]
+  },
+  {
+    "id": "TENSAI-063",
+    "question": "What exactly did you do to optimize the API by 40%?",
+    "answer": "We removed latency and redundant traffic across four layers: (1) ServiceNow URL/query optimization (`delivery-health.service`, `service-now-url.util.ts`)—inverting non-managed groups to `NOT IN <hexIds>`, chunking `sys_id` filters into max 40 IDs / 1,800 chars over `Promise.all`, compressing >1,024-char filters via `TinyURL`, and fixing weighted MTTR (`snow-duration-agg.util.ts`); (2) React fetch deduplication—hoisting `SubTabPanel` out of render (`AvailabilityTab.jsx`), `1000ms`/`150ms` batch staggering, and TanStack Query `staleTime: Infinity`; (3) backend fan-out & snapshot offloading—5-way ES `Promise.all` (`AIOpsInsightsServicePart6`) plus reading V2 ES snapshots (`/daily-trend`, `/getDatafromDatalake`) instead of live ServiceNow queries; and (4) `600s` Redis auth/permission caching plus `RedisTokenCache` distributed locks. [PROJECT CONTEXT: Confirm personally in `PERSONAL_CONFIRMATIONS.md` whether 40% tracked outbound ServiceNow call count or p95 latency.]",
+    "category": "Performance & Optimization",
+    "subcategory": "Full-Stack API Optimization Breakdown",
+    "difficulty": "Staff/Principal",
+    "related_modules": ["Delivery Health", "Service Insights", "AIOps Insights", "service-now-service", "web"],
+    "source_files": [
+      "data-integration-service/src/utils/service-now-url.util.ts",
+      "data-integration-service/src/utils/snow-duration-agg.util.ts",
+      "data-integration-service/src/services/delivery-health.service.part1.ts",
+      "data-integration-service/src/services/aiops-insights.service.part6.ts",
+      "web/src/views/dashboards/aiops_insights/AvailabilityTab.jsx",
+      "web/src/views/dashboards/delivery_health/hooks/useDeliveryHealthWidgetData.jsx",
+      "web/src/views/dashboards/service_insights/services/serviceInsightsWidgetDataService.jsx"
+    ],
+    "verification_status": "PROJECT CONTEXT",
+    "tags": ["optimization", "40-percent", "api-performance", "caching", "promise-all"]
+  },
+  {
+    "id": "TENSAI-064",
+    "question": "What exactly did you do to reduce manual work by 60% in CI Manager?",
+    "answer": "CI Manager (integrated inside Tensai under `web/src/views/metaops/` and `ServiceManagementService2`) automated five previously manual operational stages: (1) dynamic Question Wizard rendering and validation (`hex_account`, `drive_name`, whitespace/newline key sanitization in `ViewCIComponent.jsx` commit `e8d18cd36`); (2) bulk maintenance instance onboarding via CSV import (`BrowseInstancesDialog.jsx` commit `c42c8dae2`, supporting up to 500 rows, IP enrichment, missing-IP reporting, and CSV formula-injection neutralization); (3) active maintenance edit locking (`Under-maintenance`) plus live ServiceNow `SCTASK`/`CTASK` state `'1'` verification; (4) `coerceRowNoForElk` normalization and `elk-service /pushElkData` (`refresh: true`); and (5) `3s` `SRStatusDialog` polling triggering automated ServiceNow `PATCH state: '3'` closure with formatted `[code]<table>` work/close notes. Initial SR submission and exception review remain human-driven. [PROJECT CONTEXT: Confirm manual vs automated operator handling-time baseline in `PERSONAL_CONFIRMATIONS.md`.]",
+    "category": "CI Manager & MetaOps",
+    "subcategory": "Workflow Automation & CSV Bulk Import",
+    "difficulty": "Senior",
+    "related_modules": ["CI Manager", "elk-service", "service-now-service", "web"],
+    "source_files": [
+      "web/src/views/metaops/MetaOpsManager.jsx",
+      "web/src/views/metaops/inventory/ViewCIComponent.jsx",
+      "web/src/views/metaops/inventory/ReviewActionsComponent.jsx",
+      "web/src/views/metaops/inventory/SRStatusDialog.jsx",
+      "web/src/views/metaops/maintenance/BrowseInstancesDialog.jsx",
+      "data-integration-service/src/services/service-management2.service.ts"
+    ],
+    "verification_status": "PROJECT CONTEXT",
+    "tags": ["ci-manager", "60-percent", "automation", "csv-import", "servicenow"]
+  },
+  {
+    "id": "TENSAI-065",
+    "question": "How did you calculate and validate the 40% and 60% figures?",
+    "answer": "[PROJECT CONTEXT + TO CONFIRM] Neither percentage or benchmark report exists in Git, so I keep code-verified mechanics distinct from supplied project numbers and explain exact validation math. For the 40% API optimization, valid measurement compares a fixed denominator—either outbound ServiceNow calls per dashboard open or Elastic APM p95 latency on `delivery-health` / `service-insights`—using `(Baseline - Optimized) / Baseline * 100` across identical tenants and `All` / `Non Hex Managed Queues` filters 7–14 days before vs after commits `f5cd3c06f` and `7a10e49d6`, corroborated by `414`/`429` error drops. For the 60% CI Manager reduction, valid measurement compares Average Handling Time (`(Manual_AHT - Automated_AHT) / Manual_AHT * 100`) across CI onboarding, 500-row CSV maintenance updates, ELK pushes, and `SCTASK` HTML closures while retaining initial SR creation/review in the post-automation time. Exact baseline logs must be confirmed in `PERSONAL_CONFIRMATIONS.md`.",
+    "category": "Performance & Optimization",
+    "subcategory": "Measurement & Validation Rigor",
+    "difficulty": "Staff/Principal",
+    "related_modules": ["Delivery Health", "Service Insights", "CI Manager"],
+    "source_files": [
+      "data-integration-service/src/utils/service-now-url.util.ts",
+      "data-integration-service/src/services/delivery-health.service.part1.ts",
+      "web/src/views/metaops/maintenance/BrowseInstancesDialog.jsx",
+      "data-integration-service/src/services/service-management2.service.ts"
+    ],
+    "verification_status": "TO CONFIRM",
+    "tags": ["metrics", "validation", "apm", "aht", "40-percent", "60-percent"]
+  },
+  {
+    "id": "TENSAI-066",
+    "question": "What is a message queue and how does it work?",
+    "answer": "A message queue decouples Producers from Consumers through a durable Broker (RabbitMQ, Kafka, BullMQ on Redis, Azure Service Bus) so slow, bursty, or retry-heavy tasks run asynchronously outside synchronous HTTP timeouts. Producers enqueue messages and return `202 Accepted`; the Broker persists tasks until Consumers process them under bounded concurrency and explicitly `ACK` on completion, or apply exponential-backoff retries on `NACK` / visibility expiration. Poison messages exceeding `maxAttempts` move to a Dead-Letter Queue (DLQ) for operator inspection and replay without stalling healthy queues. Because brokers default to at-least-once delivery, consumers rely on explicit job state transitions plus idempotency keys or DB unique constraints so redeliveries never duplicate downstream side effects.",
+    "category": "Reliability & Distributed Systems",
+    "subcategory": "Message Queues Fundamentals",
+    "difficulty": "Mid/Senior",
+    "related_modules": ["data-integration-service", "CI Manager"],
+    "source_files": [
+      "data-integration-service/src/modules/byod.module.ts",
+      "data-integration-service/src/services/byod.service.part1.ts",
+      "data-integration-service/src/services/service-management2.service.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["message-queue", "dlq", "retries", "backpressure", "architecture"]
+  },
+  {
+    "id": "TENSAI-067",
+    "question": "Did Tensai implement message queues?",
+    "answer": "No active production message queue worker processes async jobs in Tensai (`bull`, `bullmq`, `kafkajs`, `@azure/service-bus`, and `EventEmitter2` are absent from all services). However, inspection reveals one legacy codebase detail: `data-integration-service/package.json` includes `@nestjs/microservices` and `amqplib`, `byod.module.ts` defines a `'HELLO_SERVICE'` `Transport.RMQ` client (`amqp://localhost:5672`, `hello_queue`), and `byod.service.part1.ts` calls `this.rabbitMq.emit(event, logAuditObject)`—yet zero `@EventPattern` or `@MessagePattern` consumers exist anywhere in the repository, and active audit trails write synchronously via `AuditEventWriter` to PostgreSQL. Background work instead uses `@Cron` (`serviceInsights.service.part12.ts`, `audit-logs-cleanup.service.ts`) and `setImmediate()` (`tenant-provisioning.service.ts`).",
+    "category": "Reliability & Distributed Systems",
+    "subcategory": "Tensai Async & Queue Audit",
+    "difficulty": "Senior",
+    "related_modules": ["data-integration-service", "authentication-service"],
+    "source_files": [
+      "data-integration-service/package.json",
+      "data-integration-service/src/modules/byod.module.ts",
+      "data-integration-service/src/services/byod.service.part1.ts",
+      "data-integration-service/src/services/serviceInsights.service.part12.ts",
+      "authentication-service/src/services/audit-logs-cleanup.service.ts",
+      "authentication-service/src/services/tenant-provisioning.service.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["rabbitmq", "hello-queue", "cron", "setImmediate", "audit"]
+  },
+  {
+    "id": "TENSAI-068",
+    "question": "If not, which Tensai workflow would benefit from a queue and how would you implement it?",
+    "answer": "CI Manager's `ELK push -> orchestrator poll -> ServiceNow SCTASK closure` pipeline would benefit most. Currently `ReviewActionsComponent` invokes `pushElkData`, `SRStatusDialog` polls ELK every 3 seconds from the browser, and then fires `UPDATE_SR_TASK`—meaning closing the tab strands `SCTASK` open and bulk operations risk tripping `TenantCircuitBreaker`. I would introduce BullMQ on Tensai's existing Redis (or Azure Service Bus) paired with a PostgreSQL `ci_action_jobs` Transactional Outbox table: `POST /ci-actions` checks `UNIQUE(tenant_id, idempotency_key)`, inserts a `QUEUED` row, enqueues `jobId`, and returns `202 Accepted` for UI polling (`GET /ci-actions/:jobId`). A NestJS `@Processor` (`concurrency: 5`) executes an idempotent step state machine (`QUEUED -> ELK_PUSHED -> ORCHESTRATED -> SNOW_PATCHED`), retries transient downstream errors with exponential backoff, routes exhausted failures to `ci-manager-actions-dlq`, and pairs with an orphan sweep cron for missed broker publishes.",
+    "category": "Reliability & Distributed Systems",
+    "subcategory": "Proposed BullMQ / Service Bus Design",
+    "difficulty": "Staff/Principal",
+    "related_modules": ["CI Manager", "elk-service", "service-now-service", "data-integration-service"],
+    "source_files": [
+      "data-integration-service/src/services/service-management2.service.ts",
+      "web/src/views/metaops/inventory/SRStatusDialog.jsx",
+      "web/src/views/metaops/inventory/ReviewActionsComponent.jsx",
+      "authentication-service/src/services/tenant-provisioning.service.ts"
+    ],
+    "verification_status": "INFERRED",
+    "tags": ["bullmq", "azure-service-bus", "outbox", "dlq", "ci-manager"]
+  },
+  {
+    "id": "TENSAI-069",
+    "question": "What is the difference between TypeScript `any` and `unknown`?",
+    "answer": "`any` and `unknown` both accept arbitrary values on assignment, but differ completely on usage: `any` disables type checking completely (allowing unchecked property access or calls that crash at runtime), whereas `unknown` is the type-safe top type that blocks usage until narrowed via runtime guards (`typeof`, `instanceof`, `in`, or `is...` predicates). Both `data-integration-service` and `service-now-service` configure `strictNullChecks: true` with `noImplicitAny: false`: real code uses `unknown` in `snow-duration-agg.util.ts` (`avgField: unknown`), `all-exceptions.filter.ts` (`exception: unknown`), and `DecryptInterceptor` (`err?: unknown`). Related concepts: `void` denotes ignored returns vs `never` for unreachable/exhaustive branches; `interface` enables declaration merging for contracts while `type` expresses unions/tuples; and `Pick<Tenant, 'id' | 'name' | 'timezone'>` (`TenantTimezoneCacheService`) prevents type drift.",
+    "category": "TypeScript & Language Mastery",
+    "subcategory": "Type Safety, Narrowing & Utility Types",
+    "difficulty": "Mid/Senior",
+    "related_modules": ["data-integration-service", "service-now-service"],
+    "source_files": [
+      "data-integration-service/tsconfig.json",
+      "service-now-service/tsconfig.json",
+      "data-integration-service/src/utils/snow-duration-agg.util.ts",
+      "data-integration-service/src/config/all-exceptions.filter.ts",
+      "data-integration-service/src/encryption/decrypt.interceptor.ts",
+      "data-integration-service/src/services/tenant-timezone-cache.service.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["typescript", "any", "unknown", "never", "type-guards", "strictNullChecks"]
+  },
+  {
+    "id": "TENSAI-070",
+    "question": "How would you investigate and resolve a slow API in production?",
+    "answer": "I follow a structured, evidence-first production workflow without inventing incident history: (1) bound scope (single tenant vs global, `p50` vs `p99`, `TTFB` vs transfer); (2) inspect Elastic APM (`@elastic/apm-node` + `ApmTenantMiddleware`) to split execution across crypto/auth (`DecryptInterceptor`, `PermissionGuard`), DB spans, and downstream HTTP (`elk-service`, `service-now-service`); (3) isolate per bottleneck—for DB, check `pg_stat_activity` locks, `EXPLAIN (ANALYZE, BUFFERS)`, and long open `RlsContextInterceptor` transactions held across external HTTP calls; for external services, check sequential awaits (`AIOpsInsightsServicePart1.getAvailability`), ServiceNow `414`/`429` spikes, `RedisTokenCache` lock contention, or open `TenantCircuitBreaker`s; for Node CPU, inspect recursive `containsXSS` on huge payloads and `1000mb` parsers; and for frontend latency, verify `staleTime` and parent remounts (`SubTabPanel`). Apply targeted fixes (`Promise.all`, shorter transactions, caching, pagination) and validate p95/error recovery in APM.",
+    "category": "Production Troubleshooting",
+    "subcategory": "End-to-End Production Slow-API Runbook",
+    "difficulty": "Staff/Principal",
+    "related_modules": ["Platform Core", "data-integration-service", "service-now-service", "web"],
+    "source_files": [
+      "data-integration-service/src/common/middleware/apm-tenant.middleware.ts",
+      "data-integration-service/src/common/interceptor/rls-context.interceptor.ts",
+      "data-integration-service/src/services/aiops-insights.service.part1.ts",
+      "data-integration-service/src/common/guards/permission.guard.ts",
+      "service-now-service/src/auth/cache/redis-token-cache.ts",
+      "service-now-service/src/auth/circuit-breaker/tenant-circuit-breaker.ts"
+    ],
+    "verification_status": "VERIFIED",
+    "tags": ["production", "troubleshooting", "apm", "postgres", "servicenow", "runbook"]
+  }
+]

@@ -60,17 +60,42 @@ Output:
 
 - `data/questions.json`
 
+### Source of truth
+
+`data/questions.v2.json` is the single source of truth. `data/questions-v2-data.js` is a generated mirror of it. Never edit the mirror by hand. `data/sort-order.json` defines the curated order. Every topic and category used in the data must be listed there, or the validator fails.
+
+### Recommended order of commands
+
+1. Add questions: `node scripts/importQuestions.js ...` (see below), or migrate from legacy JSON (rare).
+2. Sort and sync the mirror: `node scripts/sort-questions-v2.js`
+3. Validate: `node scripts/validate-questions-v2.js` (add `--json` for machine-readable output). Exits 1 on errors. Warnings never fail. CI runs it on every push and pull request (`.github/workflows/validate.yml`).
+
+### Difficulty
+
+Levels are `Easy`, `Medium` and `Hard`. Stored in the data only; the app does not show, filter or sort by difficulty. `data/difficulty-proposal.json` is the reviewed proposal, applied to the data with `node scripts/apply-difficulty.js` (`--dry-run` to preview). It refuses unknown ids, duplicate ids and values outside the three levels, writes nothing on error, backs up first, and re-syncs the mirror. It matches the 378-record baseline, so it errors on unknown ids after later deletions.
+
+### Ids are frozen
+
+A question's `id` is an opaque key. It is never recomputed when a question is moved, renamed or recategorised, so it can differ from the current topic/category. When two questions are merged, the deleted id goes into `data/id-aliases.json` as `{ "deletedId": "survivingId" }`. The app does not read this file (nothing is saved per question in the browser any more); it is a record of merges. The validator requires every alias target to exist and every alias source to be gone.
+
 ### Migrate v1 nested JSON to v2 flat records
 
 ```powershell
-node scripts/migrate-questions-v2.js
+node scripts/migrate-questions-v2.js [--force]
 ```
 
 Inputs/Outputs:
 
-- Reads: `data/questions.json`
+- Reads: `data/questions.json` (legacy, 130 questions. Not the full bank)
 - Writes: `data/questions.v2.json`
 - Writes: `data/questions-v2-data.js`
+
+Safety:
+
+- If `data/questions.v2.json` has more records than migrate would write, migrate refuses and exits with code 1.
+- `--force` overrides that refusal. Nothing else changes.
+- Before any overwrite, the existing file is copied to `data/backup/questions.v2.<timestamp>.json`.
+- After a successful migrate, run `node scripts/sort-questions-v2.js`.
 
 ### Sync browser data file from v2 JSON
 
@@ -95,6 +120,8 @@ Supported input formats:
 - `.md`
 - `.pdf` (requires `pdf-parse`)
 - `.docx` (requires `mammoth`)
+
+Before writing, the merged data must pass the validator, except for the mirror and curated-order checks, which the sort step fixes. An import into an unlisted topic or category is refused with nothing written, so add it to `data/sort-order.json` first. Writes to `data/questions.v2.json` only (not the mirror). Before each write, the existing file is copied to `data/backup/`. `--dry-run` writes nothing. After an import, run `node scripts/sort-questions-v2.js`.
 
 If needed:
 

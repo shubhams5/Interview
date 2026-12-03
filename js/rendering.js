@@ -1,5 +1,26 @@
+import { NAV_GROUPS, NAV_ICONS, NAV_ICON_FALLBACK, NAV_LOGOS } from "./constants.js";
+import { renderInline, renderMarkdown } from "./markdown.js";
 import { normalizeQuery } from "./search.js";
-import { createHighlighter, formatCodeForDisplay } from "./utils.js";
+import { createHighlighter, formatCodeForDisplay, setText } from "./utils.js";
+
+async function copyWithFeedback(button, text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = "Copied";
+  } catch {
+    button.textContent = "Copy failed";
+  }
+  window.setTimeout(() => {
+    button.textContent = label;
+  }, 1200);
+}
+
+// Copy buttons inside markdown code blocks (markdown.js emits the markup, no handlers).
+function wireCopyButtons(root) {
+  root.querySelectorAll(".md-copy-btn").forEach((button) => {
+    button.addEventListener("click", () => copyWithFeedback(button, button.closest(".md-code").querySelector("code").textContent, "Copy"));
+  });
+}
 
 function createFilterButton(value, text, isActive, onClick) {
   const button = document.createElement("button");
@@ -7,15 +28,37 @@ function createFilterButton(value, text, isActive, onClick) {
   button.className = `filter-btn${isActive ? " active" : ""}`;
   button.dataset.value = value;
   button.textContent = text;
+  button.setAttribute("aria-pressed", String(isActive));
   button.addEventListener("click", onClick);
   return button;
 }
 
+const NAV_GROUP_OF = new Map(NAV_GROUPS.flatMap((group, index) => group.map((topic) => [topic, index])));
+
 export function renderStacks({ container, topics, selectedStack, toLabel, onSelectStack }) {
   container.innerHTML = "";
 
+  let previousGroup = null;
   topics.forEach((stack) => {
-    const button = createFilterButton(stack, toLabel(stack), selectedStack === stack, () => onSelectStack(stack));
+    const group = NAV_GROUP_OF.get(stack) ?? NAV_GROUPS.length;
+    if (previousGroup !== null && group !== previousGroup) {
+      const divider = document.createElement("div");
+      divider.className = "nav-divider";
+      container.appendChild(divider);
+    }
+    previousGroup = group;
+
+    const isActive = selectedStack === stack;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `nav-item${isActive ? " active" : ""}`;
+    button.dataset.value = stack;
+    button.title = toLabel(stack);
+    button.setAttribute("aria-pressed", String(isActive));
+    const icon = NAV_LOGOS[stack] || `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[stack] || NAV_ICON_FALLBACK}</svg>`;
+    button.innerHTML = `<span class="nav-icon">${icon}</span><span class="nav-label"></span>`;
+    button.querySelector(".nav-label").textContent = toLabel(stack);
+    button.addEventListener("click", () => onSelectStack(stack));
     container.appendChild(button);
   });
 }
@@ -39,7 +82,26 @@ export function renderCategories({ container, categories, selectedCategory, toLa
   });
 }
 
-export function renderQuestions({ container, titleEl, selectedStack, selectedCategory, searchQuery, favoritesOnly, scopedPool, searchResult, toLabel, toQuestionAnswer, isFavorite, onToggleFavorite }) {
+// Masonry in row order: each card goes to the shorter column, so Q3 sits under Q1 when Q1 is shorter than Q2.
+// ponytail: placed once at render; expanding a follow-up later does not rebalance columns.
+const narrowScreen = window.matchMedia("(max-width: 900px)");
+let laidOut = null;
+
+function layoutCards(container, cards) {
+  const cols = Array.from({ length: narrowScreen.matches ? 1 : 2 }, () => {
+    const col = document.createElement("div");
+    col.className = "question-col";
+    return col;
+  });
+  container.replaceChildren(...cols);
+  cards.forEach((card) => cols.reduce((a, b) => (b.offsetHeight < a.offsetHeight ? b : a)).appendChild(card));
+  laidOut = { container, cards };
+}
+
+narrowScreen.addEventListener("change", () => laidOut && layoutCards(laidOut.container, laidOut.cards));
+
+export function renderQuestions({ container, titleEl, selectedStack, selectedCategory, searchQuery, pool, searchTokens, toLabel, toQuestionAnswer }) {
+  laidOut = null;
   container.innerHTML = "";
 
   if (!selectedStack) {
@@ -49,16 +111,18 @@ export function renderQuestions({ container, titleEl, selectedStack, selectedCat
   }
 
   const normalizedSearch = normalizeQuery(searchQuery);
-  const poolToRender = normalizedSearch ? searchResult.records : scopedPool;
-  const highlighter = createHighlighter(searchResult.tokens || []);
+  const poolToRender = pool;
+  const highlighter = normalizedSearch ? createHighlighter(searchTokens || []) : null;
 
-  titleEl.textContent = normalizedSearch ? `Search Results - ${poolToRender.length} match(es)` : favoritesOnly ? `Starred Questions - ${poolToRender.length}` : selectedCategory ? `${toLabel(selectedStack)} - ${toLabel(selectedCategory)}` : `${toLabel(selectedStack)} - All Categories`;
+  titleEl.textContent = normalizedSearch ? `Search Results - ${poolToRender.length} match(es)` : selectedCategory ? `${toLabel(selectedStack)} - ${toLabel(selectedCategory)}` : `${toLabel(selectedStack)} - All Categories`;
 
   if (!poolToRender.length) {
     container.innerHTML = normalizedSearch ? '<div class="empty-state">No matching results for your search.</div>' : '<div class="empty-state">No questions available for this filter.</div>';
     return;
   }
 
+  // Flat list in curated order (pool is already sorted); no category headings.
+  const cards = [];
   poolToRender.forEach(({ item, topic, category, id }, index) => {
     const qa = toQuestionAnswer(item);
     const questionId = id || qa.id;
@@ -73,51 +137,29 @@ export function renderQuestions({ container, titleEl, selectedStack, selectedCat
     questionLabel.className = "question-label";
     questionLabel.textContent = `Question ${index + 1}`;
 
-    const topRight = document.createElement("div");
-    topRight.className = "card-top-right";
-
-    const difficultyBadge = document.createElement("span");
-    const difficultyClass = getDifficultyClass(qa.difficulty);
-    difficultyBadge.className = `difficulty-badge ${difficultyClass}`;
-    difficultyBadge.textContent = getDifficultyLabel(qa.difficulty);
-
-    const starBtn = document.createElement("button");
-    starBtn.type = "button";
-    starBtn.className = `star-btn${isFavorite(questionId) ? " active" : ""}`;
-    starBtn.setAttribute("aria-label", isFavorite(questionId) ? "Unfavorite question" : "Favorite question");
-    starBtn.textContent = isFavorite(questionId) ? "★" : "☆";
-    starBtn.addEventListener("click", () => {
-      onToggleFavorite(questionId);
-    });
-
-    topRight.appendChild(difficultyBadge);
-    topRight.appendChild(starBtn);
     cardTop.appendChild(questionLabel);
-    cardTop.appendChild(topRight);
 
     const questionText = document.createElement("p");
     questionText.className = "question-text";
-    questionText.innerHTML = normalizedSearch ? highlighter(qa.question) : qa.question;
+    questionText.innerHTML = renderInline(qa.question, highlighter);
 
+    // Topic and category only in search mode (results span topics); otherwise the title and headings carry them.
     const metadataLine = document.createElement("p");
     metadataLine.className = "question-metadata";
-    const metadataBits = [toLabel(topic), toLabel(category)];
-    if (qa.tags.length) {
-      metadataBits.push(qa.tags.join(", "));
-    }
-    const metadataText = metadataBits.join(" • ");
-    metadataLine.innerHTML = normalizedSearch ? highlighter(metadataText) : metadataText;
+    setText(metadataLine, `${toLabel(topic)} • ${toLabel(category)}`, highlighter);
 
     const companyLine = document.createElement("p");
     companyLine.className = "company-metadata";
-    companyLine.innerHTML = normalizedSearch ? highlighter(qa.companies.join(" • ")) : qa.companies.join(" • ");
+    setText(companyLine, qa.companies.join(" • "), highlighter);
 
     const detailsWrap = document.createElement("div");
     detailsWrap.className = "card-details";
 
     card.appendChild(cardTop);
     card.appendChild(questionText);
-    card.appendChild(metadataLine);
+    if (normalizedSearch) {
+      card.appendChild(metadataLine);
+    }
     if (qa.companies.length) {
       card.appendChild(companyLine);
     }
@@ -128,9 +170,10 @@ export function renderQuestions({ container, titleEl, selectedStack, selectedCat
       answerLabel.className = "answer-label";
       answerLabel.textContent = "Answer";
 
-      const answerText = document.createElement("p");
-      answerText.className = "answer-text";
-      answerText.innerHTML = normalizedSearch ? highlighter(qa.answer) : qa.answer;
+      const answerText = document.createElement("div");
+      answerText.className = "answer-text md";
+      answerText.innerHTML = renderMarkdown(qa.answer, highlighter);
+      wireCopyButtons(answerText);
 
       detailsWrap.appendChild(answerLabel);
       detailsWrap.appendChild(answerText);
@@ -184,20 +227,7 @@ export function renderQuestions({ container, titleEl, selectedStack, selectedCat
         copyBtn.type = "button";
         copyBtn.className = "copy-code-btn";
         copyBtn.textContent = "Copy Code";
-        copyBtn.addEventListener("click", async () => {
-          try {
-            await navigator.clipboard.writeText(formattedCode);
-            copyBtn.textContent = "Copied";
-            window.setTimeout(() => {
-              copyBtn.textContent = "Copy Code";
-            }, 1200);
-          } catch {
-            copyBtn.textContent = "Copy failed";
-            window.setTimeout(() => {
-              copyBtn.textContent = "Copy Code";
-            }, 1200);
-          }
-        });
+        copyBtn.addEventListener("click", () => copyWithFeedback(copyBtn, formattedCode, "Copy Code"));
 
         codeTitleRow.appendChild(codeIndexBadge);
         codeTitleRow.appendChild(codeTitle);
@@ -269,38 +299,15 @@ export function renderQuestions({ container, titleEl, selectedStack, selectedCat
     }
 
     card.appendChild(detailsWrap);
-
-    container.appendChild(card);
+    cards.push(card);
   });
+  layoutCards(container, cards);
 }
 
 export function renderLoadError({ titleEl, container, error }) {
   titleEl.textContent = "Unable to load question bank";
-  container.innerHTML = `<div class="empty-state">${error.message}</div>`;
-}
-
-function getDifficultyClass(value) {
-  const normalized = String(value || "").toLowerCase();
-  if (normalized === "easy" || normalized === "basic") {
-    return "easy";
-  }
-
-  if (normalized === "medium" || normalized === "intermediate") {
-    return "medium";
-  }
-
-  if (normalized === "hard" || normalized === "advanced") {
-    return "hard";
-  }
-
-  return "unknown";
-}
-
-function getDifficultyLabel(value) {
-  const normalized = String(value || "").toLowerCase();
-  if (!normalized) {
-    return "Unknown";
-  }
-
-  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+  const message = document.createElement("div");
+  message.className = "empty-state";
+  message.textContent = error.message;
+  container.replaceChildren(message);
 }

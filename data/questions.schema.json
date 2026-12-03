@@ -33,7 +33,9 @@
     },
     "questionObject": {
       "type": "object",
-      "required": ["question"],
+      "required": [
+        "question"
+      ],
       "properties": {
         "id": {
           "type": "string"
@@ -46,7 +48,12 @@
         },
         "difficulty": {
           "type": "string",
-          "enum": ["basic", "intermediate", "advanced"]
+          "enum": [
+            "Easy",
+            "Medium",
+            "Hard"
+          ],
+          "description": "Standard levels. Legacy basic/intermediate/advanced are accepted by the UI but are not written."
         },
         "tags": {
           "oneOf": [
@@ -95,7 +102,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["question", "answer"],
+            "required": [
+              "question",
+              "answer"
+            ],
             "properties": {
               "question": {
                 "type": "string"

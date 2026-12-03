@@ -1,0 +1,3404 @@
+[
+  {
+    "id": "first-round-strategy-objective-and-mindset-8k36lx",
+    "question": "What is the main objective for the first technical round?",
+    "topic": "First Round Strategy",
+    "category": "Objective and Mindset",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "first-round-strategy-objective-and-mindset-ommbyu",
+    "question": "What do interviewers evaluate more than memorization?",
+    "topic": "First Round Strategy",
+    "category": "Objective and Mindset",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "first-round-strategy-objective-and-mindset-1hdyf2y",
+    "question": "How should you frame most answers as a senior engineer?",
+    "topic": "First Round Strategy",
+    "category": "Objective and Mindset",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "first-round-strategy-interview-behavior-1ajcf4p",
+    "question": "How should you handle unknown questions?",
+    "topic": "First Round Strategy",
+    "category": "Interview Behavior",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "first-round-strategy-interview-behavior-ggc6qr",
+    "question": "What answer duration works best in first round interviews?",
+    "topic": "First Round Strategy",
+    "category": "Interview Behavior",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "first-round-strategy-interview-behavior-xsfdru",
+    "question": "What is the golden rule while explaining technical work?",
+    "topic": "First Round Strategy",
+    "category": "Interview Behavior",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "first-round-intro-two-minute-introduction-gs4rpi",
+    "question": "Tell me about yourself.",
+    "topic": "First Round Intro",
+    "category": "Two Minute Introduction",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Standard opener."
+  },
+  {
+    "id": "first-round-intro-two-minute-introduction-8ibdyp",
+    "question": "How should you summarize your current project in intro round?",
+    "topic": "First Round Intro",
+    "category": "Two Minute Introduction",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "first-round-intro-resume-walkthrough-1gul1gk",
+    "question": "Walk me through your resume.",
+    "topic": "First Round Intro",
+    "category": "Resume Walkthrough",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "first-round-intro-resume-walkthrough-1sptbg1",
+    "question": "What are your current responsibilities?",
+    "topic": "First Round Intro",
+    "category": "Resume Walkthrough",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "first-round-intro-resume-walkthrough-1aro8fy",
+    "question": "Do you work independently end-to-end?",
+    "topic": "First Round Intro",
+    "category": "Resume Walkthrough",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "current-project-project-deep-dive-1ux6cdt",
+    "question": "Tell me about your current project.",
+    "topic": "Current Project",
+    "category": "Project Deep Dive",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "current-project-project-deep-dive-2kfqzc",
+    "question": "Explain your current project using a six-point flow.",
+    "topic": "Current Project",
+    "category": "Project Deep Dive",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "current-project-project-deep-dive-1yqlg2r",
+    "question": "Explain the architecture.",
+    "topic": "Current Project",
+    "category": "Project Deep Dive",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "current-project-project-deep-dive-18ll6er",
+    "question": "Why microservices for this system?",
+    "topic": "Current Project",
+    "category": "Project Deep Dive",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Trade-off for a specific system."
+  },
+  {
+    "id": "current-project-metaops-and-optimization-1h3gh7e",
+    "question": "Explain MetaOps.",
+    "topic": "Current Project",
+    "category": "MetaOps and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "current-project-metaops-and-optimization-e1qodu",
+    "question": "How did you optimize slow APIs?",
+    "topic": "Current Project",
+    "category": "MetaOps and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Personal experience question."
+  },
+  {
+    "id": "current-project-metaops-and-optimization-1h4wkfc",
+    "question": "How did you identify slow queries?",
+    "topic": "Current Project",
+    "category": "MetaOps and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Personal experience question."
+  },
+  {
+    "id": "ai-experience-ai-discussion-nfrvl2",
+    "question": "Tell me about your AI experience.",
+    "topic": "AI Experience",
+    "category": "AI Discussion",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "ai-experience-ai-discussion-48iba8",
+    "question": "What is RAG?",
+    "topic": "AI Experience",
+    "category": "AI Discussion",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "ai-experience-ai-discussion-ue1ted",
+    "question": "Why use RAG?",
+    "topic": "AI Experience",
+    "category": "AI Discussion",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "ai-experience-pipeline-components-s7hn8t",
+    "question": "Explain your AI knowledge pipeline.",
+    "topic": "AI Experience",
+    "category": "Pipeline Components",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "ai-experience-pipeline-components-w8dn9u",
+    "question": "What are embeddings?",
+    "topic": "AI Experience",
+    "category": "Pipeline Components",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "ai-experience-pipeline-components-5sl7ko",
+    "question": "What is chunking and why is it needed?",
+    "topic": "AI Experience",
+    "category": "Pipeline Components",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "ai-experience-pipeline-components-ogsva6",
+    "question": "Why Elasticsearch for AI retrieval workloads?",
+    "topic": "AI Experience",
+    "category": "Pipeline Components",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "javascript-javascript-execution-2j9lyc",
+    "question": "How does JavaScript execute code?",
+    "topic": "JavaScript",
+    "category": "JavaScript Execution",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Explains behaviour or a how-it-works question."
+  },
+  {
+    "id": "javascript-javascript-execution-1d1i8pa",
+    "question": "Explain Event Loop.",
+    "topic": "JavaScript",
+    "category": "JavaScript Execution",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Concurrency, idempotency or isolation internals."
+  },
+  {
+    "id": "javascript-core-javascript-crmnq6",
+    "question": "Explain Hoisting.",
+    "topic": "JavaScript",
+    "category": "Core JavaScript",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "javascript-core-javascript-nxx7md",
+    "question": "Explain Closures.",
+    "topic": "JavaScript",
+    "category": "Core JavaScript",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "javascript-core-javascript-4bkqoa",
+    "question": "Difference between == and ===?",
+    "topic": "JavaScript",
+    "category": "Core JavaScript",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "javascript-core-javascript-16vlu4g",
+    "question": "Difference between call, apply, and bind?",
+    "topic": "JavaScript",
+    "category": "Core JavaScript",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "javascript-async-and-utilities-1kriewm",
+    "question": "What is callback hell?",
+    "topic": "JavaScript",
+    "category": "Async and Utilities",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "javascript-async-and-utilities-o7vcwb",
+    "question": "How do you avoid callback hell?",
+    "topic": "JavaScript",
+    "category": "Async and Utilities",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "javascript-async-and-utilities-8wkabw",
+    "question": "What is a Promise?",
+    "topic": "JavaScript",
+    "category": "Async and Utilities",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Fundamentals definition."
+  },
+  {
+    "id": "javascript-async-and-utilities-1s3c10c",
+    "question": "Promise.all vs Promise.allSettled?",
+    "topic": "JavaScript",
+    "category": "Async and Utilities",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "javascript-async-and-utilities-1mj3t65",
+    "question": "How does async/await work?",
+    "topic": "JavaScript",
+    "category": "Async and Utilities",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Explains behaviour or a how-it-works question."
+  },
+  {
+    "id": "javascript-async-and-utilities-n2kngv",
+    "question": "Microtask queue vs macrotask queue?",
+    "topic": "JavaScript",
+    "category": "Async and Utilities",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Concurrency, idempotency or isolation internals."
+  },
+  {
+    "id": "javascript-async-and-utilities-1etqdwd",
+    "question": "How do you handle async errors?",
+    "topic": "JavaScript",
+    "category": "Async and Utilities",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "javascript-async-and-utilities-hpc7z2",
+    "question": "Debounce vs Throttle?",
+    "topic": "JavaScript",
+    "category": "Async and Utilities",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-node-runtime-s44aiz",
+    "question": "What is libuv?",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Runtime internals definition."
+  },
+  {
+    "id": "node-js-node-runtime-15eki3t",
+    "question": "What are callbacks in Node.js?",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "node-js-node-runtime-1uienmm",
+    "question": "process.nextTick vs setImmediate?",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Concurrency, idempotency or isolation internals."
+  },
+  {
+    "id": "node-js-node-runtime-9ex2p1",
+    "question": "What is EventEmitter in Node.js?",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "node-js-node-runtime-1vv6efo",
+    "question": "What are Streams and Buffers?",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "node-js-node-runtime-1kd2gl7",
+    "question": "Cluster vs Worker Threads?",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Concurrency, idempotency or isolation internals."
+  },
+  {
+    "id": "node-js-node-backend-core-1jguo2z",
+    "question": "Why Node.js for backend engineering?",
+    "topic": "Node js",
+    "category": "Node Backend Core",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Fundamentals definition."
+  },
+  {
+    "id": "node-js-node-backend-core-1l0n7gv",
+    "question": "When would you not use Node.js?",
+    "topic": "Node js",
+    "category": "Node Backend Core",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "node-js-node-backend-core-4atdsv",
+    "question": "What are streams in Node.js?",
+    "topic": "Node js",
+    "category": "Node Backend Core",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "node-js-http-fundamentals-cgv44n",
+    "question": "What is HTTP?",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "node-js-http-fundamentals-19ansxl",
+    "question": "HTTP vs HTTPS?",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-http-fundamentals-14ngggw",
+    "question": "Explain common HTTP methods.",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "node-js-http-fundamentals-1vnrt64",
+    "question": "What are idempotent and safe HTTP methods?",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "HTTP fundamentals."
+  },
+  {
+    "id": "node-js-http-fundamentals-nsg3t2",
+    "question": "Explain common HTTP status codes.",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "node-js-http-fundamentals-mt9w63",
+    "question": "What are HTTP headers used for?",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "node-js-http-fundamentals-cegcoi",
+    "question": "What is CORS?",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-http-fundamentals-njk6w6",
+    "question": "What is an HTTP preflight request?",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "node-js-http-fundamentals-1hkckkv",
+    "question": "Stateless vs stateful HTTP APIs?",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-api-design-and-security-1yhh0hx",
+    "question": "What makes a good REST API?",
+    "topic": "Node js",
+    "category": "API Design and Security",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "node-js-api-design-and-security-qz126o",
+    "question": "Why API versioning?",
+    "topic": "Node js",
+    "category": "API Design and Security",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "node-js-api-design-and-security-qbldkf",
+    "question": "How do you implement pagination?",
+    "topic": "Node js",
+    "category": "API Design and Security",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "node-js-api-design-and-security-1jeokth",
+    "question": "Why Rate Limiting?",
+    "topic": "Node js",
+    "category": "API Design and Security",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Fundamentals definition."
+  },
+  {
+    "id": "node-js-api-design-and-security-b5l5c",
+    "question": "How do you secure APIs?",
+    "topic": "Node js",
+    "category": "API Design and Security",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Security mitigation or implementation."
+  },
+  {
+    "id": "node-js-authentication-and-operations-i2bt1s",
+    "question": "Authentication vs Authorization?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-authentication-and-operations-140kv5b",
+    "question": "Authentication vs session vs token — how do they relate?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-authentication-and-operations-1y5rkt",
+    "question": "What are HTTP cookies?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-authentication-and-operations-b6ohwy",
+    "question": "Explain Secure, HttpOnly, and SameSite cookie attributes.",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-authentication-and-operations-beohlf",
+    "question": "Cookies vs localStorage for auth tokens?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-authentication-and-operations-1u8mpm",
+    "question": "What is CSRF and how do you prevent it?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Security mitigation or implementation."
+  },
+  {
+    "id": "node-js-authentication-and-operations-qtox4r",
+    "question": "What is XSS and how does it affect login security?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Security mitigation or implementation."
+  },
+  {
+    "id": "node-js-authentication-and-operations-bqpqbi",
+    "question": "What is a session-based login?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-authentication-and-operations-ib2kki",
+    "question": "How does a typical login API work?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Explains behaviour or a how-it-works question."
+  },
+  {
+    "id": "node-js-authentication-and-operations-wwacqx",
+    "question": "Remember me / long-lived login — how should it work?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "node-js-authentication-and-operations-fzmyzm",
+    "question": "What is JWT structure?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-authentication-and-operations-s18stf",
+    "question": "Explain JWT flow.",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Explains a standard flow."
+  },
+  {
+    "id": "node-js-authentication-and-operations-b2vm9c",
+    "question": "How does JWT authentication work end-to-end?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Security mitigation or implementation."
+  },
+  {
+    "id": "node-js-authentication-and-operations-tj8gbo",
+    "question": "What are important JWT claims?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-authentication-and-operations-1jkqpz3",
+    "question": "Where should JWT be stored?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Security mitigation or implementation."
+  },
+  {
+    "id": "node-js-authentication-and-operations-1qija36",
+    "question": "Access token vs refresh token?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-authentication-and-operations-1b7ahkc",
+    "question": "How do you revoke JWTs?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Security mitigation or implementation."
+  },
+  {
+    "id": "node-js-authentication-and-operations-be3x6l",
+    "question": "What is the JWT alg:none / algorithm confusion risk?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-authentication-and-operations-1lt53vy",
+    "question": "JWT vs session cookies — when to use which?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-authentication-and-operations-qktml",
+    "question": "What is Bearer authentication?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-authentication-and-operations-1dhny17",
+    "question": "What is OAuth2?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-authentication-and-operations-7on7rj",
+    "question": "How do you handle errors and logging in Node.js?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "node-js-authentication-and-operations-1sr81y7",
+    "question": "How do you handle sudden production API slowdown?",
+    "topic": "Node js",
+    "category": "Authentication and Operations",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Incident triage."
+  },
+  {
+    "id": "node-js-security-1vflf4d",
+    "question": "Encryption vs hashing?",
+    "topic": "Node js",
+    "category": "Security",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-security-14jx0gu",
+    "question": "Symmetric vs asymmetric encryption?",
+    "topic": "Node js",
+    "category": "Security",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-security-1shtojv",
+    "question": "What is hashing used for?",
+    "topic": "Node js",
+    "category": "Security",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-security-1tsc7rg",
+    "question": "Why shouldn't you use MD5/SHA-256 alone for passwords?",
+    "topic": "Node js",
+    "category": "Security",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-security-2lfk0f",
+    "question": "What is salting?",
+    "topic": "Node js",
+    "category": "Security",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-security-ec6djb",
+    "question": "What is peppering?",
+    "topic": "Node js",
+    "category": "Security",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "node-js-security-qfmmj3",
+    "question": "Hashing vs digital signatures?",
+    "topic": "Node js",
+    "category": "Security",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-security-14e0fev",
+    "question": "What data should be encrypted at rest vs in transit?",
+    "topic": "Node js",
+    "category": "Security",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-caching-8hds8w",
+    "question": "What is caching and why use it?",
+    "topic": "Node js",
+    "category": "Caching",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "node-js-caching-z1xq49",
+    "question": "Browser cache vs CDN vs application cache vs database cache?",
+    "topic": "Node js",
+    "category": "Caching",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-caching-qujzrq",
+    "question": "Explain Cache-Control headers.",
+    "topic": "Node js",
+    "category": "Caching",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "node-js-caching-te04lo",
+    "question": "What are ETag and Last-Modified?",
+    "topic": "Node js",
+    "category": "Caching",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "node-js-caching-1bnhc1y",
+    "question": "Cache-aside vs write-through vs write-behind?",
+    "topic": "Node js",
+    "category": "Caching",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "node-js-caching-kejpx6",
+    "question": "What is cache invalidation?",
+    "topic": "Node js",
+    "category": "Caching",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Performance, scale or production troubleshooting."
+  },
+  {
+    "id": "node-js-caching-1aq7tqe",
+    "question": "What is a cache stampede (thundering herd)?",
+    "topic": "Node js",
+    "category": "Caching",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Concurrency, idempotency or isolation internals."
+  },
+  {
+    "id": "react-react-core-18jg5c6",
+    "question": "Why React?",
+    "topic": "React",
+    "category": "React Core",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-react-core-1d60t92",
+    "question": "What is Virtual DOM?",
+    "topic": "React",
+    "category": "React Core",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-react-core-1t5a7kt",
+    "question": "Props vs State?",
+    "topic": "React",
+    "category": "React Core",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "react-react-core-lsg9cz",
+    "question": "Controlled vs uncontrolled components?",
+    "topic": "React",
+    "category": "React Core",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "react-state-and-props-1szqpej",
+    "question": "What is one-way data flow in React?",
+    "topic": "React",
+    "category": "State and Props",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "react-state-and-props-uys0ij",
+    "question": "What is prop drilling?",
+    "topic": "React",
+    "category": "State and Props",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-state-and-props-1256sos",
+    "question": "What is lifting state up?",
+    "topic": "React",
+    "category": "State and Props",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-state-and-props-14isuct",
+    "question": "What is the derived state anti-pattern?",
+    "topic": "React",
+    "category": "State and Props",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-state-and-props-l5r4a2",
+    "question": "Local state vs global state?",
+    "topic": "React",
+    "category": "State and Props",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "react-state-and-props-uje7eh",
+    "question": "When is Context enough for state management?",
+    "topic": "React",
+    "category": "State and Props",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "react-hooks-and-optimization-32ch9o",
+    "question": "What are React Hooks?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-1delvq8",
+    "question": "What are the Rules of Hooks?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-buapx3",
+    "question": "Can you call Hooks conditionally?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "react-hooks-and-optimization-bp7a1f",
+    "question": "Why useState?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-qmalq7",
+    "question": "useState lazy initial state — when and why?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "react-hooks-and-optimization-4vu1ob",
+    "question": "How do you update an object or array in useState immutably?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "react-hooks-and-optimization-dh4yya",
+    "question": "Difference between useState and useReducer?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "react-hooks-and-optimization-b4qknh",
+    "question": "When should you use useReducer?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "react-hooks-and-optimization-1w3rgxl",
+    "question": "What is useEffect used for?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-1qf0bmy",
+    "question": "What is the useEffect dependency array?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-15sr7qs",
+    "question": "What happens if you omit a dependency in useEffect?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "react-hooks-and-optimization-bw5f09",
+    "question": "What is useEffect cleanup used for?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-sqkc4u",
+    "question": "How do you avoid infinite loops in useEffect?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "react-hooks-and-optimization-bhyb32",
+    "question": "Why does setState in useEffect without deps cause an infinite loop?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Explains effect re-run behaviour."
+  },
+  {
+    "id": "react-hooks-and-optimization-19c35oo",
+    "question": "How do you fetch data correctly with useEffect?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "react-hooks-and-optimization-jb7zpa",
+    "question": "useEffect vs useLayoutEffect?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "react-hooks-and-optimization-qoetcm",
+    "question": "Why use useRef?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-1e22tsh",
+    "question": "Difference between useRef and useState?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "react-hooks-and-optimization-s7vr7x",
+    "question": "How do you store a previous value with useRef?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "react-hooks-and-optimization-1mcl7bl",
+    "question": "What is the difference between creating a ref with useRef(null) and createRef()?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Subtle behaviour difference."
+  },
+  {
+    "id": "react-hooks-and-optimization-1psuqz1",
+    "question": "What is useContext?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-z07ldi",
+    "question": "When should you avoid useContext?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "react-hooks-and-optimization-zj59wd",
+    "question": "Context API vs Redux?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "react-hooks-and-optimization-6y8ybk",
+    "question": "What is a custom Hook?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-1wyw6kt",
+    "question": "Write a custom useToggle hook.",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "react-hooks-and-optimization-1lp9vzf",
+    "question": "Write a custom useLocalStorage hook.",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "react-hooks-and-optimization-barypa",
+    "question": "Write a custom useDebounce hook.",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "react-hooks-and-optimization-16zoaqz",
+    "question": "How do you share logic between class and function components?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "react-hooks-and-optimization-148qxmr",
+    "question": "What is useId used for?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-19qlf90",
+    "question": "What is useImperativeHandle?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-1xf09ke",
+    "question": "Why useMemo?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-hlqx8t",
+    "question": "Why useCallback?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-rba8mf",
+    "question": "useMemo vs useCallback?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "react-hooks-and-optimization-cpa56j",
+    "question": "Do you need useMemo and useCallback everywhere?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "react-hooks-and-optimization-1jtqet0",
+    "question": "What is React.memo?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-hooks-and-optimization-8y6j6h",
+    "question": "How do you optimize React performance?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Performance, scale or production troubleshooting."
+  },
+  {
+    "id": "react-hooks-and-optimization-1yv0vxf",
+    "question": "What are Core Web Vitals?",
+    "topic": "React",
+    "category": "Hooks and Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Metric definitions."
+  },
+  {
+    "id": "react-state-management-1vi7w5t",
+    "question": "What is Redux?",
+    "topic": "React",
+    "category": "State Management",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-state-management-4pchrx",
+    "question": "What are actions and reducers in Redux?",
+    "topic": "React",
+    "category": "State Management",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "react-state-management-174c2lk",
+    "question": "Why must Redux state updates be immutable?",
+    "topic": "React",
+    "category": "State Management",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "react-state-management-zglcl9",
+    "question": "What is Redux middleware?",
+    "topic": "React",
+    "category": "State Management",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-state-management-1ssmls3",
+    "question": "What does configureStore do in Redux Toolkit?",
+    "topic": "React",
+    "category": "State Management",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "react-state-management-17dzoqj",
+    "question": "What is createSlice?",
+    "topic": "React",
+    "category": "State Management",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-state-management-jmyhxd",
+    "question": "What is createAsyncThunk?",
+    "topic": "React",
+    "category": "State Management",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-state-management-q0k8kg",
+    "question": "What is normalized state in Redux?",
+    "topic": "React",
+    "category": "State Management",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "react-state-management-1r2ibf0",
+    "question": "Redux vs Context vs Zustand — how do you choose?",
+    "topic": "React",
+    "category": "State Management",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "react-state-management-112zmnz",
+    "question": "What are selectors and why use them?",
+    "topic": "React",
+    "category": "State Management",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "next-js-next-js-basics-1xlyg1y",
+    "question": "What is SSR in Next.js?",
+    "topic": "Next js",
+    "category": "Next js Basics",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "next-js-next-js-basics-125ydcz",
+    "question": "SSR vs SSG?",
+    "topic": "Next js",
+    "category": "Next js Basics",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "next-js-next-js-basics-7w3ei1",
+    "question": "SSR vs CSR vs SSG vs ISR?",
+    "topic": "Next js",
+    "category": "Next js Basics",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "next-js-next-js-basics-a5xf5l",
+    "question": "What is hydration?",
+    "topic": "Next js",
+    "category": "Next js Basics",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "next-js-next-js-basics-3b4ka8",
+    "question": "How do you optimize Next.js apps?",
+    "topic": "Next js",
+    "category": "Next js Basics",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Performance, scale or production troubleshooting."
+  },
+  {
+    "id": "sql-database-selection-yz74l2",
+    "question": "When do you choose PostgreSQL?",
+    "topic": "SQL",
+    "category": "Database Selection",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "sql-database-selection-xjlic5",
+    "question": "Normalization vs denormalization?",
+    "topic": "SQL",
+    "category": "Database Selection",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "sql-query-optimization-1cq7wuz",
+    "question": "How do you optimize slow SQL queries?",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Performance, scale or production troubleshooting."
+  },
+  {
+    "id": "sql-query-optimization-150jvx4",
+    "question": "What does EXPLAIN ANALYZE help with?",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "sql-query-optimization-zml3t",
+    "question": "Why not index every column?",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "sql-query-optimization-1uwwdb1",
+    "question": "What is a composite index and how do you order columns?",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "sql-query-optimization-1ui1m73",
+    "question": "B-tree vs hash index?",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "sql-query-optimization-lbqst9",
+    "question": "What is a covering index?",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "sql-query-optimization-1wkb9kx",
+    "question": "When might the database ignore an index?",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "sql-query-optimization-16ac1r7",
+    "question": "What is the N+1 query problem?",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "sql-transactions-and-sql-1c5konp",
+    "question": "INNER JOIN vs LEFT JOIN vs RIGHT JOIN vs FULL JOIN?",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "sql-transactions-and-sql-1nooixs",
+    "question": "NOT EXISTS vs LEFT JOIN ... IS NULL?",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "sql-transactions-and-sql-wpd6e0",
+    "question": "How does NULL work in SQL?",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Explains behaviour or a how-it-works question."
+  },
+  {
+    "id": "sql-transactions-and-sql-1svcghi",
+    "question": "RANK vs DENSE_RANK vs ROW_NUMBER?",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "sql-transactions-and-sql-1elq2zp",
+    "question": "What is a CTE?",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "sql-transactions-and-sql-160yqib",
+    "question": "What is a transaction?",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "sql-transactions-and-sql-1xkg35r",
+    "question": "Explain ACID.",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "sql-transactions-and-sql-r7gwze",
+    "question": "Read committed vs repeatable read?",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Concurrency, idempotency or isolation internals."
+  },
+  {
+    "id": "sql-transactions-and-sql-7xv3jt",
+    "question": "What is deadlock?",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Definition with a standard example."
+  },
+  {
+    "id": "sql-transactions-and-sql-11ardl3",
+    "question": "How does UPSERT / ON CONFLICT work?",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Explains behaviour or a how-it-works question."
+  },
+  {
+    "id": "sql-transactions-and-sql-1l04red",
+    "question": "How do you implement soft deletes?",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "sql-transactions-and-sql-zpjhp",
+    "question": "How do you paginate large SQL datasets?",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "mongodb-database-selection-1vhpk9q",
+    "question": "When do you choose MongoDB?",
+    "topic": "MongoDB",
+    "category": "Database Selection",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "mongodb-database-selection-12f96m4",
+    "question": "PostgreSQL vs MongoDB?",
+    "topic": "MongoDB",
+    "category": "Database Selection",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "docker-docker-basics-1b6yt7l",
+    "question": "Why Docker?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Fundamentals definition."
+  },
+  {
+    "id": "docker-docker-basics-yl2a52",
+    "question": "Image vs Container?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "docker-docker-basics-1pwljub",
+    "question": "What goes in a Dockerfile?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "docker-docker-basics-1xiid8k",
+    "question": "CMD vs ENTRYPOINT?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "docker-docker-basics-d09529",
+    "question": "How does Docker layer caching work?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Explains behaviour or a how-it-works question."
+  },
+  {
+    "id": "docker-docker-basics-w4afrk",
+    "question": "Why multi-stage builds?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "docker-docker-basics-1w84o50",
+    "question": "Why use .dockerignore?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "docker-docker-basics-gunxnn",
+    "question": "What are Volumes and Docker Compose?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "docker-docker-basics-1m6edpu",
+    "question": "Bind mount vs volume?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "docker-docker-basics-1aesr8n",
+    "question": "What is Docker networking / bridge network?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "docker-docker-basics-og9wnm",
+    "question": "What are Docker healthchecks?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "docker-docker-basics-u4sli1",
+    "question": "What are container restart policies?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "docker-docker-basics-17itbcw",
+    "question": "Docker vs Kubernetes?",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "devops-kubernetes-core-11mejy4",
+    "question": "Why Kubernetes?",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Fundamentals definition."
+  },
+  {
+    "id": "devops-kubernetes-core-1res70y",
+    "question": "What is a Pod?",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-kubernetes-core-l3qchy",
+    "question": "Deployment vs ReplicaSet?",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "devops-kubernetes-core-in544z",
+    "question": "Explain Pod, Deployment and Service in Kubernetes.",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "devops-kubernetes-core-1dedrcg",
+    "question": "What are Kubernetes Service types?",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-kubernetes-core-qt3tjx",
+    "question": "ConfigMap vs Secret?",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "devops-kubernetes-core-1kv48jz",
+    "question": "ConfigMap vs Secret vs Ingress?",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "devops-kubernetes-core-1waarjd",
+    "question": "Liveness vs readiness probes?",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "devops-kubernetes-core-1yu8txe",
+    "question": "Rolling update vs recreate?",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "devops-kubernetes-core-1881j69",
+    "question": "What is HPA?",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-kubernetes-core-3j4d7x",
+    "question": "Why use Namespaces?",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-kubernetes-core-1727jil",
+    "question": "Jobs vs CronJobs?",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "devops-ci-cd-1d1bwvy",
+    "question": "What is CI/CD?",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-ci-cd-b73lb2",
+    "question": "What does a typical pipeline include?",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-ci-cd-o716n0",
+    "question": "What is a deployment pipeline health check?",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "devops-ci-cd-l2piz4",
+    "question": "What is rolling update?",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-ci-cd-1uxiwtp",
+    "question": "Blue-green vs canary deployments?",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "devops-ci-cd-1g26kqs",
+    "question": "What is infrastructure as code?",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-nginx-188o299",
+    "question": "What is Nginx used for?",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-nginx-157pzt6",
+    "question": "What is a reverse proxy?",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-nginx-62epl4",
+    "question": "How does Nginx load balancing work?",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Explains behaviour or a how-it-works question."
+  },
+  {
+    "id": "devops-nginx-1gl78fd",
+    "question": "Explain upstream in Nginx.",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-nginx-81h6rv",
+    "question": "proxy_pass vs rewrite in Nginx?",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "devops-nginx-1qk6eqy",
+    "question": "How do you terminate SSL/TLS with Nginx?",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Security concept (definition or comparison)."
+  },
+  {
+    "id": "devops-nginx-la6ze5",
+    "question": "What are common Nginx performance settings?",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Config recall."
+  },
+  {
+    "id": "devops-nginx-1bpjajl",
+    "question": "How do you configure rate limiting in Nginx?",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Config how-to with known patterns."
+  },
+  {
+    "id": "devops-nginx-zpiaai",
+    "question": "Nginx vs Apache?",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "devops-nginx-x264p",
+    "question": "How does Nginx relate to Kubernetes Ingress?",
+    "topic": "DevOps",
+    "category": "Nginx",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Explains behaviour or a how-it-works question."
+  },
+  {
+    "id": "devops-etl-pipelines-twt4od",
+    "question": "What is an ETL pipeline?",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-etl-pipelines-1r0oz60",
+    "question": "ETL vs ELT?",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "devops-etl-pipelines-1pf82qu",
+    "question": "What are the stages of an ETL pipeline?",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "devops-etl-pipelines-ngwgug",
+    "question": "Batch ETL vs streaming ETL?",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "devops-etl-pipelines-4eepdb",
+    "question": "How do you make ETL jobs idempotent?",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Concurrency, idempotency or isolation internals."
+  },
+  {
+    "id": "devops-etl-pipelines-15mkbhw",
+    "question": "What is data pipeline orchestration?",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "devops-etl-pipelines-4gteu9",
+    "question": "How do you handle schema changes in ETL?",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "devops-etl-pipelines-n5x3hi",
+    "question": "What monitoring do ETL pipelines need?",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "devops-etl-pipelines-j1rpap",
+    "question": "Where have you used ETL in backend/AI systems?",
+    "topic": "DevOps",
+    "category": "ETL Pipelines",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "nestjs-nestjs-architecture-z68v30",
+    "question": "Why NestJS?",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Fundamentals definition."
+  },
+  {
+    "id": "nestjs-nestjs-architecture-1j54br9",
+    "question": "Express vs NestJS?",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "nestjs-nestjs-architecture-bcu3xy",
+    "question": "What is a module in NestJS?",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "nestjs-nestjs-architecture-gy5qmt",
+    "question": "What is dependency injection in NestJS?",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "nestjs-nestjs-architecture-9zp6q5",
+    "question": "What is a provider in NestJS?",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "nestjs-nestjs-architecture-9ni93g",
+    "question": "What is the lifecycle of a NestJS provider?",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "nestjs-nestjs-architecture-1hiy34j",
+    "question": "What are request-scoped providers?",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "nestjs-nestjs-architecture-c8xmav",
+    "question": "Controller vs Service responsibility?",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "nestjs-nestjs-architecture-dpbvxh",
+    "question": "What are decorators in NestJS?",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "nestjs-nestjs-architecture-1ig9dhv",
+    "question": "What is ConfigModule used for?",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "nestjs-nestjs-architecture-1dpml30",
+    "question": "How do you unit test NestJS services?",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "nestjs-nest-request-pipeline-otqakc",
+    "question": "Middleware vs Guard?",
+    "topic": "NestJS",
+    "category": "Nest Request Pipeline",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "nestjs-nest-request-pipeline-3j17x3",
+    "question": "How do Guards work with JWT authentication?",
+    "topic": "NestJS",
+    "category": "Nest Request Pipeline",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Framework how-it-works."
+  },
+  {
+    "id": "nestjs-nest-request-pipeline-1yr56k3",
+    "question": "What are pipes?",
+    "topic": "NestJS",
+    "category": "Nest Request Pipeline",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "nestjs-nest-request-pipeline-4zdw4n",
+    "question": "What is ValidationPipe?",
+    "topic": "NestJS",
+    "category": "Nest Request Pipeline",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "nestjs-nest-request-pipeline-uv3wxw",
+    "question": "What are interceptors?",
+    "topic": "NestJS",
+    "category": "Nest Request Pipeline",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "nestjs-nest-request-pipeline-71hvl4",
+    "question": "What are exception filters?",
+    "topic": "NestJS",
+    "category": "Nest Request Pipeline",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-dkzie",
+    "question": "Interface vs type in TypeScript?",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-18fppcl",
+    "question": "any vs unknown?",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-18y8uts",
+    "question": "What are generics?",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-ncdkou",
+    "question": "Union vs intersection types?",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-fv4zzj",
+    "question": "Enum vs union of string literals?",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-1oqfpk",
+    "question": "What are readonly and as const?",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-1naf66p",
+    "question": "What is type narrowing?",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-27hkju",
+    "question": "What are discriminated unions?",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-1w4ii1g",
+    "question": "Partial, Pick and Omit?",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-ebx55x",
+    "question": "Explain Record, Required, and ReturnType.",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-1pxsq5x",
+    "question": "What is the never type?",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-1dbp0em",
+    "question": "What does the satisfies operator do?",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "typescript-typescript-fundamentals-1wc15g6",
+    "question": "Why enable TypeScript strict mode?",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "system-design-design-framework-1g1zg3x",
+    "question": "How do you start designing a system?",
+    "topic": "System Design",
+    "category": "Design Framework",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "system-design-design-framework-29eqed",
+    "question": "Which systems should you prepare to design?",
+    "topic": "System Design",
+    "category": "Design Framework",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "system-design-design-framework-1rzzwnc",
+    "question": "Monolith vs microservices?",
+    "topic": "System Design",
+    "category": "Design Framework",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "system-design-design-framework-1m9qfi4",
+    "question": "When should you avoid microservices?",
+    "topic": "System Design",
+    "category": "Design Framework",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "system-design-scalability-and-reliability-9sgbs3",
+    "question": "Why use an API gateway?",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "system-design-scalability-and-reliability-d1l4ov",
+    "question": "Why use a load balancer?",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "system-design-scalability-and-reliability-44799h",
+    "question": "Where would you place caches in a web architecture?",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "system-design-scalability-and-reliability-vpqc7d",
+    "question": "How do you use Redis for caching?",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "system-design-scalability-and-reliability-1djkp9c",
+    "question": "What data should not be cached?",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "system-design-scalability-and-reliability-1m9fn8k",
+    "question": "When should you use a queue?",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "system-design-scalability-and-reliability-1ida8gr",
+    "question": "Why Microservices?",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Fundamentals definition."
+  },
+  {
+    "id": "system-design-scalability-and-reliability-1dr0c8b",
+    "question": "How do microservices communicate?",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "system-design-scalability-and-reliability-1z0s6fj",
+    "question": "What is Event-driven architecture?",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "system-design-architecture-scenarios-1tcgyxu",
+    "question": "Design a URL shortener.",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Open-ended system design."
+  },
+  {
+    "id": "system-design-architecture-scenarios-6rb3a2",
+    "question": "Design a rate limiter service.",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Open-ended system design."
+  },
+  {
+    "id": "system-design-architecture-scenarios-nrpz9z",
+    "question": "Design a file upload / image service.",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Open-ended system design."
+  },
+  {
+    "id": "system-design-architecture-scenarios-5o2zr1",
+    "question": "Design a chat / messaging system.",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Open-ended system design."
+  },
+  {
+    "id": "system-design-architecture-scenarios-1benw8u",
+    "question": "Design a news feed / timeline.",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Open-ended system design."
+  },
+  {
+    "id": "system-design-architecture-scenarios-1skpqpa",
+    "question": "Design search autocomplete.",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Open-ended system design."
+  },
+  {
+    "id": "system-design-architecture-scenarios-2se3n6",
+    "question": "Design an e-commerce checkout with inventory consistency.",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Open-ended system design."
+  },
+  {
+    "id": "system-design-architecture-scenarios-q2rs2x",
+    "question": "Design an authentication service (sessions vs JWT refresh).",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Open-ended system design."
+  },
+  {
+    "id": "system-design-architecture-scenarios-16ix1x0",
+    "question": "How would you design multi-tenant architecture?",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Open-ended system design."
+  },
+  {
+    "id": "system-design-architecture-scenarios-1tqdovf",
+    "question": "How do you identify tenant per request?",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Open-ended system design."
+  },
+  {
+    "id": "system-design-architecture-scenarios-ntv5o1",
+    "question": "How would you design notification service?",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Open-ended system design."
+  },
+  {
+    "id": "system-design-architecture-scenarios-zni8w1",
+    "question": "REST vs GraphQL?",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "system-design-architecture-scenarios-fb13o0",
+    "question": "What are Query, Mutation and Subscription in GraphQL?",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "system-design-architecture-scenarios-1sq4oig",
+    "question": "What is Apollo used for?",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "coding-javascript-coding-1e82cpx",
+    "question": "How should you explain a coding solution in an interview?",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "coding-javascript-coding-11un4f4",
+    "question": "Which coding problems should you prepare?",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "coding-javascript-coding-xnit64",
+    "question": "Reverse a string.",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Trivial string manipulation."
+  },
+  {
+    "id": "coding-javascript-coding-1j9mfq9",
+    "question": "Reverse a string without reverse().",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Default: requires applying concepts."
+  },
+  {
+    "id": "coding-javascript-coding-11abm6t",
+    "question": "Check if string is palindrome.",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Simple string check."
+  },
+  {
+    "id": "coding-javascript-coding-1bj9wt4",
+    "question": "Two Sum in O(n).",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Hash map trade-off."
+  },
+  {
+    "id": "coding-javascript-coding-12f9gsx",
+    "question": "Implement groupBy for an array of objects.",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-javascript-coding-1hd7kw8",
+    "question": "Implement deep clone.",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-javascript-coding-9dij6i",
+    "question": "Implement function currying.",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-javascript-coding-13v17cj",
+    "question": "Implement memoization.",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-javascript-coding-1gp0pvr",
+    "question": "Implement Promise.all.",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Promise semantics from scratch."
+  },
+  {
+    "id": "coding-utilities-188xuw8",
+    "question": "Remove duplicates from array.",
+    "topic": "Coding",
+    "category": "Utilities",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Standard one-liner pattern."
+  },
+  {
+    "id": "coding-utilities-fhul42",
+    "question": "Flatten nested arrays.",
+    "topic": "Coding",
+    "category": "Utilities",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Recursion or reduce needed."
+  },
+  {
+    "id": "coding-utilities-1u3wfnf",
+    "question": "Implement debounce.",
+    "topic": "Coding",
+    "category": "Utilities",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Timer and closure logic from scratch."
+  },
+  {
+    "id": "coding-utilities-pno2yq",
+    "question": "Implement throttle.",
+    "topic": "Coding",
+    "category": "Utilities",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Timer and closure logic from scratch."
+  },
+  {
+    "id": "coding-utilities-17t3vzr",
+    "question": "How would you build a React JSON Table with Context API?",
+    "topic": "Coding",
+    "category": "Utilities",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "coding-react-coding-td5xm4",
+    "question": "Build a component that fetches an API and displays data in a table.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-1a6z8e2",
+    "question": "Fetch an API with Context API and render a table.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-q65zv9",
+    "question": "Why use Context for API data instead of props?",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "coding-react-coding-brqls7",
+    "question": "How do you prevent multiple API calls in useEffect?",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Concurrency, idempotency or isolation internals."
+  },
+  {
+    "id": "coding-react-coding-1b45zkp",
+    "question": "Fetch an API using Redux Toolkit and display a table.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-113y3nu",
+    "question": "Fetch an API using Zustand and display a table.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-11z1y8r",
+    "question": "Implement a search filter over a table.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-1dp2ix7",
+    "question": "Implement sorting a table by name, price, or rating.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-udbk9k",
+    "question": "Explain client-side vs server-side pagination.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Comparison between two options."
+  },
+  {
+    "id": "coding-react-coding-1qo9hfi",
+    "question": "Implement debounced search that calls an API after 500ms.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-3inxou",
+    "question": "Implement infinite scroll for a list.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-zr4z89",
+    "question": "Write a custom useFetch hook.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-u9a6eb",
+    "question": "Implement theme switching with Context API.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-pvauuq",
+    "question": "Implement a Todo CRUD in React.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-12tk7b3",
+    "question": "Implement a modal with open, close, and outside click.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-1usr4kg",
+    "question": "Build a dynamic form from a JSON schema.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-react-coding-166pz7z",
+    "question": "Convert a flat JSON list into a nested tree.",
+    "topic": "Coding",
+    "category": "React Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-redux-coding-qndnz8",
+    "question": "Create a Redux Toolkit counter slice.",
+    "topic": "Coding",
+    "category": "Redux Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-redux-coding-1ynbct4",
+    "question": "Implement Todo CRUD with Redux Toolkit.",
+    "topic": "Coding",
+    "category": "Redux Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-redux-coding-mocb1q",
+    "question": "How do you handle async API calls in Redux Toolkit?",
+    "topic": "Coding",
+    "category": "Redux Coding",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "coding-redux-coding-1o63isv",
+    "question": "How do you persist Redux state?",
+    "topic": "Coding",
+    "category": "Redux Coding",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "coding-zustand-coding-1ngjvol",
+    "question": "Create a Zustand counter store.",
+    "topic": "Coding",
+    "category": "Zustand Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-zustand-coding-1v8w49i",
+    "question": "Implement Todo CRUD with Zustand.",
+    "topic": "Coding",
+    "category": "Zustand Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-zustand-coding-19fovye",
+    "question": "How do you persist a Zustand store?",
+    "topic": "Coding",
+    "category": "Zustand Coding",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "coding-node-coding-14tlff7",
+    "question": "Write JWT authentication middleware.",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-node-coding-1u1mudu",
+    "question": "Implement a pagination API endpoint.",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-node-coding-trv4va",
+    "question": "Implement a login API that returns a JWT.",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-node-coding-4v5u9w",
+    "question": "Implement Express CRUD routes for a resource.",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-node-coding-8s2wfo",
+    "question": "Implement file upload with Multer.",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-node-coding-1718afu",
+    "question": "Write Express error-handling middleware.",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-node-coding-fq4no2",
+    "question": "Write a logger middleware in Express.",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-node-coding-p7egzr",
+    "question": "Implement a simple rate limiter middleware.",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-node-coding-stxjpa",
+    "question": "How do you validate request bodies in Express?",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "coding-node-coding-1mpsolc",
+    "question": "Implement role-based authentication middleware.",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "current": "Medium",
+    "proposed": "Hard",
+    "reason": "Write-from-scratch coding task."
+  },
+  {
+    "id": "coding-sql-coding-1mvmzqx",
+    "question": "Write a SQL JOIN to get employees with their department names.",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Basic join."
+  },
+  {
+    "id": "coding-sql-coding-20n7vz",
+    "question": "Write SQL to count rows per group.",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "GROUP BY and COUNT."
+  },
+  {
+    "id": "coding-sql-coding-168m4fc",
+    "question": "Find duplicate emails.",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "GROUP BY and HAVING."
+  },
+  {
+    "id": "coding-sql-coding-1z0ktqg",
+    "question": "Find second highest salary.",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "SQL subquery or ranking."
+  },
+  {
+    "id": "coding-sql-coding-zvs1qw",
+    "question": "Find the second highest salary using a window function.",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Window functions."
+  },
+  {
+    "id": "coding-sql-coding-eq7gdb",
+    "question": "Get top 5 salaries.",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "ORDER BY with LIMIT."
+  },
+  {
+    "id": "coding-sql-coding-15k7275",
+    "question": "Paginate SQL results with LIMIT and OFFSET.",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "LIMIT and OFFSET."
+  },
+  {
+    "id": "coding-debugging-vo9r7k",
+    "question": "What is wrong with useEffect(() => { fetchUsers(); }); without a dependency array?",
+    "topic": "Coding",
+    "category": "Debugging",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "coding-debugging-1160mka",
+    "question": "What is wrong with users.map(user => { <div>{user.name}</div> });?",
+    "topic": "Coding",
+    "category": "Debugging",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Common JSX mistake."
+  },
+  {
+    "id": "coding-debugging-505hnx",
+    "question": "Why does setCount(count + 1); setCount(count + 1); only increment once?",
+    "topic": "Coding",
+    "category": "Debugging",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Explains behaviour or a how-it-works question."
+  },
+  {
+    "id": "hr-behavioral-motivation-and-fit-173xakt",
+    "question": "Why are you looking for a change?",
+    "topic": "HR Behavioral",
+    "category": "Motivation and Fit",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Standard HR question."
+  },
+  {
+    "id": "hr-behavioral-motivation-and-fit-cff5oi",
+    "question": "Why this company?",
+    "topic": "HR Behavioral",
+    "category": "Motivation and Fit",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Standard HR question."
+  },
+  {
+    "id": "hr-behavioral-motivation-and-fit-18q00x9",
+    "question": "Why should we hire you?",
+    "topic": "HR Behavioral",
+    "category": "Motivation and Fit",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Needs a tailored answer."
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-1acxar1",
+    "question": "Describe a challenging situation you handled.",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-qr4ydm",
+    "question": "How do you handle pressure?",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-7f11rp",
+    "question": "How do you handle disagreements with teammates?",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-1g74pek",
+    "question": "How do you handle conflict on the team?",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-1d8t1k1",
+    "question": "Give a leadership example.",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-tp5mzk",
+    "question": "How do you mentor engineers?",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-iwnal3",
+    "question": "How do you approach code reviews?",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-vo5dw1",
+    "question": "How do you make architecture decisions?",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-10lwxma",
+    "question": "How do you estimate work?",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "hr-behavioral-behavioral-questions-150066r",
+    "question": "How do you run sprint planning?",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "How-to question."
+  },
+  {
+    "id": "hr-behavioral-career-questions-t2rw1u",
+    "question": "Where do you see yourself in five years?",
+    "topic": "HR Behavioral",
+    "category": "Career Questions",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "hr-behavioral-career-questions-17l4qmd",
+    "question": "What are your strengths?",
+    "topic": "HR Behavioral",
+    "category": "Career Questions",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Short fundamentals definition."
+  },
+  {
+    "id": "hr-behavioral-career-questions-11omy8l",
+    "question": "What is one weakness and how are you improving it?",
+    "topic": "HR Behavioral",
+    "category": "Career Questions",
+    "current": "Medium",
+    "proposed": "Medium",
+    "reason": "Longer explanation or behavioural prompt."
+  },
+  {
+    "id": "hr-behavioral-motivation-and-fit-1t0s2vw",
+    "question": "What questions do you have for the interviewer?",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Prep question for the candidate to ask."
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-1tppizp",
+    "question": "What should you ask about team structure?",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Prep question for the candidate to ask."
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-s1ws1n",
+    "question": "What should you ask about architecture ownership?",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Prep question for the candidate to ask."
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-1d1gko6",
+    "question": "What should you ask about tech debt and quality?",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Prep question for the candidate to ask."
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-10c9icf",
+    "question": "What should you ask about deployment cadence?",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Prep question for the candidate to ask."
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-1oqv2p4",
+    "question": "What should you ask about on-call and production ownership?",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Prep question for the candidate to ask."
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-3evoss",
+    "question": "What should you ask about success in the first 90 days?",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Prep question for the candidate to ask."
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-o7mxzs",
+    "question": "What should you ask about growth and career path?",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Prep question for the candidate to ask."
+  },
+  {
+    "id": "hr-behavioral-questions-for-interviewer-1thzonf",
+    "question": "What should you ask about the team's biggest current pain?",
+    "topic": "HR Behavioral",
+    "category": "Questions for Interviewer",
+    "current": "Medium",
+    "proposed": "Easy",
+    "reason": "Prep question for the candidate to ask."
+  }
+]

@@ -1,6 +1,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const { backupFile, countRecords } = require("./lib/backup");
 
+const FORCE = process.argv.includes("--force");
 const INPUT_FILE = path.resolve(__dirname, "..", "data", "questions.json");
 const OUTPUT_FILE = path.resolve(__dirname, "..", "data", "questions.v2.json");
 const OUTPUT_DATA_FILE = path.resolve(__dirname, "..", "data", "questions-v2-data.js");
@@ -199,8 +201,29 @@ function run() {
     const inputData = readJsonFile(INPUT_FILE);
     const { records, summary } = migrateToV2(inputData);
     validateV2Records(records);
+
+    // Migrate rebuilds from the legacy questions.json, so it must never shrink the live file.
+    const existingCount = countRecords(OUTPUT_FILE);
+    if (!FORCE && (existingCount === null || existingCount > records.length)) {
+      const reason =
+        existingCount === null
+          ? "it exists but is not a readable JSON array"
+          : `it has ${existingCount} records and migrate would write ${records.length} (${existingCount - records.length} would be lost)`;
+      console.error(`Refusing to overwrite data/questions.v2.json: ${reason}.`);
+      console.error("The legacy questions.json is the source here. To keep your data, use importQuestions.js to add questions.");
+      console.error("To overwrite anyway, re-run with --force. A backup is written to data/backup/ first.");
+      process.exitCode = 1;
+      return;
+    }
+
+    const backupPath = backupFile(OUTPUT_FILE);
+    if (backupPath) {
+      console.log(`Backed up existing questions.v2.json to ${path.relative(process.cwd(), backupPath)}`);
+    }
+
     writeOutputFiles(records);
     printSummary(summary);
+    console.log("Next: run node scripts/sort-questions-v2.js to restore the curated order.");
   } catch (error) {
     console.error("Migration failed:", error.message);
     process.exitCode = 1;

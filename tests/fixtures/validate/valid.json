@@ -1,0 +1,36 @@
+[
+  {
+    "id": "t-c-1",
+    "topic": "T",
+    "category": "C",
+    "question": "What is alpha?",
+    "answer": "Alpha is the first letter of the Greek alphabet.",
+    "difficulty": "Medium",
+    "tags": [
+      "greek"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "t-c-2",
+    "topic": "T",
+    "category": "C",
+    "question": "What is beta?",
+    "answer": "Beta is the second letter of the Greek alphabet.",
+    "difficulty": "Medium",
+    "tags": [
+      "greek"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  }
+]

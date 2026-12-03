@@ -1,0 +1,559 @@
+{
+  "topicOrder": [
+    "First Round Intro",
+    "Current Project",
+    "AI Experience",
+    "JavaScript",
+    "Node js",
+    "NestJS",
+    "TypeScript",
+    "React",
+    "Next js",
+    "SQL",
+    "MongoDB",
+    "Docker",
+    "DevOps",
+    "System Design",
+    "Coding",
+    "HR Behavioral",
+    "Questions to Ask Interviewers"
+  ],
+  "categoryOrder": {
+    "Node js": [
+      "Node Runtime",
+      "Node Backend Core",
+      "HTTP Fundamentals",
+      "API Design and Security",
+      "Sessions and Cookies",
+      "Security",
+      "JWT and OAuth",
+      "Caching",
+      "Modern Node.js"
+    ],
+    "React": [
+      "React Core",
+      "State and Props",
+      "State Management",
+      "Hooks Fundamentals",
+      "Effects",
+      "Refs",
+      "Custom Hooks",
+      "Optimization",
+      "Tooling and Delivery",
+      "Access Control",
+      "React 19 and Compiler",
+      "Vite and Tooling"
+    ],
+    "DevOps": [
+      "Kubernetes Core",
+      "CI CD",
+      "Nginx",
+      "ETL Pipelines"
+    ],
+    "NestJS": [
+      "NestJS Architecture",
+      "Nest Request Pipeline",
+      "Modern NestJS"
+    ],
+    "Coding": [
+      "JavaScript Coding",
+      "Utilities",
+      "Data Fetching Exercises",
+      "UI Exercises",
+      "Redux Coding",
+      "Zustand Coding",
+      "Node Coding",
+      "SQL Coding",
+      "Debugging"
+    ],
+    "First Round Intro": [
+      "Two Minute Introduction",
+      "Resume Walkthrough"
+    ],
+    "Current Project": [
+      "Project Deep Dive",
+      "Platform Modules",
+      "MetaOps and Optimization",
+      "Tenant Onboarding"
+    ],
+    "AI Experience": [
+      "AI Discussion",
+      "Pipeline Components",
+      "ServiceNow RAG Architecture",
+      "ServiceNow RAG Ingestion",
+      "ServiceNow RAG Document Processing",
+      "ServiceNow RAG Embeddings",
+      "ServiceNow RAG Retrieval",
+      "ServiceNow RAG Generation",
+      "ServiceNow RAG Operations"
+    ],
+    "JavaScript": [
+      "JavaScript Execution",
+      "Core JavaScript",
+      "Async and Utilities",
+      "Modern JavaScript"
+    ],
+    "Next js": [
+      "Next js Basics",
+      "App Router and Caching"
+    ],
+    "SQL": [
+      "Database Selection",
+      "Query Optimization",
+      "Schema and Tenancy",
+      "Transactions and SQL"
+    ],
+    "MongoDB": [
+      "Database Selection"
+    ],
+    "Docker": [
+      "Docker Basics"
+    ],
+    "TypeScript": [
+      "TypeScript Fundamentals",
+      "Modern TypeScript"
+    ],
+    "System Design": [
+      "Design Framework",
+      "Scalability and Reliability",
+      "Architecture Scenarios"
+    ],
+    "HR Behavioral": [
+      "Motivation and Fit",
+      "Behavioral Questions",
+      "Career Questions"
+    ],
+    "Questions to Ask Interviewers": [
+      "Questions to Ask"
+    ]
+  },
+  "questionOrder": [
+    {
+      "topic": "Node js",
+      "category": "API Design and Security",
+      "questions": [
+        "What makes a good REST API?",
+        "Why API versioning?",
+        "How do you implement pagination?",
+        "Why Rate Limiting?",
+        "How do you secure APIs?",
+        "REST vs GraphQL?",
+        "What are Query, Mutation and Subscription in GraphQL?",
+        "What is Apollo used for?"
+      ]
+    },
+    {
+      "topic": "Next js",
+      "category": "Next js Basics",
+      "questions": [
+        "What is SSR in Next.js?",
+        "When would you choose SSR over SSG?",
+        "SSR vs CSR vs SSG vs ISR?",
+        "What is hydration?",
+        "How do you optimize Next.js apps?"
+      ]
+    },
+    {
+      "topic": "SQL",
+      "category": "Query Optimization",
+      "questions": [
+        "How do you optimize slow SQL queries?",
+        "What does EXPLAIN ANALYZE help with?",
+        "Why not index every column?",
+        "What is a composite index and how do you order columns?",
+        "B-tree vs hash index?",
+        "What is a covering index?",
+        "When might the database ignore an index?",
+        "What is the N+1 query problem?"
+      ]
+    },
+    {
+      "topic": "SQL",
+      "category": "Transactions and SQL",
+      "questions": [
+        "INNER JOIN vs LEFT JOIN vs RIGHT JOIN vs FULL JOIN?",
+        "NOT EXISTS vs LEFT JOIN ... IS NULL?",
+        "How does NULL work in SQL?",
+        "RANK vs DENSE_RANK vs ROW_NUMBER?",
+        "What is a CTE?",
+        "What is a transaction?",
+        "Explain ACID.",
+        "Read committed vs repeatable read?",
+        "What is deadlock?",
+        "How does UPSERT / ON CONFLICT work?",
+        "How do you implement soft deletes?",
+        "How do you paginate large SQL datasets?"
+      ]
+    },
+    {
+      "topic": "Docker",
+      "category": "Docker Basics",
+      "questions": [
+        "Why Docker?",
+        "Image vs Container?",
+        "What goes in a Dockerfile?",
+        "CMD vs ENTRYPOINT?",
+        "How does Docker layer caching work?",
+        "Why multi-stage builds?",
+        "Why use .dockerignore?",
+        "What are Volumes and Docker Compose?",
+        "Bind mount vs volume?",
+        "What is Docker networking / bridge network?",
+        "What are Docker healthchecks?",
+        "What are container restart policies?"
+      ]
+    },
+    {
+      "topic": "DevOps",
+      "category": "Kubernetes Core",
+      "questions": [
+        "Why Kubernetes?",
+        "What is a Pod?",
+        "Deployment vs ReplicaSet?",
+        "Explain Pod, Deployment and Service in Kubernetes.",
+        "What are Kubernetes Service types?",
+        "ConfigMap vs Secret?",
+        "Ingress vs Service?",
+        "Liveness vs readiness probes?",
+        "Rolling update vs recreate?",
+        "What is HPA?",
+        "Why use Namespaces?",
+        "Jobs vs CronJobs?",
+        "Docker vs Kubernetes?"
+      ]
+    },
+    {
+      "topic": "DevOps",
+      "category": "CI CD",
+      "questions": [
+        "What is CI/CD?",
+        "What does a typical pipeline include?",
+        "What is a deployment pipeline health check?",
+        "Blue-green vs canary deployments?",
+        "What is infrastructure as code?"
+      ]
+    },
+    {
+      "topic": "NestJS",
+      "category": "NestJS Architecture",
+      "questions": [
+        "Why NestJS?",
+        "Express vs NestJS?",
+        "What is a module in NestJS?",
+        "What is dependency injection in NestJS?",
+        "What is a provider in NestJS?",
+        "What is the lifecycle of a NestJS provider?",
+        "What are request-scoped providers?",
+        "Controller vs Service responsibility?",
+        "What are decorators in NestJS?",
+        "What is ConfigModule used for?",
+        "How do you unit test NestJS services?"
+      ]
+    },
+    {
+      "topic": "NestJS",
+      "category": "Nest Request Pipeline",
+      "questions": [
+        "Middleware vs Guard?",
+        "How do Guards work with JWT authentication?",
+        "What are pipes?",
+        "What is ValidationPipe?",
+        "What are interceptors?",
+        "What are exception filters?"
+      ]
+    },
+    {
+      "topic": "TypeScript",
+      "category": "TypeScript Fundamentals",
+      "questions": [
+        "Interface vs type in TypeScript?",
+        "any vs unknown?",
+        "What are generics?",
+        "Union vs intersection types?",
+        "Enum vs union of string literals?",
+        "What are readonly and as const?",
+        "What is type narrowing?",
+        "What are discriminated unions?",
+        "Partial, Pick and Omit?",
+        "Explain Record, Required, and ReturnType.",
+        "What is the never type?",
+        "What does the satisfies operator do?",
+        "Why enable TypeScript strict mode?"
+      ]
+    },
+    {
+      "topic": "System Design",
+      "category": "Design Framework",
+      "questions": [
+        "How do you start designing a system?",
+        "Monolith vs microservices?",
+        "When should you avoid microservices?"
+      ]
+    },
+    {
+      "topic": "System Design",
+      "category": "Scalability and Reliability",
+      "questions": [
+        "Why use an API gateway?",
+        "Why use a load balancer?",
+        "Where would you place caches in a web architecture?",
+        "What data should not be cached?",
+        "When should you use a queue?",
+        "Why Microservices?",
+        "How do microservices communicate?",
+        "What is Event-driven architecture?"
+      ]
+    },
+    {
+      "topic": "System Design",
+      "category": "Architecture Scenarios",
+      "questions": [
+        "Design a URL shortener.",
+        "Design a rate limiter service.",
+        "Design a file upload / image service.",
+        "Design a chat / messaging system.",
+        "Design a news feed / timeline.",
+        "Design search autocomplete.",
+        "Design an e-commerce checkout with inventory consistency.",
+        "Design an authentication service (sessions vs JWT refresh).",
+        "How would you design multi-tenant architecture?",
+        "How do you identify tenant per request?",
+        "How would you design notification service?"
+      ]
+    },
+    {
+      "topic": "Coding",
+      "category": "JavaScript Coding",
+      "questions": [
+        "Reverse a string.",
+        "Reverse a string without reverse().",
+        "Check if string is palindrome.",
+        "Two Sum in O(n).",
+        "Implement groupBy for an array of objects.",
+        "Implement deep clone.",
+        "Implement function currying.",
+        "Implement memoization.",
+        "Implement Promise.all."
+      ]
+    },
+    {
+      "topic": "Coding",
+      "category": "SQL Coding",
+      "questions": [
+        "Write a SQL JOIN to get employees with their department names.",
+        "Write SQL to count rows per group.",
+        "Find duplicate emails.",
+        "Find the second highest salary with a subquery.",
+        "Find the second highest salary using a window function.",
+        "Get top 5 salaries.",
+        "Paginate SQL results with LIMIT and OFFSET."
+      ]
+    },
+    {
+      "topic": "Coding",
+      "category": "Utilities",
+      "questions": [
+        "Remove duplicates from array.",
+        "Flatten nested arrays.",
+        "Implement debounce.",
+        "Implement throttle.",
+        "Convert a flat JSON list into a nested tree."
+      ]
+    },
+    {
+      "topic": "Coding",
+      "category": "UI Exercises",
+      "questions": [
+        "How would you build a React JSON Table with Context API?",
+        "Implement a search filter over a table.",
+        "Implement sorting a table by name, price, or rating.",
+        "Explain client-side vs server-side pagination.",
+        "Implement infinite scroll for a list.",
+        "Implement theme switching with Context API.",
+        "Implement a Todo CRUD in React.",
+        "Implement a modal with open, close, and outside click.",
+        "Build a dynamic form from a JSON schema."
+      ]
+    },
+    {
+      "topic": "React",
+      "category": "State Management",
+      "questions": [
+        "What is Redux?",
+        "What are actions and reducers in Redux?",
+        "Why must Redux state updates be immutable?",
+        "What is Redux middleware?",
+        "What does configureStore do in Redux Toolkit?",
+        "What is createSlice?",
+        "What is createAsyncThunk?",
+        "What is normalized state in Redux?",
+        "Redux vs Context vs Zustand — how do you choose?",
+        "What are selectors and why use them?",
+        "Context API vs Redux?"
+      ]
+    },
+    {
+      "topic": "Node js",
+      "category": "Node Backend Core",
+      "questions": [
+        "Why Node.js for backend engineering?",
+        "When would you not use Node.js?",
+        "How do you handle errors and logging in Node.js?",
+        "How do you handle sudden production API slowdown?"
+      ]
+    },
+    {
+      "topic": "Node js",
+      "category": "Caching",
+      "questions": [
+        "What is caching and why use it?",
+        "Browser cache vs CDN vs application cache vs database cache?",
+        "Explain Cache-Control headers.",
+        "What are ETag and Last-Modified?",
+        "Cache-aside vs write-through vs write-behind?",
+        "What is cache invalidation?",
+        "What is a cache stampede (thundering herd)?",
+        "How do you use Redis for caching?"
+      ]
+    },
+    {
+      "topic": "React",
+      "category": "Hooks Fundamentals",
+      "questions": [
+        "What are React Hooks?",
+        "What are the Rules of Hooks?",
+        "Can you call Hooks conditionally?",
+        "Why useState?",
+        "useState lazy initial state — when and why?",
+        "How do you update an object or array in useState immutably?",
+        "Difference between useState and useReducer?",
+        "When should you use useReducer?",
+        "What is useId used for?",
+        "What is useImperativeHandle?"
+      ]
+    },
+    {
+      "topic": "React",
+      "category": "Effects",
+      "questions": [
+        "What is useEffect used for?",
+        "What is the useEffect dependency array?",
+        "What happens if you omit a dependency in useEffect?",
+        "What is useEffect cleanup used for?",
+        "How do you avoid infinite loops in useEffect?",
+        "Why does setState in useEffect without deps cause an infinite loop?",
+        "How do you fetch data correctly with useEffect?",
+        "useEffect vs useLayoutEffect?"
+      ]
+    },
+    {
+      "topic": "React",
+      "category": "Refs",
+      "questions": [
+        "Why use useRef?",
+        "Difference between useRef and useState?",
+        "How do you store a previous value with useRef?",
+        "What is the difference between creating a ref with useRef(null) and createRef()?"
+      ]
+    },
+    {
+      "topic": "React",
+      "category": "Custom Hooks",
+      "questions": [
+        "What is a custom Hook?",
+        "Write a custom useToggle hook.",
+        "Write a custom useLocalStorage hook.",
+        "Write a custom useDebounce hook.",
+        "How do you share logic between class and function components?"
+      ]
+    },
+    {
+      "topic": "React",
+      "category": "Optimization",
+      "questions": [
+        "Why useMemo?",
+        "Why useCallback?",
+        "useMemo vs useCallback?",
+        "Do you need useMemo and useCallback everywhere?",
+        "What is React.memo?",
+        "How do you optimize React performance?",
+        "What are Core Web Vitals?"
+      ]
+    },
+    {
+      "topic": "React",
+      "category": "State and Props",
+      "questions": [
+        "What is one-way data flow in React?",
+        "What is prop drilling?",
+        "What is lifting state up?",
+        "What is the derived state anti-pattern?",
+        "Local state vs global state?",
+        "When is Context enough for state management?",
+        "What is useContext?",
+        "When should you avoid useContext?"
+      ]
+    },
+    {
+      "topic": "Node js",
+      "category": "Sessions and Cookies",
+      "questions": [
+        "Authentication vs Authorization?",
+        "Authentication vs session vs token — how do they relate?",
+        "What are HTTP cookies?",
+        "Explain Secure, HttpOnly, and SameSite cookie attributes.",
+        "Cookies vs localStorage for auth tokens?",
+        "What is a session-based login?",
+        "How does a typical login API work?",
+        "Remember me / long-lived login — how should it work?"
+      ]
+    },
+    {
+      "topic": "Node js",
+      "category": "Security",
+      "questions": [
+        "Encryption vs hashing?",
+        "Symmetric vs asymmetric encryption?",
+        "What is hashing used for?",
+        "Why shouldn't you use MD5/SHA-256 alone for passwords?",
+        "What is salting?",
+        "What is peppering?",
+        "Hashing vs digital signatures?",
+        "What data should be encrypted at rest vs in transit?",
+        "What is CSRF and how do you prevent it?",
+        "What is XSS and how does it affect login security?"
+      ]
+    },
+    {
+      "topic": "Node js",
+      "category": "JWT and OAuth",
+      "questions": [
+        "What is JWT structure?",
+        "Explain JWT flow.",
+        "How does JWT authentication work end-to-end?",
+        "What are important JWT claims?",
+        "Where should JWT be stored?",
+        "Access token vs refresh token?",
+        "How do you revoke JWTs?",
+        "What is the JWT alg:none / algorithm confusion risk?",
+        "JWT vs session cookies — when to use which?",
+        "What is Bearer authentication?",
+        "What is OAuth2?"
+      ]
+    },
+    {
+      "topic": "Coding",
+      "category": "Data Fetching Exercises",
+      "questions": [
+        "Build a component that fetches an API and displays data in a table.",
+        "Fetch an API with Context API and render a table.",
+        "Why use Context for API data instead of props?",
+        "How do you prevent multiple API calls in useEffect?",
+        "Fetch an API using Redux Toolkit and display a table.",
+        "Fetch an API using Zustand and display a table.",
+        "Implement debounced search that calls an API after 500ms.",
+        "Write a custom useFetch hook."
+      ]
+    }
+  ]
+}

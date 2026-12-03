@@ -1,10 +1,10 @@
 import { DEFAULT_STACK, SEARCH_DEBOUNCE_MS } from "./js/constants.js";
 import { loadQuestionData } from "./js/data-loader.js";
-import { getCategories, getScopedQuestionPool, getTopics } from "./js/filtering.js";
+import { getCategories, getScopedQuestionPool, getTopics, resolveViewState } from "./js/filtering.js";
 import { renderStacks, renderCategories, renderQuestions, renderLoadError } from "./js/rendering.js";
 import { buildSearchIndex, normalizeQuery, searchRecords } from "./js/search.js";
-import { clearViewState, getFavoriteIds, saveViewState, toggleFavorite, touchQuestionsLastViewed } from "./js/storage.js";
-import { debounce, resolveQuestionId, toLabel, toQuestionAnswer } from "./js/utils.js";
+import { clearViewState, loadViewState, saveViewState } from "./js/storage.js";
+import { debounce, toLabel, toQuestionAnswer } from "./js/utils.js";
 
 const dom = {
   stackButtons: document.getElementById("stackButtons"),
@@ -14,9 +14,7 @@ const dom = {
   clearBtn: document.getElementById("clearBtn"),
   searchInput: document.getElementById("searchInput"),
   toggleCategoriesBtn: document.getElementById("toggleCategoriesBtn"),
-  favoriteOnlyToggle: document.getElementById("favoriteOnlyToggle"),
-  favoriteCount: document.getElementById("favoriteCount"),
-  currentScope: document.getElementById("currentScope"),
+  searchBox: document.getElementById("searchBox"),
   sidebarToggleBtn: document.getElementById("sidebarToggleBtn"),
   sidebarPanel: document.getElementById("sidebarPanel"),
 };
@@ -28,12 +26,13 @@ const state = {
   selectedCategory: "",
   searchQuery: "",
   categoriesExpanded: true,
-  favoritesOnly: false,
-  favoriteIds: new Set(),
 };
 
-function refreshFavoriteIds() {
-  state.favoriteIds = new Set(getFavoriteIds());
+// Search is global (ignores stack/category); otherwise the selected stack/category.
+function getPool() {
+  const searchResult = searchRecords(state.searchIndex, state.searchQuery);
+  const pool = normalizeQuery(state.searchQuery) ? searchResult.records : getScopedQuestionPool(state.questionData, state.selectedStack, state.selectedCategory);
+  return { searchResult, pool };
 }
 
 function renderAll() {
@@ -49,22 +48,7 @@ function renderAll() {
     state.selectedCategory = "";
   }
 
-  const searchResult = searchRecords(state.searchIndex, state.searchQuery);
-  const allQuestionPool = state.questionData.map((item, itemIndex) => ({
-    item,
-    topic: item.topic,
-    category: item.category,
-    itemIndex,
-    id: item.id,
-  }));
-  const scopedPool = getScopedQuestionPool(state.questionData, state.selectedStack, state.selectedCategory);
-  const poolToRenderRaw = normalizeQuery(state.searchQuery) ? searchResult.records : state.favoritesOnly ? allQuestionPool : scopedPool;
-  const poolToRender = state.favoritesOnly
-    ? poolToRenderRaw.filter(({ id, item, topic, category, itemIndex }) => {
-        const questionId = id || resolveQuestionId(item, topic, category, itemIndex ?? 0);
-        return state.favoriteIds.has(questionId);
-      })
-    : poolToRenderRaw;
+  const { searchResult, pool } = getPool();
 
   renderStacks({
     container: dom.stackButtons,
@@ -97,34 +81,16 @@ function renderAll() {
     selectedStack: state.selectedStack,
     selectedCategory: state.selectedCategory,
     searchQuery: state.searchQuery,
-    favoritesOnly: state.favoritesOnly,
-    scopedPool: state.favoritesOnly ? poolToRender : scopedPool,
-    searchResult: state.favoritesOnly
-      ? {
-          ...searchResult,
-          records: poolToRender,
-        }
-      : searchResult,
+    pool,
+    searchTokens: searchResult.tokens,
     toLabel,
     toQuestionAnswer,
-    isFavorite: (questionId) => state.favoriteIds.has(questionId),
-    onToggleFavorite: (questionId) => {
-      toggleFavorite(questionId);
-      refreshFavoriteIds();
-      renderAll();
-    },
   });
-
-  const viewedIds = poolToRender.map(({ id, item, topic, category, itemIndex }) => id || resolveQuestionId(item, topic, category, itemIndex ?? 0));
-  touchQuestionsLastViewed(viewedIds);
 
   dom.categoryButtons.classList.toggle("collapsed", !state.categoriesExpanded);
   dom.toggleCategoriesBtn.setAttribute("aria-expanded", String(state.categoriesExpanded));
   dom.toggleCategoriesBtn.textContent = state.categoriesExpanded ? "Collapse" : "Expand";
 
-  dom.favoriteCount.textContent = String(state.favoriteIds.size);
-  dom.favoriteOnlyToggle.checked = state.favoritesOnly;
-  dom.currentScope.textContent = `Topic - ${state.selectedStack || "None"} | Category - ${state.selectedCategory || "All"}`;
 }
 
 function resetFilters() {
@@ -132,7 +98,7 @@ function resetFilters() {
   state.selectedCategory = "";
   state.searchQuery = "";
   dom.searchInput.value = "";
-  state.favoritesOnly = false;
+  state.categoriesExpanded = true;
 
   clearViewState();
   saveViewState(state);
@@ -148,7 +114,8 @@ async function initialize() {
     }
 
     state.searchIndex = buildSearchIndex(state.questionData, toQuestionAnswer);
-    refreshFavoriteIds();
+    Object.assign(state, resolveViewState(loadViewState(), state.questionData, DEFAULT_STACK));
+    dom.searchInput.value = state.searchQuery;
 
     saveViewState(state);
     renderAll();
@@ -175,19 +142,39 @@ dom.searchInput.addEventListener("input", (event) => {
 
 dom.toggleCategoriesBtn.addEventListener("click", () => {
   state.categoriesExpanded = !state.categoriesExpanded;
+  saveViewState(state);
   renderAll();
 });
 
-dom.favoriteOnlyToggle.addEventListener("change", (event) => {
-  state.favoritesOnly = event.target.checked;
-  renderAll();
+const SIDEBAR_KEY = "interviewSidebarCollapsed";
+
+function setSidebarCollapsed(collapsed) {
+  document.body.classList.toggle("sidebar-collapsed", collapsed);
+  dom.sidebarToggleBtn.setAttribute("aria-expanded", String(!collapsed));
+  const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  dom.sidebarToggleBtn.querySelector(".nav-label").textContent = label;
+  dom.sidebarToggleBtn.title = dom.sidebarToggleBtn.ariaLabel = label;
+  try {
+    localStorage.setItem(SIDEBAR_KEY, collapsed ? "1" : "0");
+  } catch {
+    // storage unavailable: state just does not persist
+  }
+}
+
+dom.sidebarToggleBtn.addEventListener("click", () => setSidebarCollapsed(!document.body.classList.contains("sidebar-collapsed")));
+
+// Collapsed rail hides the input: clicking the search icon expands the sidebar and focuses it.
+dom.searchBox.addEventListener("click", () => {
+  if (document.body.classList.contains("sidebar-collapsed")) {
+    setSidebarCollapsed(false);
+    dom.searchInput.focus();
+  }
 });
 
-dom.sidebarToggleBtn.addEventListener("click", () => {
-  const isExpanded = dom.sidebarToggleBtn.getAttribute("aria-expanded") === "true";
-  const nextExpanded = !isExpanded;
-  dom.sidebarToggleBtn.setAttribute("aria-expanded", String(nextExpanded));
-  document.body.classList.toggle("sidebar-collapsed", !nextExpanded);
-});
+try {
+  if (localStorage.getItem(SIDEBAR_KEY) === "1") setSidebarCollapsed(true);
+} catch {
+  // storage unavailable: start expanded
+}
 
 initialize();
