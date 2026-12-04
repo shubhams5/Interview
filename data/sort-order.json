@@ -9,6 +9,7 @@
     "TypeScript",
     "React",
     "Next js",
+    "Frontend and UI",
     "SQL",
     "MongoDB",
     "Docker",
@@ -42,13 +43,22 @@
       "Tooling and Delivery",
       "Access Control",
       "React 19 and Compiler",
-      "Vite and Tooling"
+      "Vite and Tooling",
+      "React Patterns and Errors"
     ],
     "DevOps": [
+      "Role Fit",
       "Kubernetes Core",
+      "Helm",
+      "Docker",
       "CI CD",
       "Nginx",
-      "ETL Pipelines"
+      "ETL Pipelines",
+      "Observability",
+      "DevSecOps",
+      "Databases and Cloud",
+      "Troubleshooting",
+      "Collaboration"
     ],
     "NestJS": [
       "NestJS Architecture",
@@ -95,7 +105,9 @@
     ],
     "Next js": [
       "Next js Basics",
-      "App Router and Caching"
+      "App Router and Caching",
+      "Rendering and Data",
+      "SEO, Assets and Errors"
     ],
     "SQL": [
       "Database Selection",
@@ -125,6 +137,16 @@
     ],
     "Questions to Ask Interviewers": [
       "Questions to Ask"
+    ],
+    "Frontend and UI": [
+      "HTML and CSS",
+      "Tailwind and MUI",
+      "Accessibility",
+      "Performance, SEO and Browsers",
+      "Architecture and Design Systems",
+      "Frontend Testing",
+      "Delivery, Git and Reviews",
+      "REST API Integration"
     ]
   },
   "questionOrder": [

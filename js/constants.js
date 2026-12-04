@@ -6,7 +6,7 @@ export const MAX_SEARCH_TOKENS = 8;
 // Sidebar nav: groups are separated by dividers; unknown topics land in a final group with a dot icon.
 export const NAV_GROUPS = [
   ["First Round Intro", "Current Project", "AI Experience"],
-  ["JavaScript", "Node js", "NestJS", "TypeScript", "React", "Next js"],
+  ["JavaScript", "Node js", "NestJS", "TypeScript", "React", "Next js", "Frontend and UI"],
   ["SQL", "MongoDB", "Docker", "DevOps"],
   ["System Design", "Coding"],
   ["HR Behavioral", "Questions to Ask Interviewers"],
@@ -16,6 +16,7 @@ export const NAV_GROUPS = [
 export const NAV_ICONS = {
   "First Round Intro": '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   "Current Project": '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+  "Frontend and UI": '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3c2 0 3.7-1.6 3.7-3.6C21 6.5 16.9 3 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01"/>',
   "System Design": '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/>',
   Coding: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 2-3 2M13 14h4"/>',
   "HR Behavioral": '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
