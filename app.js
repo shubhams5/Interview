@@ -35,6 +35,21 @@ function getPool() {
   return { searchResult, pool };
 }
 
+function renderQuestionList() {
+  const { searchResult, pool } = getPool();
+  renderQuestions({
+    container: dom.questionContainer,
+    titleEl: dom.title,
+    selectedStack: state.selectedStack,
+    selectedCategory: state.selectedCategory,
+    searchQuery: state.searchQuery,
+    pool,
+    searchTokens: searchResult.tokens,
+    toLabel,
+    toQuestionAnswer,
+  });
+}
+
 function renderAll() {
   const topics = getTopics(state.questionData);
 
@@ -47,8 +62,6 @@ function renderAll() {
   if (state.selectedCategory && !categories.includes(state.selectedCategory)) {
     state.selectedCategory = "";
   }
-
-  const { searchResult, pool } = getPool();
 
   renderStacks({
     container: dom.stackButtons,
@@ -75,22 +88,11 @@ function renderAll() {
     },
   });
 
-  renderQuestions({
-    container: dom.questionContainer,
-    titleEl: dom.title,
-    selectedStack: state.selectedStack,
-    selectedCategory: state.selectedCategory,
-    searchQuery: state.searchQuery,
-    pool,
-    searchTokens: searchResult.tokens,
-    toLabel,
-    toQuestionAnswer,
-  });
+  renderQuestionList();
 
   dom.categoryButtons.classList.toggle("collapsed", !state.categoriesExpanded);
   dom.toggleCategoriesBtn.setAttribute("aria-expanded", String(state.categoriesExpanded));
   dom.toggleCategoriesBtn.textContent = state.categoriesExpanded ? "Collapse" : "Expand";
-
 }
 
 function resetFilters() {
@@ -133,7 +135,7 @@ dom.clearBtn.addEventListener("click", resetFilters);
 const handleSearchInput = debounce((nextQuery) => {
   state.searchQuery = nextQuery;
   saveViewState(state);
-  renderAll();
+  renderQuestionList();
 }, SEARCH_DEBOUNCE_MS);
 
 dom.searchInput.addEventListener("input", (event) => {

@@ -94,9 +94,25 @@ function layoutCards(container, cards) {
     return col;
   });
   container.replaceChildren(...cols);
-  cards.forEach((card) => cols.reduce((a, b) => (b.offsetHeight < a.offsetHeight ? b : a)).appendChild(card));
+  if (cols.length === 1) {
+    cols[0].append(...cards);
+  } else {
+    // Batch-measure in one reflow instead of reading offsetHeight per card (avoids N forced layouts).
+    cols[0].append(...cards);
+    const heights = cards.map((card) => card.offsetHeight);
+    const frags = cols.map(() => document.createDocumentFragment());
+    const colHeights = [0, 0];
+    cards.forEach((card, i) => {
+      const target = colHeights[1] < colHeights[0] ? 1 : 0;
+      frags[target].appendChild(card);
+      colHeights[target] += heights[i];
+    });
+    cols.forEach((col, i) => col.replaceChildren(frags[i]));
+  }
   laidOut = { container, cards };
 }
+
+const SEARCH_RENDER_LIMIT = 40;
 
 narrowScreen.addEventListener("change", () => laidOut && layoutCards(laidOut.container, laidOut.cards));
 
@@ -111,12 +127,21 @@ export function renderQuestions({ container, titleEl, selectedStack, selectedCat
   }
 
   const normalizedSearch = normalizeQuery(searchQuery);
-  const poolToRender = pool;
-  const highlighter = normalizedSearch ? createHighlighter(searchTokens || []) : null;
+  const highlightTokens = (searchTokens || []).filter((token) => token.length >= 2);
+  const highlighter = normalizedSearch && highlightTokens.length ? createHighlighter(highlightTokens) : null;
 
-  titleEl.textContent = normalizedSearch ? `Search Results - ${poolToRender.length} match(es)` : selectedCategory ? `${toLabel(selectedStack)} - ${toLabel(selectedCategory)}` : `${toLabel(selectedStack)} - All Categories`;
+  const isCapped = Boolean(normalizedSearch) && pool.length > SEARCH_RENDER_LIMIT;
+  const poolToRender = isCapped ? pool.slice(0, SEARCH_RENDER_LIMIT) : pool;
 
-  if (!poolToRender.length) {
+  titleEl.textContent = normalizedSearch
+    ? isCapped
+      ? `Search Results - top ${SEARCH_RENDER_LIMIT} of ${pool.length} matches (type more to narrow)`
+      : `Search Results - ${pool.length} match(es)`
+    : selectedCategory
+      ? `${toLabel(selectedStack)} - ${toLabel(selectedCategory)}`
+      : `${toLabel(selectedStack)} - All Categories`;
+
+  if (!pool.length) {
     container.innerHTML = normalizedSearch ? '<div class="empty-state">No matching results for your search.</div>' : '<div class="empty-state">No questions available for this filter.</div>';
     return;
   }
