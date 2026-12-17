@@ -200,7 +200,13 @@ app.add_middleware(
     allow_origins=_cors,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Rag-Token", "X-Sample-Rate"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "X-Audio-Source",
+        "X-Rag-Token",
+        "X-Sample-Rate",
+    ],
 )
 app.include_router(stt_router)
 

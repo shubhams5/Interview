@@ -200,8 +200,19 @@ async def stream_chat_completions(
                         yield token
                 diag.finish_reason = finish
                 if yielded == 0:
-                    diag.fallback_reason = "stream_empty_tokens"
+                    diag.fallback_reason = (
+                        "empty_content_finish_length"
+                        if finish == "length"
+                        else "stream_empty_tokens"
+                    )
+                    if finish == "length":
+                        diag.error_type = "empty_content"
                     _log_diag("stream_empty", diag)
+                    if finish == "length":
+                        raise LlmHttpError(
+                            "LLM token budget exhausted before content (finish_reason=length)",
+                            diag,
+                        )
     except LlmHttpError:
         raise
     except httpx.TimeoutException as e:

@@ -83,9 +83,15 @@ Settings → **AI provider**:
 | Mode | Behavior |
 |---|---|
 | Ollama | Local OpenAI-compatible `http://127.0.0.1:11434/v1` (default `qwen2.5:3b`) |
-| OpenRouter | Existing cloud path + keyring key |
+| OpenRouter | Cloud provider; save its key in Settings → AI provider |
+| Groq / Gemini | Cloud providers; save keys in Tauri Settings → AI provider |
 | Ollama → OpenRouter | Explicit fallback only if Ollama yields no tokens |
 | OpenRouter → Ollama | Explicit fallback only if OpenRouter yields no tokens |
+
+Tauri saves cloud provider keys in the Windows OS keyring. Auto chain order is
+Groq → Gemini → OpenRouter → Ollama. In browser mode, OpenRouter can be saved
+in Settings; Groq/Gemini need `RAG_GROQ_API_KEY` / `RAG_GEMINI_API_KEY` on a
+manually started backend.
 
 Answer length: Quick (default, ~80 tok) / Balanced / Detailed. Footer **More detail** re-asks at Detailed.
 

@@ -20,6 +20,7 @@ import {
   applyPartial,
   applyStreaming,
   beginSubmit,
+  combineFinalizedUtterances,
   combineUtteranceParts,
   createSession,
   resolveManualQuestion,
@@ -139,6 +140,18 @@ assert(
 assert(
   combineUtteranceParts(["say hello", "hello again"]) === "say hello hello again",
   "legit repeat kept"
+);
+assert(
+  combineFinalizedUtterances(
+    ["What is SSR?"],
+    "What is SSR?",
+    "[system] What is SSR?"
+  ) === "What is SSR?",
+  "provider final supersedes duplicate source-labeled partial"
+);
+assert(
+  combineFinalizedUtterances([], "", "[system] What is SSR?") === "What is SSR?",
+  "source label removed from partial fallback"
 );
 
 // 12) Manual Ask priority

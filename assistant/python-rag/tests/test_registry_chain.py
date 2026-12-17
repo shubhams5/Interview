@@ -160,6 +160,78 @@ def test_complete_with_retry_once():
     assert fake.calls == 2
 
 
+def test_complete_retries_empty_length_with_expanded_budget():
+    class EmptyLengthThenOk:
+        name = "groq"
+
+        def __init__(self):
+            self.budgets = []
+
+        async def complete(self, messages, *, model, max_tokens, temperature):
+            self.budgets.append(max_tokens)
+            if len(self.budgets) == 1:
+                return ProviderResult(
+                    error="truncated",
+                    provider=self.name,
+                    model=model,
+                    meta={
+                        "http_status": 200,
+                        "fallback_reason": "empty_content_finish_length",
+                    },
+                )
+            return ProviderResult(text="recovered", provider=self.name, model=model)
+
+    orch = LlmOrchestrator(OpenRouterProvider(api_key="x"), OllamaProvider(), mode="chain")
+    provider = EmptyLengthThenOk()
+    result = asyncio.run(
+        orch._complete_with_retry(
+            provider, [], model="m", max_tokens=120, temperature=0.1
+        )
+    )
+    assert result.text == "recovered"
+    assert provider.budgets == [120, 480]
+
+
+def test_stream_retries_empty_length_with_expanded_budget():
+    class EmptyLengthThenOk:
+        name = "groq"
+
+        def __init__(self):
+            self.budgets = []
+
+        async def stream(self, messages, *, model, max_tokens, temperature):
+            self.budgets.append(max_tokens)
+            if len(self.budgets) == 1:
+                raise LlmHttpError(
+                    "truncated",
+                    ParseDiag(
+                        http_status=200,
+                        finish_reason="length",
+                        fallback_reason="empty_content_finish_length",
+                    ),
+                )
+            yield "recovered"
+
+    orch = LlmOrchestrator(OpenRouterProvider(api_key="x"), OllamaProvider(), mode="chain")
+    provider = EmptyLengthThenOk()
+
+    async def run():
+        return [
+            token
+            async for token in orch._stream_with_retry(
+                provider,
+                [],
+                model="m",
+                max_tokens=120,
+                temperature=0.1,
+                provider_id="groq",
+            )
+        ]
+
+    assert asyncio.run(run()) == ["recovered"]
+    assert provider.budgets == [120, 480]
+
+
 def test_no_retry_after_partial_stream():
     """Once tokens yielded, stream exception must not retry (caller sees raise)."""
     orch = LlmOrchestrator(OpenRouterProvider(api_key="x"), OllamaProvider(), mode="chain")

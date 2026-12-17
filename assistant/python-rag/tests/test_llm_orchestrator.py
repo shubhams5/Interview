@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from typing import AsyncIterator, Optional
 
 from app.llm.providers.base import LlmProvider, ProviderResult
@@ -102,3 +103,16 @@ def test_config_store_masks_key(tmp_path):
     store2 = ProviderConfigStore(tmp_path)
     store2.load()
     assert store2.cfg.openrouter_api_key == ""
+
+
+def test_config_store_migrates_retired_gemini_default(tmp_path):
+    settings_path = tmp_path / "llm_settings.json"
+    settings_path.write_text(
+        json.dumps({"gemini_model": "gemini-2.0-flash"}),
+        encoding="utf-8",
+    )
+
+    store = ProviderConfigStore(tmp_path)
+    cfg = store.load()
+
+    assert cfg.gemini_model == "gemini-4-neon"

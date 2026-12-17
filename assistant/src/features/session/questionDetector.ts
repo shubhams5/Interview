@@ -39,6 +39,14 @@ export const DEFAULT_SUBMIT_COOLDOWN_MS = 3_000;
 /** Ignore very short fragments under questionsOnly / everyUtterance. */
 export const MIN_UTTERANCE_CHARS = 8;
 
+export function cleanQuestionTranscript(text: string): string {
+  return text
+    .replace(/\[(?:mic|system)\]\s*/gi, " ")
+    .replace(/^\s*(?:next\s+question\s+is\s*)+/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function normalizeUtterance(s: string): string {
   return s
     .toLowerCase()
@@ -173,8 +181,11 @@ export function shouldAutoSubmit(
 export class AutoSubmitGate {
   private recent: { normalized: string; at: number }[] = [];
   private readonly maxRecent = 32;
+  private readonly getNow: () => number;
 
-  constructor(private getNow: () => number = () => Date.now()) {}
+  constructor(getNow: () => number = () => Date.now()) {
+    this.getNow = getNow;
+  }
 
   decide(utterance: string, opts: Omit<SubmitGateOpts, "now">): DetectResult {
     this.prune(opts.dedupeWindowMs ?? DEDUPE_WINDOW_MS);

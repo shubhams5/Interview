@@ -34,7 +34,7 @@ export const defaults: OverlaySettings = {
   ollamaModel: "qwen2.5:3b",
   ollamaKeepAlive: "30m",
   groqModel: "llama-3.1-8b-instant",
-  geminiModel: "gemini-2.0-flash",
+  geminiModel: "gemini-4-neon",
   answerLengthMode: "quick",
   sendPersonalContextToLlm: false,
   audioInputMode: "microphone",
@@ -48,6 +48,9 @@ export function loadSettings(): OverlaySettings {
     const raw = localStorage.getItem(KEY);
     if (!raw) return { ...defaults };
     const merged = { ...defaults, ...JSON.parse(raw) } as OverlaySettings;
+    if (merged.geminiModel === "gemini-2.0-flash") {
+      merged.geminiModel = defaults.geminiModel;
+    }
     // Phase 2: STT moved into FastAPI :8787 — migrate legacy Flask default
     if (merged.localSttUrl === "http://127.0.0.1:8765") {
       merged.localSttUrl = "http://127.0.0.1:8787";

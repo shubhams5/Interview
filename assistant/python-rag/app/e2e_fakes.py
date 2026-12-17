@@ -78,7 +78,7 @@ def install_fakes(state: Any, *, seed_kb: bool = True) -> FakeSttEngine:
         getattr(settings, "stt_max_upload_bytes", 8_000_000),
         max_sec=getattr(settings, "stt_max_audio_sec", 60.0),
         window_s=getattr(settings, "stt_max_window_s", 8.0),
-        partial_ms=getattr(settings, "stt_partial_interval_ms", 1000),
+        partial_ms=getattr(settings, "stt_partial_interval_ms", 600),
         silence_ms=getattr(settings, "stt_silence_commit_ms", 900),
         min_speech=getattr(settings, "stt_min_speech_ms", 400),
     )

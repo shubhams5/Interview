@@ -1,10 +1,10 @@
 /**
  * Shared STT cadence / window limits (browser + Windows capture paths).
- * Aligned with python-rag Settings: stt_max_window_s=8, stt_partial_interval_ms=1000.
+ * Aligned with python-rag Settings: stt_max_window_s=8, stt_partial_interval_ms=600.
  */
 export const LOCAL_STT_LIMITS = {
-  /** Partial flush interval (ms). Was 600; Step 4 default 1000. */
-  chunkMs: 1000,
+  /** Partial flush interval (ms). */
+  chunkMs: 600,
   /** Faster first flush after Start Mic — then fall back to chunkMs */
   firstChunkMs: 200,
   silenceRms: 0.01,

@@ -24,7 +24,7 @@ infer_gate: SessionInferGate = SessionInferGate()
 max_upload_bytes: int = 8_000_000
 max_audio_sec: float = 60.0
 default_window_s: float = 8.0
-partial_interval_ms: int = 1000
+partial_interval_ms: int = 600
 silence_commit_ms: int = 900
 min_speech_ms: int = 400
 
@@ -36,7 +36,7 @@ def bind(
     max_sec: float = 60.0,
     *,
     window_s: float = 8.0,
-    partial_ms: int = 1000,
+    partial_ms: int = 600,
     silence_ms: int = 900,
     min_speech: int = 400,
     gate: Optional[SessionInferGate] = None,

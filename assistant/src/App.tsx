@@ -4,11 +4,15 @@ import { KnowledgeBasePage } from "./features/kb/KnowledgeBasePage";
 import { loadKbStore } from "./features/kb/store";
 import { personalContext } from "./features/context/store";
 import {
+  clearProviderKey,
   clearOpenRouterKey,
   credentialStatus,
+  providerCredentialStatus,
+  saveProviderKey,
   saveOpenRouterKey,
   syncOpenRouterKeyToBackend,
   type CredentialSource,
+  type ManagedProviderId,
 } from "./features/llm/credentials";
 import { ANSWER_LENGTH_LIMITS, type AnswerLengthMode } from "./features/llm/messages";
 import {
@@ -66,12 +70,15 @@ import {
   applyPartial,
   applyStreaming,
   beginSubmit,
-  combineUtteranceParts,
+  combineFinalizedUtterances,
   createSession,
   resolveManualQuestion,
   type SessionState,
 } from "./features/session/lifecycle";
-import { AutoSubmitGate } from "./features/session/questionDetector";
+import {
+  AutoSubmitGate,
+  cleanQuestionTranscript,
+} from "./features/session/questionDetector";
 import { loadSettings, saveSettings } from "./features/settings/storage";
 import {
   collectSetupStatusAsync,
@@ -128,6 +135,13 @@ export default function App() {
   const [setupItems, setSetupItems] = useState<SetupItem[]>([]);
   const [sttStatus, setSttStatus] = useState<TranscriptionStatus | null>(null);
   const [credMeta, setCredMeta] = useState<CredentialSource | null>(null);
+  const [providerCredMeta, setProviderCredMeta] = useState<
+    Record<ManagedProviderId, CredentialSource | null>
+  >({ groq: null, gemini: null });
+  const [providerKeyDrafts, setProviderKeyDrafts] = useState<
+    Record<ManagedProviderId, string>
+  >({ groq: "", gemini: "" });
+  const [providerKeyMessage, setProviderKeyMessage] = useState("");
   type AppPage = "assistant" | "knowledge" | "settings";
   const [appPage, setAppPage] = useState<AppPage>("assistant");
   const [showDiagnostics, setShowDiagnostics] = useState(false);
@@ -223,29 +237,35 @@ export default function App() {
   }, [audioPrep.state]);
 
   const refreshSetup = useCallback(async () => {
-    const [items, stt, creds] = await Promise.all([
+    const [items, stt, creds, groqCreds, geminiCreds] = await Promise.all([
       collectSetupStatusAsync(settings.localSttUrl),
       resolveTranscriptionStatus(settings.localSttUrl),
       credentialStatus(),
+      providerCredentialStatus("groq"),
+      providerCredentialStatus("gemini"),
     ]);
     setSetupItems(items);
     setSttStatus(stt);
     setCredMeta(creds);
+    setProviderCredMeta({ groq: groqCreds, gemini: geminiCreds });
     setSttDiag(summarizeSttTimings());
   }, [settings.localSttUrl]);
 
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const [items, stt, creds] = await Promise.all([
+      const [items, stt, creds, groqCreds, geminiCreds] = await Promise.all([
         collectSetupStatusAsync(settings.localSttUrl),
         resolveTranscriptionStatus(settings.localSttUrl),
         credentialStatus(),
+        providerCredentialStatus("groq"),
+        providerCredentialStatus("gemini"),
       ]);
       if (!alive) return;
       setSetupItems(items);
       setSttStatus(stt);
       setCredMeta(creds);
+      setProviderCredMeta({ groq: groqCreds, gemini: geminiCreds });
     })();
     return () => {
       alive = false;
@@ -365,6 +385,7 @@ export default function App() {
 
   const openSettings = useCallback(async () => {
     setApplyMsg(null);
+    setProviderKeyDrafts({ groq: "", gemini: "" });
     const nextDraft = { ...settings, displayMode: "expanded" as const };
     setDraftSettings(nextDraft);
     setAppPage("settings");
@@ -381,12 +402,14 @@ export default function App() {
   }, [settings]);
 
   const openKnowledge = useCallback(async () => {
+    setProviderKeyDrafts({ groq: "", gemini: "" });
     setAppPage("knowledge");
     await expandPanel();
   }, [expandPanel]);
 
   const goAssistant = useCallback(async () => {
     await stopLevelTests();
+    setProviderKeyDrafts({ groq: "", gemini: "" });
     setAppPage("assistant");
     setDraftSettings(null);
     setApplyMsg(null);
@@ -400,6 +423,7 @@ export default function App() {
   const closeSettings = useCallback(
     async (commit: boolean) => {
       await stopLevelTests();
+      setProviderKeyDrafts({ groq: "", gemini: "" });
       setAppPage("assistant");
       setDraftSettings(null);
       setApplyMsg(null);
@@ -869,7 +893,7 @@ export default function App() {
 
   const tryAutoSubmit = useCallback(
     (utterance: string, speechFinalizeMs?: number) => {
-      const cleaned = utterance.trim();
+      const cleaned = cleanQuestionTranscript(utterance);
       if (!cleaned) return false;
       const s = settingsRef.current;
       const decision = autoSubmitGateRef.current.decide(cleaned, {
@@ -926,11 +950,13 @@ export default function App() {
         const sttFinalizeMs = nowMs() - tStt;
         speechRef.current = null;
         const live = sessionRef.current.livePartial;
-        const combined = combineUtteranceParts([
-          ...utterancePartsRef.current,
-          fromProvider,
-          live,
-        ]);
+        const combined = cleanQuestionTranscript(
+          combineFinalizedUtterances(
+            utterancePartsRef.current,
+            fromProvider,
+            live
+          )
+        );
         utterancePartsRef.current = [];
         micPumpRef.current.stop();
         sysPumpRef.current.stop();
@@ -1023,7 +1049,7 @@ export default function App() {
           setSession((s) => applyPartial(s, text));
         });
         provider.onFinal((utterance) => {
-          const cleaned = utterance.trim();
+          const cleaned = cleanQuestionTranscript(utterance);
           if (!cleaned) return;
           utterancePartsRef.current.push(cleaned);
           speechMarkRef.current = nowMs();
@@ -1195,6 +1221,38 @@ export default function App() {
     await clearOpenRouterKey();
     setCredMeta(await credentialStatus());
     void refreshSetup();
+  };
+
+  const onSaveProviderKey = async (providerId: ManagedProviderId) => {
+    try {
+      const meta = await saveProviderKey(providerId, providerKeyDrafts[providerId]);
+      setProviderCredMeta((current) => ({ ...current, [providerId]: meta }));
+      setProviderKeyDrafts((current) => ({ ...current, [providerId]: "" }));
+      setProviderKeyMessage(`${providerId === "groq" ? "Groq" : "Gemini"} key saved.`);
+      void refreshSetup();
+    } catch (error) {
+      const meta = await providerCredentialStatus(providerId);
+      setProviderCredMeta((current) => ({ ...current, [providerId]: meta }));
+      if (meta.hasKey) {
+        setProviderKeyDrafts((current) => ({ ...current, [providerId]: "" }));
+      }
+      setProviderKeyMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onClearProviderKey = async (providerId: ManagedProviderId) => {
+    setProviderKeyDrafts((current) => ({ ...current, [providerId]: "" }));
+    try {
+      await clearProviderKey(providerId);
+      const meta = await providerCredentialStatus(providerId);
+      setProviderCredMeta((current) => ({ ...current, [providerId]: meta }));
+      setProviderKeyMessage(`${providerId === "groq" ? "Groq" : "Gemini"} key cleared.`);
+      void refreshSetup();
+    } catch (error) {
+      const meta = await providerCredentialStatus(providerId);
+      setProviderCredMeta((current) => ({ ...current, [providerId]: meta }));
+      setProviderKeyMessage(error instanceof Error ? error.message : String(error));
+    }
   };
 
   const cssVars = {
@@ -1878,10 +1936,10 @@ export default function App() {
                     </select>
                   </label>
                   <p className="hint">
-                    Keys: set RAG_GROQ_API_KEY / RAG_GEMINI_API_KEY /
-                    RAG_OPENROUTER_API_KEY (or OpenRouter key UI). Models editable
-                    below — never hardcoded at call time. Gemini base URL from
-                    Google docs: generativelanguage.googleapis.com/v1beta/openai/
+                    Tauri stores provider keys in the Windows OS keyring. Groq
+                    and Gemini keys for a browser/manual backend must be set via
+                    RAG_GROQ_API_KEY or RAG_GEMINI_API_KEY. OpenRouter can also
+                    be saved in its section below.
                   </p>
                   <label className="settings-row">
                     Groq model
@@ -1891,14 +1949,89 @@ export default function App() {
                       placeholder="llama-3.1-8b-instant"
                     />
                   </label>
+                  {inTauri && (
+                    <>
+                      <label className="settings-row">
+                        Groq API key
+                        <input
+                          type="password"
+                          autoComplete="new-password"
+                          aria-label="Groq API key"
+                          value={providerKeyDrafts.groq}
+                          onChange={(e) => {
+                            setProviderKeyDrafts((current) => ({
+                              ...current,
+                              groq: e.target.value,
+                            }));
+                            setProviderKeyMessage("");
+                          }}
+                        />
+                      </label>
+                      <div className="settings-row">
+                        <button
+                          type="button"
+                          disabled={!providerKeyDrafts.groq.trim()}
+                          onClick={() => void onSaveProviderKey("groq")}
+                        >
+                          Save Groq key
+                        </button>
+                        <button type="button" onClick={() => void onClearProviderKey("groq")}>
+                          Clear Groq key
+                        </button>
+                        <span className="hint">
+                          Key: {providerCredMeta.groq?.hasKey ? "keyring" : "none"}
+                        </span>
+                      </div>
+                    </>
+                  )}
                   <label className="settings-row">
                     Gemini model
                     <input
                       value={form.geminiModel}
                       onChange={(e) => patchForm({ geminiModel: e.target.value })}
-                      placeholder="gemini-2.0-flash"
+                      placeholder="gemini-4-neon"
                     />
                   </label>
+                  {inTauri && (
+                    <>
+                      <label className="settings-row">
+                        Gemini API key
+                        <input
+                          type="password"
+                          autoComplete="new-password"
+                          aria-label="Gemini API key"
+                          value={providerKeyDrafts.gemini}
+                          onChange={(e) => {
+                            setProviderKeyDrafts((current) => ({
+                              ...current,
+                              gemini: e.target.value,
+                            }));
+                            setProviderKeyMessage("");
+                          }}
+                        />
+                      </label>
+                      <div className="settings-row">
+                        <button
+                          type="button"
+                          disabled={!providerKeyDrafts.gemini.trim()}
+                          onClick={() => void onSaveProviderKey("gemini")}
+                        >
+                          Save Gemini key
+                        </button>
+                        <button type="button" onClick={() => void onClearProviderKey("gemini")}>
+                          Clear Gemini key
+                        </button>
+                        <span className="hint">
+                          Key: {providerCredMeta.gemini?.hasKey ? "keyring" : "none"}
+                        </span>
+                      </div>
+                    </>
+                  )}
+                  {providerKeyMessage && (
+                    <p className="hint" role="status">
+                      {providerKeyMessage}
+                    </p>
+                  )}
                   <label className="settings-row">
                     Answer length
                     <select

@@ -14,7 +14,7 @@ function assert(cond: unknown, msg: string): asserts cond {
 }
 
 assert(LOCAL_STT_LIMITS.maxBufferSec === 8, "window 8s");
-assert(LOCAL_STT_LIMITS.chunkMs === 1000, "partial interval 1000ms");
+assert(LOCAL_STT_LIMITS.chunkMs === 600, "partial interval 600ms");
 
 const a = new Float32Array([1, 2]);
 const b = new Float32Array([3]);

@@ -18,6 +18,8 @@ export interface CredentialSource {
   bundledRisk: boolean;
 }
 
+export type ManagedProviderId = "groq" | "gemini";
+
 async function keyringGetAccount(account: string): Promise<string | null> {
   try {
     const key = await invoke<string | null>("secret_get", { account });
@@ -25,6 +27,12 @@ async function keyringGetAccount(account: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+function keyringAccountFor(providerId: ManagedProviderId): string {
+  const entry = PROVIDER_KEYRING.find((provider) => provider.providerId === providerId);
+  if (!entry) throw new Error(`Unsupported provider: ${providerId}`);
+  return entry.account;
 }
 
 async function keyringGet(): Promise<string | null> {
@@ -37,6 +45,57 @@ async function keyringSet(value: string): Promise<void> {
 
 async function keyringDelete(): Promise<void> {
   await invoke("secret_delete", { account: "openrouter_api_key" });
+}
+
+export async function providerCredentialStatus(
+  providerId: ManagedProviderId
+): Promise<CredentialSource> {
+  if (!isTauriRuntime()) {
+    return { source: "none", hasKey: false, bundledRisk: false };
+  }
+  const key = await keyringGetAccount(keyringAccountFor(providerId));
+  return {
+    source: key ? "keyring" : "none",
+    hasKey: Boolean(key),
+    bundledRisk: false,
+  };
+}
+
+export async function saveProviderKey(
+  providerId: ManagedProviderId,
+  key: string
+): Promise<CredentialSource> {
+  const trimmed = key.trim();
+  if (!trimmed) throw new Error("API key empty");
+  if (!isTauriRuntime()) {
+    throw new Error("Groq and Gemini keys can only be saved from the Tauri app.");
+  }
+
+  await invoke("secret_set", {
+    account: keyringAccountFor(providerId),
+    secret: trimmed,
+  });
+  try {
+    await pushProviderKeyToBackend(providerId, trimmed);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`Key saved to OS keyring, but backend sync failed: ${detail}`);
+  }
+  return { source: "keyring", hasKey: true, bundledRisk: false };
+}
+
+export async function clearProviderKey(providerId: ManagedProviderId): Promise<void> {
+  if (!isTauriRuntime()) {
+    throw new Error("Groq and Gemini keys can only be managed from the Tauri app.");
+  }
+
+  await invoke("secret_delete", { account: keyringAccountFor(providerId) });
+  try {
+    await pushProviderKeyToBackend(providerId, "");
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`Key removed from OS keyring, but backend sync failed: ${detail}`);
+  }
 }
 
 /** Resolve OpenRouter API key. Never logs the value. */

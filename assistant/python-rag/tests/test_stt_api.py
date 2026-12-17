@@ -82,6 +82,21 @@ def test_warmup_requires_auth(stt_client):
     assert r.json()["loaded"] is True
 
 
+def test_audio_preflight_allows_capture_source_header(stt_client):
+    client, _ = stt_client
+    response = client.options(
+        "/session/mic-test/audio?final=0&max_sec=8",
+        headers={
+            "Origin": "tauri://localhost",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": (
+                "authorization,content-type,x-audio-source,x-sample-rate"
+            ),
+        },
+    )
+    assert response.status_code == 200
+
+
 def test_partial_and_final_audio(stt_client):
     client, fake = stt_client
     sid = "test-sess-1"

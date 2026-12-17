@@ -78,8 +78,10 @@ def decide_plan(
     Partial coverage (comparison / troubleshooting / design) → hybrid.
     """
     agg = aggregate_kb_answer(diagnostics, evidence)
-    if agg.is_sufficient:
+    if agg.is_sufficient and diagnostics.intent != "definition_followup":
         return "direct_kb", agg.reason or "KB evidence sufficient"
+    if diagnostics.intent == "definition_followup" and agg.selected:
+        return "hybrid", "KB evidence requires synthesis for follow-up"
     if agg.partial_coverage and agg.selected:
         return "hybrid", agg.reason or "KB partial coverage — LLM synthesis"
     if agg.selected:
@@ -131,6 +133,7 @@ class AnswerGenerator:
         lat = new_request_latency()
         t0 = time.perf_counter()
         diag = self.engine.search(req.question)
+        question = diag.original
         raw = [*diag.primary, *diag.supporting]
         agg = aggregate_kb_answer(
             diag,
@@ -152,7 +155,7 @@ class AnswerGenerator:
         methods["kb_partial"] = 1 if agg.partial_coverage else 0
         diag.methods = methods
 
-        if agg.is_sufficient:
+        if agg.is_sufficient and diag.intent != "definition_followup":
             return AnswerPlan(
                 diagnostics=diag,
                 evidence=agg.selected,
@@ -174,7 +177,7 @@ class AnswerGenerator:
                 decision="llm_only",
                 kb_answer="",
                 messages=build_messages(
-                    req.question,
+                    question,
                     diag.intent,
                     diag.concepts,
                     [],
@@ -195,7 +198,7 @@ class AnswerGenerator:
             decision="hybrid",
             kb_answer=agg.answer,
             messages=build_messages(
-                req.question,
+                question,
                 diag.intent,
                 diag.concepts,
                 agg.selected,

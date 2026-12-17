@@ -61,7 +61,7 @@ class Settings(BaseSettings):
     stt_max_sessions: int = 32
     stt_session_ttl_s: float = 600.0
     # Client-facing cadence hints (FE reads via health; also documented defaults)
-    stt_partial_interval_ms: int = 1000
+    stt_partial_interval_ms: int = 600
     stt_silence_commit_ms: int = 900
     stt_min_speech_ms: int = 400
 

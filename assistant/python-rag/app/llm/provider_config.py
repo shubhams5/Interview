@@ -7,7 +7,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Optional
 
+from app.llm.registry import DEFAULT_GEMINI_MODEL
+
 log = logging.getLogger("rag.llm.config")
+
+LEGACY_GEMINI_MODEL = "gemini-2.0-flash"
 
 ProviderMode = Literal[
     "openrouter",
@@ -33,7 +37,7 @@ class LlmRuntimeConfig:
     ollama_model: str = "qwen2.5:3b"
     ollama_keep_alive: str = "30m"
     groq_model: str = "llama-3.1-8b-instant"
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = DEFAULT_GEMINI_MODEL
     provider_order: list[str] = field(
         default_factory=lambda: ["groq", "gemini", "openrouter", "ollama"]
     )
@@ -91,6 +95,8 @@ class ProviderConfigStore:
                 self.cfg.ollama_keep_alive = raw.get("ollama_keep_alive") or self.cfg.ollama_keep_alive
                 self.cfg.groq_model = raw.get("groq_model") or self.cfg.groq_model
                 self.cfg.gemini_model = raw.get("gemini_model") or self.cfg.gemini_model
+                if self.cfg.gemini_model == LEGACY_GEMINI_MODEL:
+                    self.cfg.gemini_model = DEFAULT_GEMINI_MODEL
                 order = raw.get("provider_order")
                 if isinstance(order, list) and order:
                     self.cfg.provider_order = [str(x) for x in order]

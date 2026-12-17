@@ -169,6 +169,36 @@ def test_comparison_concepts_distinct():
     assert a.concepts == ["event loop", "call stack"]
 
 
+def test_noisy_transcript_relational_followup_uses_kb_evidence(repo, settings):
+    repo.upsert_many(
+        [
+            KnowledgeRecordIn(
+                id="ssr",
+                question="What is server side rendering?",
+                answer="Server-side rendering produces HTML on the server for a request.",
+                topic="React",
+            )
+        ]
+    )
+    repo.rebuild_fts()
+    question = (
+        "Next question is what is server side rendering? Do they connect? "
+        "[system] Next question is what is server side rendering? Do they connect?"
+    )
+    analysis = analyze_query(question)
+    assert analysis.original == "what is server side rendering? Do they connect?"
+    assert analysis.intent == "definition_followup"
+    assert analysis.concepts == ["server side rendering"]
+    assert analysis.needs_synthesis
+
+    plan = AnswerGenerator(
+        _engine(repo, settings), TrackingLlm(), settings
+    ).plan(AskRequest(question=question))
+    assert plan.answer_type == "hybrid"
+    assert [candidate.id for candidate in plan.evidence] == ["ssr"]
+    assert "Next question is" not in plan.messages[1]["content"]
+
+
 # --- Aliases ---
 
 

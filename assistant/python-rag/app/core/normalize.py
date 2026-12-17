@@ -59,11 +59,30 @@ _STOP = frozenset(
 
 
 def normalize_query(q: str) -> str:
-    """Lowercase + collapse whitespace + strip trailing punctuation."""
-    s = (q or "").strip().lower()
+    """Lowercase and normalize transcript wrappers, whitespace, and punctuation."""
+    s = clean_transcript_text(q).lower()
     s = re.sub(r"\s+", " ", s)
     s = re.sub(r"[?.!,;:]+$", "", s)
     return s.strip()
+
+
+def clean_transcript_text(q: str) -> str:
+    """Remove audio labels, spoken turn framing, and repeated sentence segments."""
+    s = re.sub(r"\[(?:mic|system)\]\s*", " ", q or "", flags=re.I)
+    parts = re.split(r"(?<=[?.!])\s+", s)
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for part in parts:
+        part = re.sub(r"^\s*next\s+question\s+is\s+", "", part, flags=re.I)
+        part = re.sub(r"\s+", " ", part).strip()
+        if not part:
+            continue
+        key = re.sub(r"[^\w]+", " ", part.lower()).strip()
+        if key in seen:
+            continue
+        seen.add(key)
+        cleaned.append(part)
+    return " ".join(cleaned)
 
 
 def fingerprint_question(q: str) -> str:

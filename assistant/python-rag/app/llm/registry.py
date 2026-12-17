@@ -15,6 +15,7 @@ log = logging.getLogger("rag.llm.registry")
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 # https://ai.google.dev/gemini-api/docs/openai
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+DEFAULT_GEMINI_MODEL = "gemini-4-neon"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 OLLAMA_BASE_URL = "http://127.0.0.1:11434/v1"
 
@@ -71,8 +72,7 @@ def default_specs() -> dict[str, ProviderSpec]:
             id="gemini",
             label="Gemini",
             base_url=GEMINI_BASE_URL,
-            # Docs example uses gemini-4-hydrogen; keep editable default for chat
-            model="gemini-2.0-flash",
+            model=DEFAULT_GEMINI_MODEL,
             key_env="RAG_GEMINI_API_KEY",
             total_timeout_s=45.0,
         ),

@@ -20,6 +20,13 @@ from app.llm.registry import (
 
 log = logging.getLogger("rag.llm.orch")
 
+_LENGTH_RETRY_TOKEN_CAP = 1024
+
+
+def _expanded_token_budget(max_tokens: int) -> int:
+    return min(max_tokens * 4, _LENGTH_RETRY_TOKEN_CAP)
+
+
 ProviderMode = Literal[
     "openrouter",
     "ollama",
@@ -236,6 +243,25 @@ class LlmOrchestrator:
         if not result.error and (result.text or "").strip():
             return result
         meta = dict(result.meta or {})
+        if meta.get("fallback_reason") == "empty_content_finish_length":
+            retry_tokens = _expanded_token_budget(max_tokens)
+            if retry_tokens > max_tokens:
+                log.info(
+                    "llm_orch_retry_empty_length provider=%s max_tokens=%d retry_tokens=%d",
+                    prov.name,
+                    max_tokens,
+                    retry_tokens,
+                )
+                max_tokens = retry_tokens
+                result = await prov.complete(
+                    messages,
+                    model=model,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                )
+                if not result.error and (result.text or "").strip():
+                    return result
+                meta = dict(result.meta or {})
         status = meta.get("http_status")
         retry_after = meta.get("retry_after_s")
         if should_retry_once(
@@ -551,6 +577,23 @@ class LlmOrchestrator:
             diag = e.diag
             if yielded > 0:
                 raise
+            if diag.fallback_reason == "empty_content_finish_length":
+                retry_tokens = _expanded_token_budget(max_tokens)
+                if retry_tokens > max_tokens:
+                    log.info(
+                        "llm_orch_retry_empty_length provider=%s max_tokens=%d retry_tokens=%d",
+                        provider_id,
+                        max_tokens,
+                        retry_tokens,
+                    )
+                    async for tok in prov.stream(
+                        messages,
+                        model=model,
+                        max_tokens=retry_tokens,
+                        temperature=temperature,
+                    ):
+                        yield tok
+                    return
             if should_retry_once(
                 http_status=diag.http_status or None,
                 retry_after_s=diag.retry_after_s,

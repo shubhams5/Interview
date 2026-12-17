@@ -202,7 +202,7 @@ def test_health_reports_state(stt_app):
     body = r.json()
     assert body["state"] == "ready"
     assert body["max_window_s"] == 8.0
-    assert body["partial_interval_ms"] == 1000
+    assert body["partial_interval_ms"] == 600
 
     ready = client.get("/api/v1/ready")
     assert ready.status_code == 200

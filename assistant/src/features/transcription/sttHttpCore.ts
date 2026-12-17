@@ -102,9 +102,9 @@ export async function postSessionAudio(opts: {
   extraHeaders?: Record<string, string>;
   timingLabel?: string;
 }): Promise<SttAudioResponse> {
-  const copy = opts.pcm.buffer.slice(
-    opts.pcm.byteOffset,
-    opts.pcm.byteOffset + opts.pcm.byteLength
+  const copy = new ArrayBuffer(opts.pcm.byteLength);
+  new Uint8Array(copy).set(
+    new Uint8Array(opts.pcm.buffer, opts.pcm.byteOffset, opts.pcm.byteLength)
   );
   const body = new Blob([copy], { type: "application/octet-stream" });
   const t0 = performance.now();

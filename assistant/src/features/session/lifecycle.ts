@@ -82,7 +82,7 @@ export function applyPartial(state: SessionState, text: string): SessionState {
 export function combineUtteranceParts(parts: string[]): string {
   const out: string[] = [];
   for (const raw of parts) {
-    const t = raw.trim();
+    const t = raw.replace(/\[(?:mic|system)\]\s*/gi, " ").trim();
     if (!t) continue;
     const last = out[out.length - 1];
     if (!last) {
@@ -98,6 +98,16 @@ export function combineUtteranceParts(parts: string[]): string {
     out.push(t);
   }
   return out.join(" ").trim();
+}
+
+export function combineFinalizedUtterances(
+  parts: string[],
+  providerFinal: string,
+  livePartial: string
+): string {
+  return providerFinal.trim()
+    ? combineUtteranceParts([providerFinal])
+    : combineUtteranceParts([...parts, livePartial]);
 }
 
 /** Manual Ask priority: edited draft → finalized → live. */

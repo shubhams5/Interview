@@ -50,7 +50,8 @@ venv/
 # Generated Vite public KB copy (source of truth: data/questions.v2.json → data/kb/records.jsonl)
 assistant/public/kb/records.jsonl
 
-# LLM secrets (Step 9 moves keys to OS keyring)
+# Local LLM config and secrets
+**/llm_settings.json
 **/llm_secrets.json
 
 /assistant/src-tauri/target/

@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from app.core.normalize import fingerprint_question, normalize_query
+from app.core.normalize import clean_transcript_text, fingerprint_question, normalize_query
 
 COMPARE_RE = re.compile(
     r"\b(difference|differences|differ|vs\.?|versus|compare|comparison|between)\b",
@@ -27,6 +27,11 @@ SCENARIO_RE = re.compile(
     r"one million|globally distributed|multi-region|zero data loss|"
     r"walkthrough|internal architecture"
     r")\b",
+    re.I,
+)
+_RELATIONAL_FOLLOWUP = re.compile(
+    r"\?\s*(?:(?:and|also)\s+)?(?:do|does|can|could|will|would|how\s+do|how\s+does)\s+"
+    r"(?:they|these|those|it|this)\s+(?:connect|relate|interact|work\s+together)\b",
     re.I,
 )
 
@@ -214,7 +219,7 @@ def _trouble_concepts(q: str) -> list[str]:
 
 
 def analyze_query(question: str) -> QueryAnalysis:
-    original = question.strip()
+    original = clean_transcript_text(question)
     normalized = normalize_query(original)
     fp = fingerprint_question(original)
 
@@ -264,6 +269,22 @@ def analyze_query(question: str) -> QueryAnalysis:
             reason="Scenario / design question — multi-evidence retrieval",
             fingerprint=fp,
         )
+
+    followup = _RELATIONAL_FOLLOWUP.search(normalized)
+    if followup:
+        primary_question = normalized[: followup.start() + 1]
+        concept, qualifiers = _definition_concept(primary_question)
+        if concept:
+            return QueryAnalysis(
+                original=original,
+                normalized=normalized,
+                intent="definition_followup",
+                concepts=[concept],
+                qualifiers=qualifiers,
+                needs_synthesis=True,
+                reason="Definition with relational follow-up — synthesize answer",
+                fingerprint=fp,
+            )
 
     concept, qualifiers = _definition_concept(normalized)
     # Tighten well-known subjects so FTS/concept cover hit the right rows

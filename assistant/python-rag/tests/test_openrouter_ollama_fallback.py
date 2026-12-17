@@ -14,6 +14,7 @@ from app.llm.openai_compat import (
     LlmHttpError,
     complete_chat_completions,
     normalize_message_content,
+    stream_chat_completions,
 )
 from app.llm.providers.base import ProviderResult
 from app.llm.providers.openrouter import OpenRouterProvider
@@ -53,6 +54,37 @@ def _fake_client(status: int, body: Any, *, text: Optional[str] = None, raise_on
             if raise_on_post is not None:
                 raise raise_on_post
             return FakeResp()
+
+    return patch("app.llm.openai_compat.httpx.AsyncClient", FakeClient)
+
+
+def _fake_stream_client(lines: list[str]):
+    class FakeResp:
+        status_code = 200
+
+        async def aiter_lines(self):
+            for line in lines:
+                yield line
+
+    class StreamContext:
+        async def __aenter__(self):
+            return FakeResp()
+
+        async def __aexit__(self, *args):
+            return None
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        def stream(self, *args, **kwargs):
+            return StreamContext()
 
     return patch("app.llm.openai_compat.httpx.AsyncClient", FakeClient)
 
@@ -150,6 +182,29 @@ def test_empty_content_finish_length():
     }
     with pytest.raises(LlmHttpError) as ei:
         asyncio.run(_complete(body))
+    assert ei.value.diag.fallback_reason == "empty_content_finish_length"
+
+
+def test_stream_empty_finish_length_raises_retryable_diagnostic():
+    event = json.dumps(
+        {"choices": [{"delta": {}, "finish_reason": "length"}]}
+    )
+
+    async def consume():
+        async for _ in stream_chat_completions(
+            base_url="https://example.test/v1",
+            api_key="test-key-not-real",
+            model="test-model",
+            messages=[{"role": "user", "content": "hi"}],
+            max_tokens=50,
+            temperature=0.1,
+            timeout_s=5,
+        ):
+            pass
+
+    with _fake_stream_client([f"data: {event}", "data: [DONE]"]):
+        with pytest.raises(LlmHttpError) as ei:
+            asyncio.run(consume())
     assert ei.value.diag.fallback_reason == "empty_content_finish_length"
 
 

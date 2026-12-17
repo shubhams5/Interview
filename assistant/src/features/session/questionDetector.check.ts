@@ -5,6 +5,7 @@
 import {
   AutoSubmitGate,
   classifyUtterance,
+  cleanQuestionTranscript,
   normalizeUtterance,
   shouldAutoSubmit,
   type DetectKind,
@@ -116,5 +117,10 @@ for (const c of CASES) {
 }
 
 assert(normalizeUtterance("What is X?!?") === "what is x", "normalize");
+assert(
+  cleanQuestionTranscript("[system] Next question is What is SSR?") ===
+    "What is SSR?",
+  "remove audio source label and spoken question preamble"
+);
 
 console.log(`questionDetector.check: ok (${CASES.length} cases)`);

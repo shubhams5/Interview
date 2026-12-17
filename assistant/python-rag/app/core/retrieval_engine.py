@@ -141,11 +141,12 @@ class RetrievalEngine:
     def search(self, question: str) -> RetrievalDiagnostics:
         t0 = time.perf_counter()
         analysis = analyze_query(question)
+        search_question = analysis.original
         active = {r["id"]: r for r in self.repo.list_active()}
 
-        exact_id, exact_kind = self.resolve_exact(question, active)
+        exact_id, exact_kind = self.resolve_exact(search_question, active)
 
-        fts_hits = self.repo.fts_search(question, limit=self.settings.retrieval_limit)
+        fts_hits = self.repo.fts_search(search_question, limit=self.settings.retrieval_limit)
         fts_ids = [i for i, _ in fts_hits]
         fts_scores = {i: s for i, s in fts_hits}
 
@@ -169,7 +170,7 @@ class RetrievalEngine:
         dense_scores: dict[str, float] = {}
         dense_diag: dict[str, int] = {}
         try:
-            dense_ids, dense_scores, dense_diag = self._dense_search(question, active)
+            dense_ids, dense_scores, dense_diag = self._dense_search(search_question, active)
         except Exception as e:  # noqa: BLE001
             log.error("Dense retrieval failed — continuing with lexical: %s", e)
             dense_ids, dense_scores, dense_diag = [], {}, {"error": 1}
@@ -194,7 +195,7 @@ class RetrievalEngine:
             (rid, f"{active[rid]['question']}\n{active[rid]['answer'][:1200]}")
             for rid, _ in fused
         ]
-        reranked = self.reranker.rerank(question, docs, top_k=min(20, len(docs)))
+        reranked = self.reranker.rerank(search_question, docs, top_k=min(20, len(docs)))
         rerank_ms = (time.perf_counter() - t_r0) * 1000
         rerank_map: dict[str, float] = {}
         if reranked:
