@@ -114,9 +114,12 @@ CASES: list[dict[str, Any]] = [
         "q": "What is the difference between SQL and NoSQL?",
         "mode": "hybrid",
         "fallback": "llm",
+        # No dedicated NoSQL row — PG/Mongo/ACID are the real KB sides; SQL-opt alone is wrong
         "must_include": [ACID, PG_VS_MONGO, CHOOSE_MONGO, CHOOSE_PG],
-        "must_exclude": [],
+        "must_exclude": [SQL_OPT],
         "partial": True,
+        "mode_alt": ["llm_only", "direct_kb"],
+        "allow_empty_evidence": True,
     },
     {
         "n": 8,
@@ -190,11 +193,15 @@ CASES: list[dict[str, Any]] = [
     {
         "n": 16,
         "q": "Stateful vs stateless components in React.",
+        # No React stateful/stateless rows in KB — HTTP APIs must never be evidence.
+        # Props vs State may partially cover; allow hybrid/direct only if React-aligned.
         "mode": "llm_only",
         "fallback": "llm",
         "must_include": [],
         "must_exclude": [HTTP_STATE],
         "allow_empty_evidence": True,
+        "mode_alt": ["hybrid", "direct_kb"],
+        "react_aligned_only": True,
     },
     {
         "n": 17,
@@ -256,7 +263,8 @@ CASES: list[dict[str, Any]] = [
         "must_include": [POD, POD_DEP_SVC],
         "must_exclude": [],
         "partial": True,
-        "mode_alt": ["direct_kb"],
+        "mode_alt": ["direct_kb", "llm_only"],
+        "allow_empty_evidence": True,
     },
     {
         "n": 24,

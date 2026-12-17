@@ -1,0 +1,84 @@
+name: Assistant CI
+
+on:
+  push:
+    paths:
+      - "assistant/**"
+      - "data/**"
+      - "scripts/**"
+      - ".github/workflows/assistant.yml"
+  pull_request:
+    paths:
+      - "assistant/**"
+      - "data/**"
+      - "scripts/**"
+      - ".github/workflows/assistant.yml"
+
+jobs:
+  node:
+    name: Assistant frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: assistant
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: assistant/package-lock.json
+
+      - run: npm ci
+      - run: npm run kb:sync
+      - run: npm run kb:check
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run check:all
+
+      - name: Privacy term scan (optional)
+        working-directory: .
+        run: |
+          if [ -f private-data/terms.txt ]; then
+            node scripts/privacy-scan.mjs
+          else
+            echo "Skip privacy-scan (no private-data/terms.txt)"
+          fi
+
+  python:
+    name: Assistant python-rag
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: assistant/python-rag
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: assistant/python-rag/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sync KB from questions.v2.json
+        working-directory: .
+        run: node assistant/scripts/kb_sync.mjs && node assistant/scripts/kb_sync.mjs --check
+
+      - name: Run pytest
+        run: pytest -q
+
+      - name: Hermetic e2e smoke
+        working-directory: assistant
+        run: node scripts/e2e_smoke.mjs
+        env:
+          RAG_PYTHON: python

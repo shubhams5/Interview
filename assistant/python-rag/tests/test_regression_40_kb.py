@@ -1,7 +1,4 @@
-"""40-question KB regression — modes, evidence IDs, fallback, attribution.
-
-Loads real questions.v2.json. No live LLM / embeddings / full pytest suite.
-"""
+"""40-question KB regression against frozen fixture KB (not live questions.v2)."""
 
 from __future__ import annotations
 
@@ -11,22 +8,21 @@ from pathlib import Path
 import pytest
 
 from app.core.answer_generator import AnswerGenerator
-from app.core.reranker import CrossEncoderReranker
-from app.embeddings.embedding_service import EmbeddingService
 from app.schemas.knowledge import KnowledgeRecordIn
 from app.schemas.retrieval import AskRequest
 from tests.fixtures.regression_40_kb import CASES
 from tests.test_kb_first_aggregator import TrackingLlm, _engine
 
-
-def _v2_path() -> Path:
-    return Path(__file__).resolve().parents[3] / "data" / "questions.v2.json"
+_FROZEN = Path(__file__).resolve().parent / "fixtures" / "kb_frozen.jsonl"
 
 
-def _load_full_v2(repo) -> int:
-    rows = json.loads(_v2_path().read_text(encoding="utf-8"))
+def _load_frozen(repo) -> int:
+    assert _FROZEN.is_file(), f"missing frozen fixture {_FROZEN}"
     ins = []
-    for r in rows:
+    for line in _FROZEN.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        r = json.loads(line)
         q = r.get("question") or ""
         a = r.get("answer") or ""
         if not q or not a:
@@ -48,9 +44,9 @@ def _load_full_v2(repo) -> int:
 
 
 @pytest.fixture
-def v2_repo(repo, settings):
-    n = _load_full_v2(repo)
-    assert n >= 300
+def frozen_repo(repo, settings):
+    n = _load_frozen(repo)
+    assert n >= 40
     return repo
 
 
@@ -62,7 +58,6 @@ def _assert_case(gen: AnswerGenerator, case: dict) -> None:
     )
 
     ids = [c.id for c in plan.evidence]
-    # Attribution = contributing selected only (plan.evidence == agg.selected)
     if case.get("fallback") == "none":
         assert plan.decision == "direct_kb"
         assert plan.use_llm is False
@@ -72,6 +67,14 @@ def _assert_case(gen: AnswerGenerator, case: dict) -> None:
 
     for bad in case.get("must_exclude") or []:
         assert bad not in ids, f"Q{case['n']}: excluded {bad} in {ids}"
+
+    if case.get("react_aligned_only") and ids:
+        for c in plan.evidence:
+            topic = (c.topic or "").lower()
+            blob = f"{c.question}\n{c.answer}".lower()
+            assert "react" in topic or "react" in blob, (
+                f"Q{case['n']}: non-React evidence {c.id}"
+            )
 
     must = case.get("must_include") or []
     if must:
@@ -88,7 +91,6 @@ def _assert_case(gen: AnswerGenerator, case: dict) -> None:
         )
 
     if case.get("partial"):
-        # Hybrid path for partial coverage (or direct if unexpectedly complete)
         assert plan.decision in ("hybrid", "direct_kb"), case["n"]
 
     if case["mode"] == "llm_only" and case.get("allow_empty_evidence"):
@@ -97,14 +99,14 @@ def _assert_case(gen: AnswerGenerator, case: dict) -> None:
 
 
 @pytest.mark.parametrize("case", CASES, ids=[f"Q{c['n']}" for c in CASES])
-def test_regression_40_case(v2_repo, settings, case):
-    gen = AnswerGenerator(_engine(v2_repo, settings), TrackingLlm(), settings)
+def test_regression_40_case(frozen_repo, settings, case):
+    gen = AnswerGenerator(_engine(frozen_repo, settings), TrackingLlm(), settings)
     _assert_case(gen, case)
 
 
-def test_regression_40_unrelated_rejected(v2_repo, settings):
+def test_regression_40_unrelated_rejected(frozen_repo, settings):
     """Q16/32/34/36: unrelated families must not become evidence."""
-    gen = AnswerGenerator(_engine(v2_repo, settings), TrackingLlm(), settings)
+    gen = AnswerGenerator(_engine(frozen_repo, settings), TrackingLlm(), settings)
     checks = {
         16: "node-js-http-fundamentals-1hkckkv",
         32: "system-design-scalability-and-reliability-d1l4ov",
@@ -118,24 +120,36 @@ def test_regression_40_unrelated_rejected(v2_repo, settings):
         assert bad not in ids, f"Q{n}: {bad} still in evidence {ids}"
 
 
-def test_regression_40_missed_relevant_present(v2_repo, settings):
-    """Q6/9/12/13/20-22/24/25/32: relevant rows must surface when present in v2."""
-    gen = AnswerGenerator(_engine(v2_repo, settings), TrackingLlm(), settings)
+def test_regression_40_missed_relevant_present(frozen_repo, settings):
+    """Relevant rows must surface when present in frozen fixture."""
+    gen = AnswerGenerator(_engine(frozen_repo, settings), TrackingLlm(), settings)
     want = {
-        6: ["node-js-authentication-and-operations-b2vm9c",
+        6: [
+            "node-js-authentication-and-operations-b2vm9c",
             "node-js-authentication-and-operations-s18stf",
-            "node-js-authentication-and-operations-fzmyzm"],
+            "node-js-authentication-and-operations-fzmyzm",
+        ],
         9: ["node-js-node-runtime-s44aiz"],
         12: ["nestjs-nestjs-architecture-gy5qmt"],
         13: ["node-js-authentication-and-operations-b2vm9c"],
         20: ["javascript-javascript-execution-2j9lyc"],
         21: ["nestjs-nestjs-architecture-gy5qmt"],
         22: ["react-react-core-1t5a7kt", "react-state-and-props-uje7eh"],
-        24: ["sql-query-optimization-zml3t", "sql-query-optimization-1cq7wuz",
-             "sql-query-optimization-lbqst9", "sql-query-optimization-1wkb9kx"],
-        25: ["node-js-node-backend-core-1jguo2z", "javascript-javascript-execution-1d1i8pa"],
-        32: ["sql-query-optimization-1cq7wuz", "sql-query-optimization-150jvx4",
-             "sql-query-optimization-1wkb9kx"],
+        24: [
+            "sql-query-optimization-zml3t",
+            "sql-query-optimization-1cq7wuz",
+            "sql-query-optimization-lbqst9",
+            "sql-query-optimization-1wkb9kx",
+        ],
+        25: [
+            "node-js-node-backend-core-1jguo2z",
+            "javascript-javascript-execution-1d1i8pa",
+        ],
+        32: [
+            "sql-query-optimization-1cq7wuz",
+            "sql-query-optimization-150jvx4",
+            "sql-query-optimization-1wkb9kx",
+        ],
     }
     by_n = {c["n"]: c for c in CASES}
     for n, ids_want in want.items():
@@ -146,11 +160,10 @@ def test_regression_40_missed_relevant_present(v2_repo, settings):
         )
 
 
-def test_source_attribution_contributing_only(v2_repo, settings):
-    gen = AnswerGenerator(_engine(v2_repo, settings), TrackingLlm(), settings)
+def test_source_attribution_contributing_only(frozen_repo, settings):
+    gen = AnswerGenerator(_engine(frozen_repo, settings), TrackingLlm(), settings)
     plan = gen.plan(AskRequest(question="How does the Node.js event loop work?"))
     assert plan.aggregation is not None
     assert set(plan.aggregation.source_ids) == {c.id for c in plan.evidence}
-    # Rejected / related candidates must not appear in sources
     rejected = {c.id for c in plan.diagnostics.rejected}
     assert not (rejected & set(plan.aggregation.source_ids))

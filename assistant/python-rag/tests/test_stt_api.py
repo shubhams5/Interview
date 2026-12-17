@@ -17,9 +17,11 @@ class FakeEngine(SttEngine):
     def __init__(self):
         super().__init__(model_name="fake.en", device="cpu", compute_type="int8")
         self._model = object()  # mark loaded
+        self._state = "ready"
         self.calls = 0
 
     def try_load(self) -> bool:
+        self._state = "ready"
         return True
 
     def transcribe(self, pcm, *, language: str = "en"):

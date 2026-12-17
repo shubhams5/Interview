@@ -30,6 +30,11 @@ export interface SessionState {
   enhancing?: boolean;
   enhanceError?: string;
   timingsLabel?: string;
+  /** Stream died after tokens — keep partial, do not append second answer */
+  interrupted?: boolean;
+  /** Actual provider/model from response metadata */
+  llmProvider?: string;
+  llmModel?: string;
   /** Bumps on each new pipeline start */
   requestId: number;
   /** Bumps on Clear — reject stale async writes */
@@ -155,6 +160,9 @@ export function beginSubmit(state: SessionState, question: string): SessionState
     enhancing: false,
     enhanceError: undefined,
     timingsLabel: undefined,
+    interrupted: false,
+    llmProvider: undefined,
+    llmModel: undefined,
     requestId: state.requestId + 1,
   };
 }
@@ -191,6 +199,27 @@ export function applyError(
 }
 
 /**
+ * Mid-stream failure after tokens: keep partial answer, mark interrupted.
+ * Never append a second answer here — caller must not fall back to /ask.
+ */
+export function applyInterrupted(
+  state: SessionState,
+  requestId: number,
+  clearEpoch: number,
+  patch: Partial<SessionState> = {}
+): SessionState {
+  if (requestId !== state.requestId || clearEpoch !== state.clearEpoch) return state;
+  return {
+    ...state,
+    status: "complete",
+    enhancing: false,
+    ...patch,
+    interrupted: true,
+    enhanceError: patch.enhanceError ?? state.enhanceError ?? "Answer interrupted",
+  };
+}
+
+/**
  * Clear UI content. Keeps listening flag to caller.
  * Cancels conceptually via clearEpoch bump — caller must abort network.
  */
@@ -218,9 +247,26 @@ export function answerDisplayText(state: SessionState, listening: boolean): stri
 }
 
 export function answerSourceLabel(state: SessionState): string | null {
+  const providerBit =
+    state.llmProvider || state.llmModel
+      ? [state.llmProvider, state.llmModel].filter(Boolean).join(" · ")
+      : "";
+  if (state.interrupted) {
+    const base =
+      state.mode === "kb" || state.mode === "fast-path"
+        ? "KB answer"
+        : state.mode === "ai-enhanced"
+          ? "AI enhanced"
+          : "AI answer";
+    return providerBit ? `${base} (interrupted · ${providerBit})` : `${base} (interrupted)`;
+  }
   if (state.mode === "kb" || state.mode === "kb-enhancing") return "KB answer";
-  if (state.mode === "ai-enhanced") return "AI enhanced";
+  if (state.mode === "ai-enhanced") {
+    return providerBit ? `AI enhanced · ${providerBit}` : "AI enhanced";
+  }
   if (state.mode === "fast-path") return "KB answer";
-  if (state.mode === "llm") return "AI answer";
+  if (state.mode === "llm") {
+    return providerBit ? `AI answer · ${providerBit}` : "AI answer";
+  }
   return null;
 }

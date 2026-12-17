@@ -97,7 +97,8 @@ def test_config_store_masks_key(tmp_path):
     assert pub["openrouter_key_configured"] is True
     assert "abcdefghijklmnop" not in pub["openrouter_key_masked"]
     assert "…" in pub["openrouter_key_masked"] or "****" in pub["openrouter_key_masked"]
-    # reload
+    # Keys are memory-only (OS keyring / env persist) — never rewrite llm_secrets.json
+    assert not store.secrets_path.is_file()
     store2 = ProviderConfigStore(tmp_path)
     store2.load()
-    assert store2.cfg.openrouter_api_key.startswith("sk-or")
+    assert store2.cfg.openrouter_api_key == ""

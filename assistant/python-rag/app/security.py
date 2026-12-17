@@ -6,7 +6,7 @@ from typing import Callable, Optional
 
 from fastapi import Header, HTTPException
 
-_token_getter: Callable[[], str] = lambda: "dev-token-change-me"
+_token_getter: Callable[[], str] = lambda: ""
 
 
 def set_token_getter(getter: Callable[[], str]) -> None:

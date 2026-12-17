@@ -19,6 +19,12 @@ DIM = 384
 MODEL = "BAAI/bge-small-en-v1.5"
 
 
+@pytest.fixture(autouse=True)
+def _disable_stt_preload(monkeypatch):
+    """Hermetic suite never downloads/loads Faster-Whisper (stt_preload default True)."""
+    monkeypatch.setenv("RAG_STT_PRELOAD", "0")
+
+
 def fake_encoder(texts: list[str]) -> np.ndarray:
     """Deterministic mock — no HF download."""
     rows = []

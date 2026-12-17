@@ -1,0 +1,13 @@
+{
+  "count": 1,
+  "note": "Previous KB ids absent from questions.v2.json and not mapped in id-aliases.json. Add mappings or accept removal.",
+  "orphans": [
+    {
+      "id": "private-e2e-only-1",
+      "question": "What is private e2e topic xyzzy?",
+      "topic": "Private",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    }
+  ]
+}

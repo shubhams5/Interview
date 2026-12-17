@@ -416,13 +416,22 @@ def test_concurrent_overrides_isolated():
     assert or_p.model == "openrouter-model"
 
 
-def test_v2_json_aliases_present():
-    path = Path(__file__).resolve().parents[3] / "data" / "questions.v2.json"
-    if not path.is_file():
-        path = Path(__file__).resolve().parents[2] / ".." / ".." / "data" / "questions.v2.json"
-    rows = json.loads(path.read_text(encoding="utf-8"))
-    rec = next(r for r in rows if r.get("id") == EVENT_LOOP_ID)
+def test_generated_kb_aliases_present():
+    """Aliases live on generated data/kb/records.jsonl (overlay), not questions.v2.json."""
+    root = Path(__file__).resolve().parents[3]
+    path = root / "data" / "kb" / "records.jsonl"
+    assert path.is_file(), "run npm run kb:sync first"
+    rec = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if row.get("id") == EVENT_LOOP_ID:
+            rec = row
+            break
+    assert rec is not None, f"{EVENT_LOOP_ID} missing from generated KB"
     aliases = rec.get("aliases") or []
+    assert isinstance(aliases, list)
     assert "Explain event loop in JavaScript." in aliases
     assert not any("node" in a.lower() for a in aliases)
 

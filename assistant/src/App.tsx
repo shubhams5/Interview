@@ -27,12 +27,26 @@ import {
   mark,
   summarizePipelineMarks,
 } from "./features/metrics/pipelineMarks";
+import {
+  activeQuestionLatency,
+  rememberQuestionLatency,
+  summarizeRecentQuestionLatencies,
+} from "./features/metrics/questionLatency";
 import { formatTimings, nowMs, type PipelineTimings } from "./features/metrics/timing";
 import {
   BackendUnavailableError,
   sidecarAsk,
+  sidecarAskStream,
   syncLlmSettingsToBackend,
+  syncRetrievalSettingsToBackend,
 } from "./features/rag/localSidecar";
+import {
+  createStreamAccum,
+  markStreamAborted,
+  reduceStreamEvent,
+  sessionModeFromAnswerType,
+  type StreamAccum,
+} from "./features/rag/streamAnswer";
 import {
   getAudioPrep,
   retryAudioPrep,
@@ -48,14 +62,16 @@ import {
   applyError,
   applyFinalUtterance,
   applyFinalizing,
+  applyInterrupted,
   applyPartial,
+  applyStreaming,
   beginSubmit,
   combineUtteranceParts,
   createSession,
   resolveManualQuestion,
-  shouldSubmitUtterance,
   type SessionState,
 } from "./features/session/lifecycle";
+import { AutoSubmitGate } from "./features/session/questionDetector";
 import { loadSettings, saveSettings } from "./features/settings/storage";
 import {
   collectSetupStatusAsync,
@@ -162,6 +178,7 @@ export default function App() {
   const utterancePartsRef = useRef<string[]>([]);
   const suppressAutoSubmitRef = useRef(false);
   const submitLockRef = useRef(false);
+  const autoSubmitGateRef = useRef(new AutoSubmitGate());
   const settingsRef = useRef(settings);
   const sessionRef = useRef(session);
   useEffect(() => {
@@ -257,6 +274,13 @@ export default function App() {
       ollama_base_url: settings.ollamaBaseUrl || undefined,
       ollama_model: settings.ollamaModel || undefined,
       ollama_keep_alive: settings.ollamaKeepAlive || undefined,
+      groq_model: settings.groqModel || undefined,
+      gemini_model: settings.geminiModel || undefined,
+    });
+    void syncRetrievalSettingsToBackend({
+      embeddingProvider: settings.embeddingProvider,
+      rerankEnabled: settings.rerankEnabled,
+      kbRelevanceThreshold: settings.kbRelevanceThreshold,
     });
     return subscribeAudioPrep(setAudioPrep);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -277,11 +301,13 @@ export default function App() {
   }, [settings.localSttUrl, settings.audioInputMode]);
 
   useEffect(() => {
+    const micPump = micPumpRef.current;
+    const sysPump = sysPumpRef.current;
     return () => {
       void micTestRef.current?.stop();
       void sysTestRef.current?.stop();
-      micPumpRef.current.stop();
-      sysPumpRef.current.stop();
+      micPump.stop();
+      sysPump.stop();
     };
   }, []);
 
@@ -414,6 +440,13 @@ export default function App() {
         ollama_base_url: validated.ollamaBaseUrl || undefined,
         ollama_model: validated.ollamaModel || undefined,
         ollama_keep_alive: validated.ollamaKeepAlive || undefined,
+        groq_model: validated.groqModel || undefined,
+        gemini_model: validated.geminiModel || undefined,
+      });
+      void syncRetrievalSettingsToBackend({
+        embeddingProvider: validated.embeddingProvider,
+        rerankEnabled: validated.rerankEnabled,
+        kbRelevanceThreshold: validated.kbRelevanceThreshold,
       });
       void syncOpenRouterKeyToBackend();
       // Keep interactive while Settings stay open
@@ -498,7 +531,13 @@ export default function App() {
           ? {
               ...prev,
               status: prev.answer ? "complete" : "idle",
-              error: `Switched to ${choice === "ollama" ? "Ollama" : "OpenRouter"} — request cancelled`,
+              error: `Switched to ${
+                choice === "ollama"
+                  ? "Ollama"
+                  : choice === "chain"
+                    ? "Auto chain"
+                    : "OpenRouter"
+              } — request cancelled`,
               requestId: prev.requestId + 1,
             }
           : { ...prev, error: undefined }
@@ -530,12 +569,12 @@ export default function App() {
     ) => {
       const q = question.trim();
       if (!q) return;
-      if (submitLockRef.current) return;
-      submitLockRef.current = true;
 
+      // New question always wins — abort prior stream; ignore its late events via requestId
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+      submitLockRef.current = true;
 
       const submitMeta = { requestId: 0, clearEpoch: 0 };
       setSession((prev) => {
@@ -549,30 +588,54 @@ export default function App() {
 
       const timings: PipelineTimings = {};
       if (speechFinalizeMs != null) timings.sttFinalizeMs = speechFinalizeMs;
+      const latId = activeQuestionLatency.begin();
+      activeQuestionLatency.markOnce("final_text");
+      activeQuestionLatency.markOnce("question_submitted");
+      if (typeof console !== "undefined" && console.debug) {
+        console.debug("[latency] question_submitted", latId);
+      }
 
-      // Phase 1: Python FastAPI is the only Ask/RAG backend — no TS fallback.
-      try {
-        const tSide = nowMs();
-        const personal = personalContext.getSummary();
-        const includePersonal =
-          settings.sendPersonalContextToLlm && Boolean(personal.text.trim());
-        setExternalContextWarn(includePersonal);
-        const side = await sidecarAsk(q, {
-          answerLength: answerLengthOverride ?? settings.answerLengthMode,
-          personal: includePersonal ? personal.text : undefined,
-          signal: controller.signal,
-          providerMode: settings.llmProviderMode,
-          openrouterModel: settings.primaryModel || undefined,
-          ollamaModel: settings.ollamaModel || undefined,
-          ollamaBaseUrl: settings.ollamaBaseUrl || undefined,
-        });
-        if (controller.signal.aborted) {
-          submitLockRef.current = false;
-          return;
-        }
-        timings.retrievalMs = side.diagnostics?.retrieval_ms ?? nowMs() - tSide;
+      const askOpts = {
+        answerLength: answerLengthOverride ?? settings.answerLengthMode,
+        personal: undefined as string | undefined,
+        signal: controller.signal,
+        providerMode: settings.llmProviderMode,
+        openrouterModel: settings.primaryModel || undefined,
+        ollamaModel: settings.ollamaModel || undefined,
+        ollamaBaseUrl: settings.ollamaBaseUrl || undefined,
+      };
+      const personal = personalContext.getSummary();
+      const includePersonal =
+        settings.sendPersonalContextToLlm && Boolean(personal.text.trim());
+      setExternalContextWarn(includePersonal);
+      if (includePersonal) askOpts.personal = personal.text;
+
+      const finishLatency = (acc: StreamAccum) => {
+        activeQuestionLatency.applyBackend(
+          (acc.latency as Parameters<typeof activeQuestionLatency.applyBackend>[0]) ||
+            undefined,
+          acc.requestId
+        );
+        activeQuestionLatency.markOnce("answer_complete");
+        const latSnap = activeQuestionLatency.snapshot();
+        rememberQuestionLatency(latSnap);
+      };
+
+      const sourcesFromAcc = (acc: StreamAccum): RetrievedHit[] =>
+        (acc.sources || []).map((s) => ({
+          id: s.id,
+          question: s.question,
+          answer: s.answer,
+          topic: s.topic,
+          category: s.topic,
+          score: s.score,
+          selectionRole: "used",
+          selectionReason: s.reason || s.role,
+        }));
+
+      const applyAskResult = (side: Awaited<ReturnType<typeof sidecarAsk>>) => {
+        timings.retrievalMs = side.diagnostics?.retrieval_ms ?? timings.retrievalMs;
         if (side.generation_ms != null) timings.llmTotalMs = side.generation_ms;
-        // Response metadata is authoritative for actual provider
         timings.llmProvider = side.llm_provider || undefined;
         timings.llmModel = side.llm_model || side.answer_type;
         timings.llmFallback = Boolean(side.llm_used_fallback);
@@ -583,6 +646,12 @@ export default function App() {
         if (!side.llm_provider && side.answer_type === "kb_grounded") {
           timings.llmProvider = "python-backend";
         }
+        activeQuestionLatency.applyBackend(
+          side.latency || undefined,
+          side.request_id || undefined
+        );
+        activeQuestionLatency.markOnce("answer_complete");
+        rememberQuestionLatency(activeQuestionLatency.snapshot());
         const sideHits: RetrievedHit[] = (side.sources || []).map((s) => ({
           id: s.id,
           question: s.question,
@@ -604,49 +673,221 @@ export default function App() {
               timingsLabel: formatTimings(timings),
             })
           );
-          submitLockRef.current = false;
           return;
         }
-        const mode =
-          side.answer_type === "kb_grounded"
-            ? "kb"
-            : side.answer_type === "hybrid"
-              ? "ai-enhanced"
-              : "llm";
         setSession((prev) =>
           applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
             answer: side.answer || sideHits[0]?.answer || "",
-            mode,
+            mode: sessionModeFromAnswerType(side.answer_type),
             enhancing: false,
             enhanceError: side.error || undefined,
+            interrupted: false,
+            llmProvider: side.llm_provider || undefined,
+            llmModel: side.llm_model || undefined,
+            timingsLabel: formatTimings(timings),
+          })
+        );
+      };
+
+      let sawToken = false;
+      try {
+        const tSide = nowMs();
+        let acc = createStreamAccum();
+        let firstTokenAt: number | null = null;
+
+        await sidecarAskStream(q, {
+          ...askOpts,
+          onEvent: (ev) => {
+            if (controller.signal.aborted) {
+              acc = markStreamAborted(acc);
+              return;
+            }
+            acc = reduceStreamEvent(acc, ev);
+            if (acc.gotToken) sawToken = true;
+            if (acc.retrievalMs != null) timings.retrievalMs = acc.retrievalMs;
+            else if (!timings.retrievalMs) timings.retrievalMs = nowMs() - tSide;
+
+            if (ev.event === "meta" && acc.kbImmediate && acc.text) {
+              const mode = sessionModeFromAnswerType(acc.answerType);
+              setSources(sourcesFromAcc(acc));
+              if (!acc.useLlm) {
+                setSession((prev) =>
+                  applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+                    answer: acc.text,
+                    mode,
+                    enhancing: false,
+                    interrupted: false,
+                    timingsLabel: formatTimings(timings),
+                  })
+                );
+              } else {
+                setSession((prev) =>
+                  applyStreaming(
+                    prev,
+                    submitMeta.requestId,
+                    submitMeta.clearEpoch,
+                    acc.text,
+                    { mode: "kb-enhancing", enhancing: true }
+                  )
+                );
+              }
+            }
+
+            if (ev.event === "token" && acc.gotToken) {
+              if (firstTokenAt == null) {
+                firstTokenAt = nowMs();
+                timings.llmTtftMs = firstTokenAt - tSide;
+                activeQuestionLatency.markOnce("first_token");
+              }
+              setSession((prev) =>
+                applyStreaming(
+                  prev,
+                  submitMeta.requestId,
+                  submitMeta.clearEpoch,
+                  acc.text,
+                  {
+                    mode: sessionModeFromAnswerType(acc.answerType),
+                    enhancing: false,
+                  }
+                )
+              );
+            }
+          },
+        });
+
+        if (controller.signal.aborted) return;
+
+        if (acc.fallbackToAsk) {
+          const side = await sidecarAsk(q, askOpts);
+          if (controller.signal.aborted) return;
+          applyAskResult(side);
+          return;
+        }
+
+        if (acc.interrupted) {
+          timings.llmProvider = acc.llmProvider || timings.llmProvider;
+          timings.llmModel = acc.llmModel || timings.llmModel;
+          timings.llmFallback = Boolean(acc.llmUsedFallback);
+          timings.llmPreferredMode =
+            acc.llmPreferredMode || settings.llmProviderMode || undefined;
+          if (acc.llmPrimaryMs != null) timings.llmPrimaryMs = acc.llmPrimaryMs;
+          if (acc.llmFallbackMs != null) timings.llmFallbackMs = acc.llmFallbackMs;
+          if (firstTokenAt != null) timings.llmTotalMs = nowMs() - tSide;
+          finishLatency(acc);
+          setSources(sourcesFromAcc(acc));
+          setSession((prev) =>
+            applyInterrupted(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+              answer: acc.text,
+              mode: sessionModeFromAnswerType(acc.answerType),
+              llmProvider: acc.llmProvider,
+              llmModel: acc.llmModel,
+              enhanceError: acc.error || "Answer interrupted",
+              timingsLabel: formatTimings(timings),
+            })
+          );
+          return;
+        }
+
+        timings.llmProvider = acc.llmProvider || timings.llmProvider;
+        timings.llmModel = acc.llmModel || acc.answerType || timings.llmModel;
+        timings.llmFallback = Boolean(acc.llmUsedFallback);
+        timings.llmPreferredMode =
+          acc.llmPreferredMode || settings.llmProviderMode || undefined;
+        if (acc.llmPrimaryMs != null) timings.llmPrimaryMs = acc.llmPrimaryMs;
+        if (acc.llmFallbackMs != null) timings.llmFallbackMs = acc.llmFallbackMs;
+        if (!acc.llmProvider && acc.answerType === "kb_grounded") {
+          timings.llmProvider = "python-backend";
+        }
+        if (firstTokenAt != null) timings.llmTotalMs = nowMs() - tSide;
+        finishLatency(acc);
+        setSources(sourcesFromAcc(acc));
+        setSession((prev) =>
+          applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+            answer: acc.text,
+            mode: sessionModeFromAnswerType(acc.answerType),
+            enhancing: false,
+            interrupted: false,
+            llmProvider: acc.llmProvider,
+            llmModel: acc.llmModel,
             timingsLabel: formatTimings(timings),
           })
         );
       } catch (err) {
-        if (controller.signal.aborted) {
-          submitLockRef.current = false;
+        if (controller.signal.aborted) return;
+        const isAbort =
+          (err instanceof DOMException && err.name === "AbortError") ||
+          (err instanceof Error && err.name === "AbortError");
+        if (isAbort) return;
+
+        if (sawToken) {
+          // Mid-stream transport failure — keep partial, no /ask second answer
+          setSession((prev) =>
+            applyInterrupted(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+              answer: prev.answer,
+              mode: prev.mode || "llm",
+              enhanceError: err instanceof Error ? err.message : String(err),
+              timingsLabel: formatTimings(timings),
+            })
+          );
           return;
         }
-        const msg =
-          err instanceof BackendUnavailableError
-            ? err.message
-            : err instanceof Error
-              ? err.message
-              : String(err);
-        setSession((prev) =>
-          applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
-            status: "error",
-            answer: msg,
-            error: msg,
-            enhancing: false,
-            timingsLabel: formatTimings(timings),
-          })
-        );
+
+        // Failure before first token → one /ask fallback
+        try {
+          const side = await sidecarAsk(q, askOpts);
+          if (controller.signal.aborted) return;
+          applyAskResult(side);
+          return;
+        } catch (askErr) {
+          if (controller.signal.aborted) return;
+          const msg =
+            askErr instanceof BackendUnavailableError
+              ? askErr.message
+              : askErr instanceof Error
+                ? askErr.message
+                : err instanceof Error
+                  ? err.message
+                  : String(err);
+          setSession((prev) =>
+            applyError(prev, submitMeta.requestId, submitMeta.clearEpoch, {
+              status: "error",
+              answer: msg,
+              error: msg,
+              enhancing: false,
+              timingsLabel: formatTimings(timings),
+            })
+          );
+        }
       } finally {
-        submitLockRef.current = false;
+        if (abortRef.current === controller) {
+          submitLockRef.current = false;
+        }
       }
     },
     [settings]
+  );
+
+  const tryAutoSubmit = useCallback(
+    (utterance: string, speechFinalizeMs?: number) => {
+      const cleaned = utterance.trim();
+      if (!cleaned) return false;
+      const s = settingsRef.current;
+      const decision = autoSubmitGateRef.current.decide(cleaned, {
+        mode: s.questionTriggerMode ?? "questionsOnly",
+        cooldownMs: s.autoSubmitCooldownMs ?? 3000,
+      });
+      if (!decision.shouldSubmit) {
+        if (typeof console !== "undefined" && console.debug) {
+          console.debug("[question]", decision.kind, decision.reason);
+        }
+        return false;
+      }
+      // New question while answer in flight → runPipeline aborts prior stream
+      autoSubmitGateRef.current.recordSubmit(cleaned);
+      void runPipeline(cleaned, speechFinalizeMs);
+      return true;
+    },
+    [runPipeline]
   );
 
   const scheduleSubmit = useCallback(
@@ -657,16 +898,12 @@ export default function App() {
       const pause = Math.max(0, settingsRef.current.pauseMs ?? 0);
       debounceRef.current = window.setTimeout(() => {
         if (suppressAutoSubmitRef.current) return;
-        const cleaned = utterance.trim();
-        const current = sessionRef.current;
-        if (!shouldSubmitUtterance(cleaned, current.submittedQuestion)) return;
         const sinceMark = marked != null ? nowMs() - marked : undefined;
         speechMarkRef.current = null;
-        // Pass pause separately; runPipeline stores as speechFinalizeMs for label
-        void runPipeline(cleaned, sinceMark ?? pause);
+        tryAutoSubmit(utterance, sinceMark ?? pause);
       }, pause);
     },
-    [runPipeline]
+    [tryAutoSubmit]
   );
 
   const toggleListen = useCallback(async () => {
@@ -718,11 +955,8 @@ export default function App() {
 
         setSession((s) => applyFinalUtterance(s, combined));
         setDraft(combined);
-        const current = sessionRef.current;
-        // Mic stop: submit immediately — no pauseMs debounce
-        if (shouldSubmitUtterance(combined, current.submittedQuestion)) {
-          void runPipeline(combined, sttFinalizeMs);
-        } else {
+        // Mic stop: gate by questionTriggerMode (manual → draft only)
+        if (!tryAutoSubmit(combined, sttFinalizeMs)) {
           setSession((s) => ({
             ...s,
             status: s.answer ? "complete" : "idle",
@@ -745,6 +979,7 @@ export default function App() {
     }
 
     beginListenCycle();
+    activeQuestionLatency.resetListen();
     setStarting(true);
     utterancePartsRef.current = [];
     suppressAutoSubmitRef.current = false;
@@ -855,6 +1090,7 @@ export default function App() {
     finalizing,
     runPipeline,
     scheduleSubmit,
+    tryAutoSubmit,
     settings.audioInputMode,
     settings.autoSubmitOnSilence,
     settings.localSttUrl,
@@ -1044,6 +1280,7 @@ export default function App() {
               }
               aria-label="AI provider"
             >
+              <option value="chain">Auto chain</option>
               <option value="openrouter">OpenRouter</option>
               <option value="ollama">Ollama</option>
             </select>
@@ -1512,17 +1749,118 @@ export default function App() {
                         patchForm({ autoSubmitOnSilence: e.target.checked })
                       }
                     />
-                    Automatic submission on silence
+                    Commit utterance on silence (still gated by trigger mode)
                   </label>
+                  <label className="settings-row">
+                    Auto-submit trigger
+                    <select
+                      value={form.questionTriggerMode}
+                      disabled={listening}
+                      onChange={(e) =>
+                        patchForm({
+                          questionTriggerMode: e.target.value as OverlaySettings["questionTriggerMode"],
+                        })
+                      }
+                    >
+                      <option value="questionsOnly">
+                        Questions only (saves LLM quota)
+                      </option>
+                      <option value="everyUtterance">
+                        Every utterance (legacy)
+                      </option>
+                      <option value="manual">Manual — Ask button only</option>
+                    </select>
+                  </label>
+                  <p className="hint">
+                    Default: only questions and explain prompts auto-submit after
+                    silence. Statements, filler (“okay”, “thanks”), and short
+                    fragments are ignored. Duplicate questions within 20s and a
+                    short cooldown between submits also block auto-submit. A new
+                    detected question cancels the in-flight answer.
+                  </p>
+                  <label className="settings-row">
+                    Auto-submit cooldown (ms)
+                    <input
+                      type="number"
+                      min={0}
+                      max={30000}
+                      value={form.autoSubmitCooldownMs}
+                      disabled={listening || form.questionTriggerMode === "manual"}
+                      onChange={(e) =>
+                        patchForm({
+                          autoSubmitCooldownMs: Number(e.target.value) || 0,
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+
+                <div className="settings-section">
+                  <p className="label">Retrieval</p>
+                  <p className="hint">
+                    Default is lexical (ngram/FTS) — no model download. Semantic
+                    embeddings use BGE-small (~130MB download + CPU encode). Must
+                    match backend embed_enabled (ngram-hash = off, bge-small = on).
+                  </p>
+                  <label className="settings-row">
+                    Embeddings
+                    <select
+                      value={
+                        form.embeddingProvider === "bge-small"
+                          ? "bge-small"
+                          : "ngram-hash"
+                      }
+                      onChange={(e) =>
+                        patchForm({
+                          embeddingProvider: e.target.value as OverlaySettings["embeddingProvider"],
+                        })
+                      }
+                    >
+                      <option value="ngram-hash">Off — ngram/FTS only (default)</option>
+                      <option value="bge-small">
+                        On — BGE-small semantic (~130MB)
+                      </option>
+                    </select>
+                  </label>
+                  <label className="settings-row">
+                    <input
+                      type="checkbox"
+                      checked={form.rerankEnabled}
+                      onChange={(e) =>
+                        patchForm({ rerankEnabled: e.target.checked })
+                      }
+                    />
+                    Cross-encoder rerank (off by default; ~80MB, 12 candidates)
+                  </label>
+                  <label className="settings-row">
+                    KB relevance threshold
+                    <input
+                      type="number"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={form.kbRelevanceThreshold}
+                      onChange={(e) =>
+                        patchForm({
+                          kbRelevanceThreshold: Number(e.target.value),
+                        })
+                      }
+                    />
+                  </label>
+                  <p className="hint">
+                    Default 0.5 (FTS/concept). Below this → LLM fallback when no
+                    exact match. Dense weak-hit floor is 0.72 on the backend.
+                  </p>
                 </div>
 
                 <div className="settings-section">
                   <p className="label">AI provider</p>
                   <p className="hint">
                     Preference: {activeLlm.preferenceLabel} · {activeLlm.model}.
-                    Header switch applies immediately (cancels in-flight). Pure OpenRouter
-                    / Ollama never cross providers; timing line shows actual response
-                    provider{activeLlm.allowsFallback ? " (fallback mode enabled)" : ""}.
+                    Auto chain tries Groq → Gemini → OpenRouter → Ollama (skips
+                    providers without keys). Pure OpenRouter / Ollama never cross
+                    providers. Timing line shows actual response provider
+                    {activeLlm.allowsFallback ? " (fallback enabled)" : ""}.
                   </p>
                   <label className="settings-row">
                     Provider
@@ -1532,9 +1870,34 @@ export default function App() {
                         switchLlmProvider(e.target.value as LlmProviderChoice)
                       }
                     >
-                      <option value="openrouter">OpenRouter (preferred)</option>
-                      <option value="ollama">Ollama (local)</option>
+                      <option value="chain">
+                        Auto chain (Groq→Gemini→OpenRouter→Ollama)
+                      </option>
+                      <option value="openrouter">OpenRouter only</option>
+                      <option value="ollama">Ollama only</option>
                     </select>
+                  </label>
+                  <p className="hint">
+                    Keys: set RAG_GROQ_API_KEY / RAG_GEMINI_API_KEY /
+                    RAG_OPENROUTER_API_KEY (or OpenRouter key UI). Models editable
+                    below — never hardcoded at call time. Gemini base URL from
+                    Google docs: generativelanguage.googleapis.com/v1beta/openai/
+                  </p>
+                  <label className="settings-row">
+                    Groq model
+                    <input
+                      value={form.groqModel}
+                      onChange={(e) => patchForm({ groqModel: e.target.value })}
+                      placeholder="llama-3.1-8b-instant"
+                    />
+                  </label>
+                  <label className="settings-row">
+                    Gemini model
+                    <input
+                      value={form.geminiModel}
+                      onChange={(e) => patchForm({ geminiModel: e.target.value })}
+                      placeholder="gemini-2.0-flash"
+                    />
                   </label>
                   <label className="settings-row">
                     Answer length
@@ -1700,6 +2063,20 @@ export default function App() {
                       {showDiagnostics ? "Hide" : "Show"}
                     </button>
                   </p>
+                  <label className="settings-row">
+                    <input
+                      type="checkbox"
+                      checked={form.showLatencySummary}
+                      onChange={(e) =>
+                        patchForm({ showLatencySummary: e.target.checked })
+                      }
+                    />
+                    Show question latency summary
+                  </label>
+                  <p className="hint">
+                    Off by default. Compact stage timings only — no transcript or answer
+                    text.
+                  </p>
                   {showDiagnostics && (
                     <>
                       <p className="hint">STT: {sttStatus?.detail ?? "—"}</p>
@@ -1755,6 +2132,17 @@ export default function App() {
                       <p className="label">STT stage timings</p>
                       <pre className="diag-pre">{sttDiag || summarizeSttTimings()}</pre>
                       <p className="hint">Samples: {getSttTimings().length}</p>
+                      {form.showLatencySummary && (
+                        <>
+                          <p className="label">Question latency</p>
+                          <pre className="diag-pre">
+                            {summarizeRecentQuestionLatencies()}
+                          </pre>
+                          <p className="hint">
+                            Last: {activeQuestionLatency.formatSummary()}
+                          </p>
+                        </>
+                      )}
                     </>
                   )}
                   {inTauri && (

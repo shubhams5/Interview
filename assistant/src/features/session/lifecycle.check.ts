@@ -3,12 +3,20 @@
  * Run: npx tsx src/features/session/lifecycle.check.ts
  */
 import {
+  createStreamAccum,
+  markStreamAborted,
+  reduceStreamEvent,
+  sessionModeFromAnswerType,
+} from "../rag/streamAnswer";
+import {
   answerDisplayText,
+  answerSourceLabel,
   applyBeginListen,
   applyClear,
   applyComplete,
   applyFinalUtterance,
   applyFinalizing,
+  applyInterrupted,
   applyPartial,
   applyStreaming,
   beginSubmit,
@@ -155,6 +163,76 @@ assert(resolveManualQuestion("", "", "live partial") === "live partial", "live f
   s = applyFinalizing(s);
   assert(s.status === "finalizing", "finalizing");
   assert(answerDisplayText(s, false) === "Old A", "answer visible while finalizing");
+}
+
+// 14) Stream: normal completion + provider badge
+{
+  let s = beginSubmit(createSession(), "What is X?");
+  const id = s.requestId;
+  const epoch = s.clearEpoch;
+  let acc = createStreamAccum();
+  acc = reduceStreamEvent(acc, {
+    event: "meta",
+    use_llm: true,
+    answer_type: "llm_generated",
+  });
+  acc = reduceStreamEvent(acc, { event: "token", token: "A" });
+  s = applyStreaming(s, id, epoch, acc.text);
+  acc = reduceStreamEvent(acc, {
+    event: "done",
+    llm_provider: "ollama",
+    llm_model: "qwen2.5",
+  });
+  s = applyComplete(s, id, epoch, {
+    answer: acc.text,
+    mode: sessionModeFromAnswerType(acc.answerType),
+    llmProvider: acc.llmProvider,
+    llmModel: acc.llmModel,
+  });
+  assert(s.answer === "A", "stream complete answer");
+  assert(answerSourceLabel(s)?.includes("ollama"), "provider in label");
+  assert(answerSourceLabel(s)?.includes("qwen2.5"), "model in label");
+}
+
+// 15) Stream: abort on new question — stale tokens ignored
+{
+  let s = beginSubmit(createSession(), "Q1");
+  const id1 = s.requestId;
+  const epoch = s.clearEpoch;
+  s = beginSubmit(s, "Q2");
+  let acc = createStreamAccum();
+  acc = reduceStreamEvent(acc, { event: "token", token: "stale" });
+  acc = markStreamAborted(acc);
+  s = applyStreaming(s, id1, epoch, acc.text);
+  assert(s.answer !== "stale", "aborted q1 ignored");
+  assert(s.submittedQuestion === "Q2", "q2 current");
+}
+
+// 16) Stream: fail before token → lifecycle stays searching until ask fills (no interrupt)
+{
+  let acc = createStreamAccum();
+  acc = reduceStreamEvent(acc, { event: "error", error: "down" });
+  assert(acc.fallbackToAsk, "ask fallback flag");
+}
+
+// 17) Stream: mid-stream fail → interrupted keeps partial, no second answer
+{
+  let s = beginSubmit(createSession(), "Q");
+  const id = s.requestId;
+  const epoch = s.clearEpoch;
+  let acc = createStreamAccum();
+  acc = reduceStreamEvent(acc, { event: "token", token: "Half answer" });
+  s = applyStreaming(s, id, epoch, acc.text, { mode: "llm" });
+  acc = reduceStreamEvent(acc, { event: "error", error: "cut", partial: true });
+  s = applyInterrupted(s, id, epoch, {
+    answer: acc.text,
+    mode: "llm",
+    llmProvider: "openrouter",
+  });
+  assert(s.interrupted, "interrupted");
+  assert(s.answer === "Half answer", "partial kept");
+  assert(answerSourceLabel(s)?.includes("interrupted"), "interrupted label");
+  assert(!acc.fallbackToAsk, "no ask fallback after tokens");
 }
 
 console.log("lifecycle.check: ok");

@@ -11,7 +11,10 @@ class Settings(BaseSettings):
 
     host: str = "127.0.0.1"
     port: int = 8787
-    token: str = "ia-000000000000498c18e988a9a8325618"
+    # Required — set RAG_TOKEN. No default (old hard-coded token treated as compromised).
+    token: str = ""
+    # Stable identity for attach-mode verification
+    app_id: str = "interview-assistant"
     data_dir: Path = Path("./data")
     db_name: str = "knowledge.sqlite3"
     # Comma-separated. Empty → built-in localhost / Tauri origins.
@@ -28,28 +31,39 @@ class Settings(BaseSettings):
     llm_timeout_s: float = 120.0
 
     embed_model: str = "BAAI/bge-small-en-v1.5"
-    embed_enabled: bool = False  # set true after user consent / install
+    embed_enabled: bool = False  # user-visible consent; FE ngram-hash when false
     embed_batch_size: int = 32
     embed_max_records: int = 5000
     # HuggingFace id uses L-6 (dashes); older L6 typo kept incompatible
     rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     rerank_enabled: bool = False
-    rerank_candidates: int = 40
+    # Cross-encoder over many candidates is slow — 12 default when rerank on
+    rerank_candidates: int = 12
     cpu_threads: int = max(1, (os.cpu_count() or 4) // 2)
 
     retrieval_limit: int = 20
     context_limit: int = 6
     rrf_k: int = 60
+    # Min FTS/concept score for KB-sufficient vs LLM fallback (documented default 0.5).
+    # Dense cosine floor for weak-hit rejection stays kb_dense_threshold (default 0.72).
+    kb_relevance_threshold: float = 0.5
+    kb_dense_threshold: float = 0.72
 
-    # STT (Faster-Whisper) — optional heavy dep; not loaded until warmup/audio
+    # STT (Faster-Whisper) — optional heavy dep; preload warms in background
     stt_model: str = os.environ.get("WHISPER_MODEL", "base.en")
     stt_device: str = os.environ.get("WHISPER_DEVICE", "cpu")
     stt_compute_type: str = os.environ.get("WHISPER_COMPUTE", "int8")
-    stt_preload: bool = False
+    stt_preload: bool = True
+    # Current-utterance rolling window (seconds); replaces old fixed 12s default
+    stt_max_window_s: float = 8.0
     stt_max_upload_bytes: int = 8_000_000
     stt_max_audio_sec: float = 60.0
     stt_max_sessions: int = 32
     stt_session_ttl_s: float = 600.0
+    # Client-facing cadence hints (FE reads via health; also documented defaults)
+    stt_partial_interval_ms: int = 1000
+    stt_silence_commit_ms: int = 900
+    stt_min_speech_ms: int = 400
 
     @property
     def db_path(self) -> Path:
@@ -76,6 +90,14 @@ class Settings(BaseSettings):
             raise RuntimeError(
                 f"Refusing to bind RAG_HOST={self.host!r} (not loopback). "
                 "Set RAG_ALLOW_REMOTE=1 only for deliberate non-local use."
+            )
+
+    def assert_token_required(self) -> None:
+        if not (self.token or "").strip():
+            raise RuntimeError(
+                "RAG_TOKEN is required. Set env RAG_TOKEN before starting. "
+                "Desktop Tauri generates a per-install token automatically. "
+                "Never reuse a hard-coded or previously shared token."
             )
 
 

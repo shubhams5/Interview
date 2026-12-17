@@ -6,10 +6,12 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 pip install pytest   # optional
-set RAG_TOKEN=ia-000000000000498c18e988a9a8325618
+set RAG_TOKEN=<your-secret>   # required; sidecar refuses empty token
 set RAG_DATA_DIR=%LOCALAPPDATA%\interview-assistant\rag
 python -m app.main
 ```
+
+`RAG_TOKEN` required. Desktop app generates per-install token under app data. Old hard-coded default is compromised — never reuse.
 
 Tauri: KB UI **Start sidecar** (needs Python; set `RAG_PYTHON` if not on PATH).
 

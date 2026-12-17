@@ -13,3 +13,11 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/validate-questions-v2.js
+
+      - name: Privacy term scan (optional)
+        run: |
+          if [ -f private-data/terms.txt ]; then
+            node scripts/privacy-scan.mjs
+          else
+            echo "Skip privacy-scan (no private-data/terms.txt)"
+          fi

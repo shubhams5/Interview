@@ -75,6 +75,13 @@ export type SidecarAskResult = {
   llm_preferred_mode?: string | null;
   llm_primary_ms?: number | null;
   llm_fallback_ms?: number | null;
+  request_id?: string | null;
+  latency?: {
+    request_id?: string;
+    stages_ms?: Record<string, number>;
+    durations_ms?: Record<string, number>;
+    total_ms?: number;
+  } | null;
 };
 
 export class BackendUnavailableError extends Error {
@@ -85,9 +92,10 @@ export class BackendUnavailableError extends Error {
 }
 
 function browserDefaults() {
+  // No hard-coded token — set ia.ragSidecarToken or RAG_TOKEN when running python manually.
   return {
     baseUrl: localStorage.getItem(LS_BASE) || "http://127.0.0.1:8787",
-    token: localStorage.getItem(LS_TOKEN) || "ia-000000000000498c18e988a9a8325618",
+    token: localStorage.getItem(LS_TOKEN) || "",
   };
 }
 
@@ -201,19 +209,36 @@ export type LlmProviderMode =
   | "openrouter"
   | "ollama"
   | "openrouter-then-ollama"
-  | "ollama-then-openrouter";
+  | "ollama-then-openrouter"
+  | "chain";
+
+export type SidecarAskOpts = {
+  answerLength?: "quick" | "balanced" | "detailed";
+  personal?: string;
+  signal?: AbortSignal;
+  providerMode?: LlmProviderMode;
+  openrouterModel?: string;
+  ollamaModel?: string;
+  ollamaBaseUrl?: string;
+};
+
+function askBody(question: string, opts?: SidecarAskOpts) {
+  return {
+    question,
+    answer_length: opts?.answerLength || "quick",
+    include_personal_context: Boolean(opts?.personal),
+    personal_context: opts?.personal || null,
+    stream: false,
+    provider_mode: opts?.providerMode || null,
+    openrouter_model: opts?.openrouterModel || null,
+    ollama_model: opts?.ollamaModel || null,
+    ollama_base_url: opts?.ollamaBaseUrl || null,
+  };
+}
 
 export async function sidecarAsk(
   question: string,
-  opts?: {
-    answerLength?: "quick" | "balanced" | "detailed";
-    personal?: string;
-    signal?: AbortSignal;
-    providerMode?: LlmProviderMode;
-    openrouterModel?: string;
-    ollamaModel?: string;
-    ollamaBaseUrl?: string;
-  }
+  opts?: SidecarAskOpts
 ): Promise<SidecarAskResult> {
   const healthy = await fetchSidecarHealth();
   if (!healthy.ok) {
@@ -226,31 +251,95 @@ export async function sidecarAsk(
   const r = await fetch(`${baseUrl}/api/v1/assistant/ask`, {
     method: "POST",
     headers: await authHeaders(token),
-    body: JSON.stringify({
-      question,
-      answer_length: opts?.answerLength || "quick",
-      include_personal_context: Boolean(opts?.personal),
-      personal_context: opts?.personal || null,
-      stream: false,
-      provider_mode: opts?.providerMode || null,
-      openrouter_model: opts?.openrouterModel || null,
-      ollama_model: opts?.ollamaModel || null,
-      ollama_base_url: opts?.ollamaBaseUrl || null,
-    }),
+    body: JSON.stringify(askBody(question, opts)),
     signal: opts?.signal,
   });
   if (!r.ok) throw new Error(`ask ${r.status}: ${await r.text()}`);
   return r.json();
 }
 
+export type SidecarStreamHandlers = {
+  onEvent?: (ev: import("./streamAnswer").AssistantStreamEvent) => void;
+};
+
+/**
+ * Default answer path: SSE /api/v1/assistant/stream.
+ * Caller reduces events (see streamAnswer.reduceStreamEvent).
+ * Throws BackendUnavailableError if health fails; AbortError if signal aborted.
+ */
+export async function sidecarAskStream(
+  question: string,
+  opts?: SidecarAskOpts & SidecarStreamHandlers
+): Promise<void> {
+  const healthy = await fetchSidecarHealth();
+  if (!healthy.ok) {
+    throw new BackendUnavailableError(
+      `Python backend unavailable${healthy.error ? ` (${healthy.error})` : ""}. ` +
+        `Start: cd assistant/python-rag && python -m app.main — or use KB → Start sidecar.`
+    );
+  }
+  const { baseUrl, token } = await resolveEndpoint();
+  const r = await fetch(`${baseUrl}/api/v1/assistant/stream`, {
+    method: "POST",
+    headers: await authHeaders(token),
+    body: JSON.stringify({ ...askBody(question, opts), stream: true }),
+    signal: opts?.signal,
+  });
+  if (!r.ok) throw new Error(`stream ${r.status}: ${await r.text()}`);
+  if (!r.body) throw new Error("stream: empty body");
+
+  const reader = r.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = "";
+  while (true) {
+    if (opts?.signal?.aborted) {
+      try {
+        await reader.cancel();
+      } catch {
+        /* ignore */
+      }
+      throw new DOMException("Aborted", "AbortError");
+    }
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const chunks = buf.split("\n\n");
+    buf = chunks.pop() || "";
+    for (const chunk of chunks) {
+      const dataLine = chunk
+        .split("\n")
+        .map((l) => l.trimEnd())
+        .find((l) => l.startsWith("data:"));
+      if (!dataLine) continue;
+      const raw = dataLine.replace(/^data:\s?/, "");
+      if (!raw || raw === "[DONE]") continue;
+      let ev: import("./streamAnswer").AssistantStreamEvent;
+      try {
+        ev = JSON.parse(raw) as import("./streamAnswer").AssistantStreamEvent;
+      } catch {
+        continue;
+      }
+      opts?.onEvent?.(ev);
+    }
+  }
+}
+
 export async function pushOpenRouterKeyToBackend(apiKey: string): Promise<void> {
+  return pushProviderKeyToBackend("openrouter", apiKey);
+}
+
+export async function pushProviderKeyToBackend(
+  providerId: string,
+  apiKey: string,
+): Promise<void> {
   const healthy = await fetchSidecarHealth();
   if (!healthy.ok) return; // offline — key stays in keyring until backend up
   const { baseUrl, token } = await resolveEndpoint();
-  const r = await fetch(`${baseUrl}/api/v1/llm/openrouter-key`, {
+  if (!token) return;
+  const r = await fetch(`${baseUrl}/api/v1/llm/provider-key`, {
     method: "PUT",
     headers: await authHeaders(token),
-    body: JSON.stringify({ api_key: apiKey }),
+    body: JSON.stringify({ provider_id: providerId, api_key: apiKey }),
   });
   if (!r.ok) throw new Error(`llm key sync ${r.status}: ${await r.text()}`);
 }
@@ -261,6 +350,9 @@ export async function syncLlmSettingsToBackend(patch: {
   ollama_base_url?: string;
   ollama_model?: string;
   ollama_keep_alive?: string;
+  groq_model?: string;
+  gemini_model?: string;
+  provider_order?: string[];
 }): Promise<void> {
   const healthy = await fetchSidecarHealth();
   if (!healthy.ok) return;
@@ -286,4 +378,26 @@ export async function fetchLlmHealth(): Promise<unknown> {
 export async function isSidecarReady(): Promise<boolean> {
   const h = await fetchSidecarHealth();
   return Boolean(h.ok);
+}
+
+/** Keep FE embeddingProvider / rerank / threshold consistent with backend. */
+export async function syncRetrievalSettingsToBackend(input: {
+  embeddingProvider: "ngram-hash" | "bge-small" | "none";
+  rerankEnabled?: boolean;
+  kbRelevanceThreshold?: number;
+}): Promise<void> {
+  const healthy = await fetchSidecarHealth();
+  if (!healthy.ok) return;
+  const { baseUrl, token } = await resolveEndpoint();
+  const embed_enabled = input.embeddingProvider === "bge-small";
+  const r = await fetch(`${baseUrl}/api/v1/retrieval/settings`, {
+    method: "PUT",
+    headers: await authHeaders(token),
+    body: JSON.stringify({
+      embed_enabled,
+      rerank_enabled: Boolean(input.rerankEnabled),
+      kb_relevance_threshold: input.kbRelevanceThreshold,
+    }),
+  });
+  if (!r.ok) throw new Error(`retrieval settings ${r.status}: ${await r.text()}`);
 }

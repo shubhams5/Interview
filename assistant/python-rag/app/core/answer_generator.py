@@ -6,6 +6,7 @@ from typing import Any, AsyncIterator, Literal, Optional, Protocol
 
 from app.config import Settings
 from app.core.kb_answer_aggregator import AggregationResult, aggregate_kb_answer
+from app.core.latency import RequestLatency, new_request_latency
 from app.core.retrieval_engine import RetrievalEngine
 from app.llm.prompts import build_messages
 from app.llm.providers.orchestrator import (
@@ -65,6 +66,7 @@ class AnswerPlan:
     messages: list[dict[str, str]] = field(default_factory=list)
     reason: str = ""
     aggregation: Optional[AggregationResult] = None
+    latency: Optional[RequestLatency] = None
 
 
 def decide_plan(
@@ -126,11 +128,23 @@ class AnswerGenerator:
         Pipeline: retrieve → rank (engine) → aggregate/dedupe → sufficiency →
         deterministic KB answer OR LLM fallback with relevant context only.
         """
+        lat = new_request_latency()
         t0 = time.perf_counter()
         diag = self.engine.search(req.question)
         raw = [*diag.primary, *diag.supporting]
-        agg = aggregate_kb_answer(diag, raw)
+        agg = aggregate_kb_answer(
+            diag,
+            raw,
+            relevance_threshold=float(
+                getattr(self.settings, "kb_relevance_threshold", 0.5) or 0.5
+            ),
+            dense_threshold=float(getattr(self.settings, "kb_dense_threshold", 0.72) or 0.72),
+        )
         agg_ms = (time.perf_counter() - t0) * 1000
+        lat.mark("retrieval_done")
+        lat.set_duration("retrieval_ms", float(diag.retrieval_ms or 0.0))
+        lat.set_duration("rerank_ms", float(diag.rerank_ms or 0.0))
+        lat.set_duration("aggregate_ms", agg_ms)
         # Stash lightweight timing in methods for diagnostics (non-breaking)
         methods = dict(diag.methods or {})
         methods["aggregate_ms"] = int(agg_ms)
@@ -148,6 +162,7 @@ class AnswerGenerator:
                 kb_answer=agg.answer,
                 reason=agg.reason or "KB evidence sufficient",
                 aggregation=agg,
+                latency=lat,
             )
 
         if not agg.selected:
@@ -168,6 +183,7 @@ class AnswerGenerator:
                 ),
                 reason=agg.reason or "no relevant evidence",
                 aggregation=agg,
+                latency=lat,
             )
 
         # Partial / incomplete — LLM with only contributing selected evidence
@@ -188,10 +204,12 @@ class AnswerGenerator:
             ),
             reason=agg.reason or "KB partial coverage — LLM synthesis",
             aggregation=agg,
+            latency=lat,
         )
 
     def plan_meta(self, plan: AnswerPlan) -> dict[str, Any]:
         agg = plan.aggregation
+        lat = plan.latency
         meta: dict[str, Any] = {
             "event": "meta",
             "answer_type": plan.answer_type,
@@ -203,6 +221,9 @@ class AnswerGenerator:
             # KB text ready immediately when sufficient (and as draft for hybrid UI)
             "answer": plan.kb_answer if not plan.use_llm else "",
         }
+        if lat is not None:
+            meta["request_id"] = lat.request_id
+            meta["latency"] = lat.snapshot()
         if agg is not None:
             meta["aggregation"] = {
                 "primary_source_id": agg.primary_source_id,
@@ -217,19 +238,72 @@ class AnswerGenerator:
             }
         return meta
 
+    def _finish_latency(
+        self,
+        plan: AnswerPlan,
+        *,
+        provider: str = "",
+        model: str = "",
+        generation_ms: Optional[float] = None,
+    ) -> tuple[Optional[str], Optional[dict[str, Any]]]:
+        lat = plan.latency
+        if lat is None:
+            return None, None
+        if generation_ms is not None:
+            lat.set_duration("generation_ms", generation_ms)
+        lat.mark("answer_complete")
+        lat.log_structured(
+            decision=plan.decision,
+            answer_type=plan.answer_type,
+            use_llm=plan.use_llm,
+            provider=provider,
+            model=model,
+        )
+        return lat.request_id, lat.snapshot()
+
     async def ask(self, req: AskRequest) -> AskResponse:
         plan = self.plan(req)
         if not plan.use_llm:
+            rid, snap = self._finish_latency(plan, generation_ms=0.0)
             return AskResponse(
                 answer=plan.kb_answer,
                 answer_type="kb_grounded",
                 diagnostics=plan.diagnostics,
                 sources=plan.evidence,
                 generation_ms=0.0,
+                request_id=rid,
+                latency=snap,
             )
 
         overrides = self._overrides(req)
         preferred = self._mode(req)
+        if plan.latency:
+            plan.latency.mark("llm_request_sent")
+        # Short-TTL LRU: same question + evidence ids
+        cache_key = None
+        if isinstance(self.llm, LlmOrchestrator):
+            from app.llm.registry import AnswerLruCache
+
+            cache_key = AnswerLruCache.make_key(
+                req.question, [c.id for c in plan.evidence]
+            )
+            hit = self.llm.registry.cache.get(cache_key)
+            if hit is not None:
+                rid, snap = self._finish_latency(
+                    plan, provider=hit.provider, model=hit.model, generation_ms=0.0
+                )
+                return AskResponse(
+                    answer=hit.answer,
+                    answer_type=plan.answer_type,
+                    diagnostics=plan.diagnostics,
+                    sources=plan.evidence,
+                    generation_ms=0.0,
+                    llm_provider=hit.provider,
+                    llm_model=hit.model,
+                    llm_preferred_mode=preferred,
+                    request_id=rid,
+                    latency=snap,
+                )
         t0 = time.perf_counter()
         try:
             kwargs: dict[str, Any] = {
@@ -251,6 +325,7 @@ class AnswerGenerator:
                 provider = None
                 model = None
         except Exception as e:  # noqa: BLE001
+            rid, snap = self._finish_latency(plan, provider="", model="")
             if plan.decision == "hybrid" and plan.kb_answer:
                 return AskResponse(
                     answer=plan.kb_answer,
@@ -259,6 +334,8 @@ class AnswerGenerator:
                     sources=plan.evidence,
                     error=f"LLM failed ({e}); showing best KB evidence",
                     llm_preferred_mode=preferred,
+                    request_id=rid,
+                    latency=snap,
                 )
             return AskResponse(
                 answer="",
@@ -267,13 +344,24 @@ class AnswerGenerator:
                 sources=plan.evidence,
                 error=f"LLM failed: {e}",
                 llm_preferred_mode=preferred,
+                request_id=rid,
+                latency=snap,
             )
         gen_ms = (time.perf_counter() - t0) * 1000
+        # Non-stream complete: first token ≈ full response arrival
+        if plan.latency and (text or "").strip():
+            plan.latency.mark("first_token")
         meta = getattr(self.llm, "last_meta", None)
         used_fb = bool(getattr(meta, "used_fallback", False)) if meta else None
         primary_ms = getattr(meta, "primary_ms", None) if meta else None
         fallback_ms = getattr(meta, "fallback_ms", None) if meta else None
         pref_mode = getattr(meta, "preferred_mode", None) or preferred
+        rid, snap = self._finish_latency(
+            plan,
+            provider=str(provider or ""),
+            model=str(model or ""),
+            generation_ms=gen_ms,
+        )
         if (err and not text.strip()) or not text.strip():
             detail = err or "Empty LLM response"
             if plan.decision == "hybrid" and plan.kb_answer:
@@ -290,6 +378,8 @@ class AnswerGenerator:
                     llm_preferred_mode=pref_mode,
                     llm_primary_ms=primary_ms,
                     llm_fallback_ms=fallback_ms,
+                    request_id=rid,
+                    latency=snap,
                 )
             return AskResponse(
                 answer="",
@@ -304,6 +394,19 @@ class AnswerGenerator:
                 llm_preferred_mode=pref_mode,
                 llm_primary_ms=primary_ms,
                 llm_fallback_ms=fallback_ms,
+                request_id=rid,
+                latency=snap,
+            )
+        if (
+            cache_key
+            and isinstance(self.llm, LlmOrchestrator)
+            and (text or "").strip()
+        ):
+            self.llm.registry.cache.put(
+                cache_key,
+                text,
+                provider=str(provider or ""),
+                model=str(model or ""),
             )
         return AskResponse(
             answer=text,
@@ -317,18 +420,28 @@ class AnswerGenerator:
             llm_preferred_mode=pref_mode,
             llm_primary_ms=primary_ms,
             llm_fallback_ms=fallback_ms,
+            request_id=rid,
+            latency=snap,
         )
 
     async def stream_events(self, req: AskRequest) -> AsyncIterator[dict[str, Any]]:
         plan = self.plan(req)
         yield self.plan_meta(plan)
         if not plan.use_llm:
-            # Answer already in meta — no provider init / no tokens
-            yield {"event": "done", "answer_type": plan.answer_type}
+            rid, snap = self._finish_latency(plan, generation_ms=0.0)
+            yield {
+                "event": "done",
+                "answer_type": plan.answer_type,
+                "request_id": rid,
+                "latency": snap,
+            }
             return
 
         overrides = self._overrides(req)
         yielded = 0
+        t0 = time.perf_counter()
+        if plan.latency:
+            plan.latency.mark("llm_request_sent")
         try:
             kwargs: dict[str, Any] = {
                 "max_tokens": self._budget(req),
@@ -339,9 +452,23 @@ class AnswerGenerator:
                 kwargs["overrides"] = overrides
             async for tok in self.llm.stream(plan.messages, **kwargs):
                 yielded += 1
+                if yielded == 1 and plan.latency:
+                    plan.latency.mark("first_token")
                 yield {"event": "token", "token": tok}
+            gen_ms = (time.perf_counter() - t0) * 1000
             meta = getattr(self.llm, "last_meta", None)
-            done: dict[str, Any] = {"event": "done", "answer_type": plan.answer_type}
+            rid, snap = self._finish_latency(
+                plan,
+                provider=str(getattr(meta, "provider", "") or ""),
+                model=str(getattr(meta, "model", "") or ""),
+                generation_ms=gen_ms,
+            )
+            done: dict[str, Any] = {
+                "event": "done",
+                "answer_type": plan.answer_type,
+                "request_id": rid,
+                "latency": snap,
+            }
             if meta is not None:
                 done["llm_provider"] = meta.provider
                 done["llm_model"] = meta.model
@@ -351,10 +478,14 @@ class AnswerGenerator:
                 done["llm_fallback_ms"] = meta.fallback_ms
             yield done
         except Exception as e:  # noqa: BLE001
+            gen_ms = (time.perf_counter() - t0) * 1000
+            rid, snap = self._finish_latency(plan, generation_ms=gen_ms)
             err_ev: dict[str, Any] = {
                 "event": "error",
                 "error": str(e),
                 "partial": yielded > 0,
+                "request_id": rid,
+                "latency": snap,
             }
             meta = getattr(self.llm, "last_meta", None)
             if meta is not None:

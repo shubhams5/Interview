@@ -40,6 +40,7 @@ def test_ready_exposes_rag_without_llm(api_client):
     assert r.status_code == 200
     body = r.json()
     assert body["ready"] is True
+    assert body.get("app_id") == "interview-assistant"
     assert "records" in body
     assert "llm" not in body
 

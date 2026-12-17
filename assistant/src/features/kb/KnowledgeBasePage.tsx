@@ -10,7 +10,6 @@ import {
   deleteRecord,
   exportJsonl,
   getImportHistory,
-  getKbItems,
   getKbStorageDiagnostics,
   getPersistMeta,
   importJsonlBackup,

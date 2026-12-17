@@ -9,10 +9,11 @@ export type LlmProviderMode =
   | "openrouter"
   | "ollama"
   | "ollama-then-openrouter"
-  | "openrouter-then-ollama";
+  | "openrouter-then-ollama"
+  | "chain";
 
-/** Compact UI: OpenRouter | Ollama only. */
-export type LlmProviderChoice = "openrouter" | "ollama";
+/** Compact UI: Auto chain | OpenRouter | Ollama. */
+export type LlmProviderChoice = "chain" | "openrouter" | "ollama";
 
 export function openRouterDefaults() {
   const model =
@@ -29,6 +30,7 @@ export function isFallbackMode(mode: LlmProviderMode): boolean {
 }
 
 export function toProviderChoice(mode: LlmProviderMode): LlmProviderChoice {
+  if (mode === "chain") return "chain";
   if (mode === "ollama" || mode === "ollama-then-openrouter") return "ollama";
   return "openrouter";
 }
@@ -36,6 +38,8 @@ export function toProviderChoice(mode: LlmProviderMode): LlmProviderChoice {
 /** Preference label — never claim actual response provider. */
 export function preferenceLabel(mode: LlmProviderMode): string {
   switch (mode) {
+    case "chain":
+      return "Auto chain";
     case "ollama":
       return "Ollama";
     case "openrouter-then-ollama":
@@ -60,7 +64,7 @@ export function describeActiveLlm(input: {
   allowsFallback: boolean;
 } {
   const choice = toProviderChoice(input.mode);
-  const allowsFallback = isFallbackMode(input.mode);
+  const allowsFallback = isFallbackMode(input.mode) || input.mode === "chain";
   const pref = preferenceLabel(input.mode);
   if (choice === "ollama") {
     return {
@@ -69,6 +73,15 @@ export function describeActiveLlm(input: {
       preferenceLabel: pref,
       model: input.ollamaModel?.trim() || OLLAMA_DEFAULTS.model,
       allowsFallback,
+    };
+  }
+  if (choice === "chain") {
+    return {
+      choice,
+      providerLabel: pref,
+      preferenceLabel: pref,
+      model: "Groq→Gemini→OpenRouter→Ollama",
+      allowsFallback: true,
     };
   }
   return {

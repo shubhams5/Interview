@@ -1,8 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
-import { pushOpenRouterKeyToBackend } from "../rag/localSidecar";
+import { pushOpenRouterKeyToBackend, pushProviderKeyToBackend } from "../rag/localSidecar";
 import { isTauriRuntime } from "../setup/runtime";
 
 const BROWSER_KEY = "interview-assistant:openrouter-key";
+
+const PROVIDER_KEYRING: { account: string; providerId: string }[] = [
+  { account: "openrouter_api_key", providerId: "openrouter" },
+  { account: "groq_api_key", providerId: "groq" },
+  { account: "gemini_api_key", providerId: "gemini" },
+];
 
 export interface CredentialSource {
   /** Where key came from — never log the key itself */
@@ -12,13 +18,17 @@ export interface CredentialSource {
   bundledRisk: boolean;
 }
 
-async function keyringGet(): Promise<string | null> {
+async function keyringGetAccount(account: string): Promise<string | null> {
   try {
-    const key = await invoke<string | null>("secret_get", { account: "openrouter_api_key" });
+    const key = await invoke<string | null>("secret_get", { account });
     return key?.trim() || null;
   } catch {
     return null;
   }
+}
+
+async function keyringGet(): Promise<string | null> {
+  return keyringGetAccount("openrouter_api_key");
 }
 
 async function keyringSet(value: string): Promise<void> {
@@ -112,8 +122,20 @@ export async function credentialStatus(): Promise<CredentialSource> {
   return meta;
 }
 
-/** Push existing keyring/local key to backend when it starts. */
+/** Push keyring/local keys to backend when it starts. Never log values. */
 export async function syncOpenRouterKeyToBackend(): Promise<void> {
+  if (isTauriRuntime()) {
+    for (const { account, providerId } of PROVIDER_KEYRING) {
+      const key = await keyringGetAccount(account);
+      if (!key) continue;
+      try {
+        await pushProviderKeyToBackend(providerId, key);
+      } catch {
+        /* backend may be down */
+      }
+    }
+    return;
+  }
   const { key } = await resolveOpenRouterKey();
   if (!key) return;
   try {

@@ -1,5 +1,14 @@
 import { markOnce } from "../metrics/pipelineMarks";
-import { LOCAL_STT_LIMITS } from "../transcription/localHttp";
+import { activeQuestionLatency } from "../metrics/questionLatency";
+import {
+  applyTranscriptResponse,
+  calcRms,
+  endSttSession,
+  mergePcmChunks,
+  postSessionAudio,
+  sleep,
+} from "../transcription/sttHttpCore";
+import { LOCAL_STT_LIMITS } from "../transcription/sttLimits";
 import { recordSttTiming } from "../transcription/timings";
 import { checkSttHealth, getCachedSttHealth } from "./sttHealth";
 import type { AudioSourceId } from "./types";
@@ -9,6 +18,7 @@ export type Unsubscribe = () => void;
 /**
  * Shared HTTP STT session fed by any PCM source (mic ScriptProcessor or WASAPI loopback).
  * Format: mono float32 @ 16 kHz — FastAPI STT (/session/.../audio on :8787).
+ * Partials: at most one in-flight; newer chunks mark dirty (latest-wins). Finals always run.
  */
 export class PcmHttpSession {
   private readonly baseUrl: string;
@@ -23,6 +33,8 @@ export class PcmHttpSession {
   private want = false;
   private sending = false;
   private outstanding = 0;
+  /** Partial arrived while busy — flush once more after current returns. */
+  private dirtyPartial = false;
   private sessionId = "";
   private pcmChunks: Float32Array[] = [];
   private flushTimer: number | null = null;
@@ -50,6 +62,7 @@ export class PcmHttpSession {
       firstChunkMs?: number;
       silenceRms?: number;
       silenceCommitMs?: number;
+      maxBufferSec?: number;
       autoCommitOnSilence?: boolean;
       /** Skip /health when Phase-1 already verified server */
       skipProbe?: boolean;
@@ -61,7 +74,7 @@ export class PcmHttpSession {
     this.firstChunkMs = opts.firstChunkMs ?? LOCAL_STT_LIMITS.firstChunkMs;
     this.silenceRms = opts.silenceRms ?? LOCAL_STT_LIMITS.silenceRms;
     this.silenceCommitMs = opts.silenceCommitMs ?? LOCAL_STT_LIMITS.silenceCommitMs;
-    this.maxBufferSec = LOCAL_STT_LIMITS.maxBufferSec;
+    this.maxBufferSec = opts.maxBufferSec ?? LOCAL_STT_LIMITS.maxBufferSec;
     this.autoCommitOnSilence = opts.autoCommitOnSilence ?? true;
     this.skipProbe = opts.skipProbe ?? false;
   }
@@ -110,7 +123,7 @@ export class PcmHttpSession {
     this.sawSample = false;
     this.sawSpeech = false;
     this.postedOnce = false;
-    // Fast first flush, then steady interval
+    this.dirtyPartial = false;
     this.firstFlushTimer = window.setTimeout(() => {
       this.firstFlushTimer = null;
       void this.onInterval();
@@ -135,7 +148,6 @@ export class PcmHttpSession {
       window.clearInterval(this.flushTimer);
       this.flushTimer = null;
     }
-    // Skip redundant wait when nothing in flight
     await this.waitIdle(12_000);
     const needsFlush =
       this.pcmChunks.length > 0 ||
@@ -146,12 +158,9 @@ export class PcmHttpSession {
       await this.waitIdle(12_000);
     }
     const text = this.combinedFinals();
-    // End session without blocking return when we already have transcript
     const sid = this.sessionId;
     this.sessionId = "";
-    if (sid) {
-      void fetch(`${this.baseUrl}/session/${sid}/end`, { method: "POST" }).catch(() => undefined);
-    }
+    void endSttSession(this.baseUrl, sid);
     return text;
   }
 
@@ -220,77 +229,84 @@ export class PcmHttpSession {
   private async flush(isFinal: boolean): Promise<void> {
     if (!this.sessionId) return;
     if (!this.pcmChunks.length && !isFinal) return;
-    if (this.sending) {
-      // Wait so stop/final never drops the last chunk
+
+    if (isFinal) {
+      // Finals take priority: wait any partial, then run
       await this.waitIdle(20_000);
       if (!this.sessionId) return;
-      if (!this.pcmChunks.length && !isFinal) return;
+      await this.doPost(true);
+      return;
     }
+
+    // Latest-wins: if a partial is in flight, keep PCM and mark dirty — never queue
+    if (this.sending) {
+      this.dirtyPartial = true;
+      return;
+    }
+
+    await this.doPost(false);
+    while (this.dirtyPartial && this.want && this.sessionId) {
+      this.dirtyPartial = false;
+      if (!this.pcmChunks.length) break;
+      if (this.sending) {
+        this.dirtyPartial = true;
+        break;
+      }
+      await this.doPost(false);
+    }
+  }
+
+  private async doPost(isFinal: boolean): Promise<void> {
+    if (!this.sessionId) return;
+    if (!this.pcmChunks.length && !isFinal) return;
 
     const chunks = this.pcmChunks;
     this.pcmChunks = [];
-    const total = chunks.reduce((n, c) => n + c.length, 0);
-    const merged = new Float32Array(total);
-    let off = 0;
-    for (const c of chunks) {
-      merged.set(c, off);
-      off += c.length;
-    }
+    const merged = mergePcmChunks(chunks);
     if (!this.postedOnce) {
       this.postedOnce = true;
-      markOnce("first_audio_chunk_ready", `${this.source}:${total}`);
+      markOnce("first_audio_chunk_ready", `${this.source}:${merged.length}`);
       markOnce("first_audio_post_started", this.source);
+      activeQuestionLatency.markOnce("first_audio_chunk");
     }
-    const copy = merged.buffer.slice(merged.byteOffset, merged.byteOffset + merged.byteLength);
-    const body = new Blob([copy], { type: "application/octet-stream" });
+
     this.sending = true;
     this.outstanding += 1;
-    const t0 = performance.now();
     try {
-      const res = await fetch(
-        `${this.baseUrl}/session/${this.sessionId}/audio?final=${isFinal ? "1" : "0"}&max_sec=${this.maxBufferSec}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/octet-stream",
-            "X-Sample-Rate": String(LOCAL_STT_LIMITS.sampleRate),
-            "X-Audio-Source": this.source,
-          },
-          body,
-          signal: AbortSignal.timeout(30_000),
-        }
-      );
-      recordSttTiming(`${this.source}-http`, performance.now() - t0);
+      const data = await postSessionAudio({
+        baseUrl: this.baseUrl,
+        sessionId: this.sessionId,
+        pcm: merged,
+        isFinal,
+        maxBufferSec: this.maxBufferSec,
+        extraHeaders: { "X-Audio-Source": this.source },
+        timingLabel: `${this.source}-http`,
+      });
       markOnce("first_audio_post_completed", this.source);
-      if (!res.ok) {
-        throw new Error(`STT ${res.status}: ${(await res.text()).slice(0, 120)}`);
-      }
-      const data = (await res.json()) as { type?: string; text?: string; infer_ms?: number };
       if (typeof data.infer_ms === "number") {
         recordSttTiming(`${this.source}-infer`, data.infer_ms);
       }
-      const text = (data.text || "").trim();
-      if (!text) {
-        if (isFinal) this.pendingPartial = "";
+      const applied = applyTranscriptResponse(
+        data,
+        isFinal,
+        this.lastCommitted,
+        this.pendingPartial
+      );
+      this.lastCommitted = applied.lastCommitted;
+      this.pendingPartial = applied.pendingPartial;
+      if (applied.kind === "skipped" || applied.kind === "empty") return;
+      markOnce("first_transcript_received", `${applied.text.length} chars`);
+      activeQuestionLatency.markOnce("first_partial_text");
+      if (applied.kind === "partial") {
+        this.partialCbs.forEach((cb) => cb(applied.text, this.source));
         return;
       }
-      markOnce("first_transcript_received", `${text.length} chars`);
-      if (data.type === "partial" || (!isFinal && data.type !== "final")) {
-        this.pendingPartial = text;
-        this.partialCbs.forEach((cb) => cb(text, this.source));
-        return;
+      if (applied.kind === "final" && applied.utterance) {
+        activeQuestionLatency.markOnce("final_text");
+        this.finals.push(applied.utterance);
+        this.partialCbs.forEach((cb) => cb(applied.utterance!, this.source));
+        this.finalCbs.forEach((cb) => cb(applied.utterance!, this.source));
       }
-      let utterance = text;
-      if (this.lastCommitted && text.startsWith(this.lastCommitted)) {
-        utterance = text.slice(this.lastCommitted.length).trim();
-      }
-      if (!utterance) utterance = text;
-      if (utterance === this.lastCommitted) return;
-      this.lastCommitted = text;
-      this.pendingPartial = "";
-      this.finals.push(utterance);
-      this.partialCbs.forEach((cb) => cb(utterance, this.source));
-      this.finalCbs.forEach((cb) => cb(utterance, this.source));
     } catch (err) {
       if (!this.want && !isFinal) return;
       this.errorCbs.forEach((cb) =>
@@ -302,15 +318,3 @@ export class PcmHttpSession {
     }
   }
 }
-
-function calcRms(samples: Float32Array): number {
-  if (!samples.length) return 0;
-  let sum = 0;
-  for (let i = 0; i < samples.length; i += 1) sum += samples[i] * samples[i];
-  return Math.sqrt(sum / samples.length);
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => window.setTimeout(r, ms));
-}
-

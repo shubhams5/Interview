@@ -16,6 +16,8 @@ use tauri::{AppHandle, Manager, State};
 
 const DEFAULT_PORT: u16 = 8787;
 const MAX_BACKOFF_SECS: u64 = 30;
+const EXPECTED_APP_ID: &str = "interview-assistant";
+const KEYRING_SERVICE: &str = "com.interview.assistant";
 
 #[derive(Default)]
 pub struct RagSidecarState {
@@ -305,24 +307,49 @@ fn resolve_token(data: &Path) -> Result<String, String> {
     Ok(token)
 }
 
+fn http_exchange(port: u16, path: &str, bearer: Option<&str>) -> Result<(u16, String), String> {
+    use std::io::{Read, Write};
+    let addr = format!("127.0.0.1:{port}");
+    let mut stream = std::net::TcpStream::connect_timeout(
+        &addr
+            .parse()
+            .map_err(|e: std::net::AddrParseError| e.to_string())?,
+        Duration::from_millis(800),
+    )
+    .map_err(|e| format!("connect {addr}: {e}"))?;
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
+    let auth = match bearer {
+        Some(t) => format!("Authorization: Bearer {t}\r\n"),
+        None => String::new(),
+    };
+    write!(
+        stream,
+        "GET {path} HTTP/1.0\r\nHost: 127.0.0.1\r\n{auth}Connection: close\r\n\r\n"
+    )
+    .map_err(|e| e.to_string())?;
+    let mut buf = String::new();
+    stream
+        .read_to_string(&mut buf)
+        .map_err(|e| format!("read {addr}: {e}"))?;
+    let mut parts = buf.splitn(2, "\r\n\r\n");
+    let head = parts.next().unwrap_or("");
+    let body = parts.next().unwrap_or("").to_string();
+    let status_line = head.lines().next().unwrap_or("");
+    let code = status_line
+        .split_whitespace()
+        .nth(1)
+        .and_then(|s| s.parse::<u16>().ok())
+        .unwrap_or(0);
+    Ok((code, body))
+}
+
 fn wait_ready(port: u16, timeout: Duration) -> Result<(), String> {
     let start = Instant::now();
     let addr = format!("127.0.0.1:{port}");
     while start.elapsed() < timeout {
-        if let Ok(mut stream) = std::net::TcpStream::connect_timeout(
-            &addr
-                .parse()
-                .map_err(|e: std::net::AddrParseError| e.to_string())?,
-            Duration::from_millis(400),
-        ) {
-            use std::io::Write;
-            let _ = write!(
-                stream,
-                "GET /api/v1/ready HTTP/1.0\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n"
-            );
-            let mut reader = BufReader::new(stream);
-            let mut status = String::new();
-            if reader.read_line(&mut status).is_ok() && status.contains("200") {
+        if let Ok((code, _)) = http_exchange(port, "/api/v1/ready", None) {
+            if code == 200 {
                 return Ok(());
             }
         }
@@ -335,6 +362,86 @@ fn wait_ready(port: u16, timeout: Duration) -> Result<(), String> {
 
 fn port_already_serving(port: u16) -> bool {
     wait_ready(port, Duration::from_millis(600)).is_ok()
+}
+
+/// Attach only after Bearer auth + app_id match. Wrong token / foreign process → refuse.
+fn verify_attach(port: u16, token: &str) -> Result<(), String> {
+    let (code, body) = http_exchange(port, "/api/v1/identity", Some(token)).map_err(|e| {
+        format!("Attach auth request failed on port {port}: {e}. Refusing attach.")
+    })?;
+    if code == 401 || code == 403 {
+        return Err(format!(
+            "Attach refused: auth failed (HTTP {code}) on port {port}. \
+             Wrong RAG_TOKEN or process is not this app."
+        ));
+    }
+    if code != 200 {
+        return Err(format!(
+            "Attach refused: identity endpoint HTTP {code} on port {port}."
+        ));
+    }
+    let v: serde_json::Value = serde_json::from_str(&body).map_err(|e| {
+        format!("Attach refused: identity JSON parse failed on port {port}: {e}")
+    })?;
+    let app_id = v
+        .get("app_id")
+        .and_then(|x| x.as_str())
+        .unwrap_or("");
+    if app_id != EXPECTED_APP_ID {
+        return Err(format!(
+            "Attach refused: identity mismatch (got {app_id:?}, expected {EXPECTED_APP_ID})."
+        ));
+    }
+    Ok(())
+}
+
+fn keyring_get(account: &str) -> Option<String> {
+    let entry = keyring::Entry::new(KEYRING_SERVICE, account).ok()?;
+    match entry.get_password() {
+        Ok(s) if !s.trim().is_empty() => Some(s),
+        _ => None,
+    }
+}
+
+fn keyring_set(account: &str, secret: &str) -> Result<(), String> {
+    let entry = keyring::Entry::new(KEYRING_SERVICE, account).map_err(|e| e.to_string())?;
+    entry.set_password(secret).map_err(|e| e.to_string())
+}
+
+/// One-shot: llm_secrets.json → OS keyring, then delete plaintext file. Never log values.
+fn migrate_llm_secrets_file(data: &Path) {
+    let path = data.join("llm_secrets.json");
+    if !path.is_file() {
+        return;
+    }
+    let Ok(raw) = fs::read_to_string(&path) else {
+        let _ = fs::remove_file(&path);
+        return;
+    };
+    let parsed: Result<serde_json::Value, _> = serde_json::from_str(&raw);
+    if let Ok(v) = parsed {
+        let pairs = [
+            ("openrouter_api_key", "openrouter_api_key"),
+            ("groq_api_key", "groq_api_key"),
+            ("gemini_api_key", "gemini_api_key"),
+        ];
+        for (json_key, account) in pairs {
+            if let Some(s) = v
+                .get(json_key)
+                .and_then(|x| x.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                if keyring_get(account).is_none() {
+                    let _ = keyring_set(account, s);
+                }
+            }
+        }
+    }
+    match fs::remove_file(&path) {
+        Ok(()) => eprintln!("[backend] migrated llm_secrets.json → OS keyring (file deleted)"),
+        Err(e) => eprintln!("[backend] migrate: could not delete llm_secrets.json: {e}"),
+    }
 }
 
 fn redact_line(line: &str) -> String {
@@ -370,6 +477,16 @@ fn spawn_backend(
         .env("RAG_ALLOW_REMOTE", "0")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    // Inject LLM keys from OS keyring (never log values)
+    if let Some(k) = keyring_get("openrouter_api_key") {
+        cmd.env("RAG_OPENROUTER_API_KEY", k);
+    }
+    if let Some(k) = keyring_get("groq_api_key") {
+        cmd.env("RAG_GROQ_API_KEY", k);
+    }
+    if let Some(k) = keyring_get("gemini_api_key") {
+        cmd.env("RAG_GEMINI_API_KEY", k);
+    }
     if let Some(kb) = bundled_kb {
         cmd.env("RAG_BUNDLED_KB", kb);
     }
@@ -529,8 +646,13 @@ fn start_inner(
         .unwrap_or(DEFAULT_PORT);
     let token = resolve_token(&data)?;
     let base_url = format!("http://127.0.0.1:{port}");
+    migrate_llm_secrets_file(&data);
 
     if port_already_serving(port) {
+        if let Err(e) = verify_attach(port, &token) {
+            set_err(&state.meta, e.clone());
+            return Err(e);
+        }
         *state.inner.lock().unwrap() = Some(SidecarInner {
             child: None,
             owned: false,

@@ -26,6 +26,9 @@ tmp/
 .env.*
 !.env.example
 
+# Local private question packs + privacy scan terms (never commit)
+private-data/
+
 # OS/editor files
 .DS_Store
 Thumbs.db
@@ -43,6 +46,12 @@ venv/
 # Local database/runtime files
 *.sqlite
 *.sqlite3
+
+# Generated Vite public KB copy (source of truth: data/questions.v2.json → data/kb/records.jsonl)
+assistant/public/kb/records.jsonl
+
+# LLM secrets (Step 9 moves keys to OS keyring)
+**/llm_secrets.json
 
 /assistant/src-tauri/target/
 

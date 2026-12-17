@@ -34,6 +34,7 @@ class ParseDiag:
     generation_id: Optional[str] = None
     fallback_reason: Optional[str] = None
     model: Optional[str] = None
+    retry_after_s: Optional[float] = None
 
     def as_log_dict(self) -> dict[str, Any]:
         return {
@@ -45,7 +46,20 @@ class ParseDiag:
             "generation_id": self.generation_id,
             "fallback_reason": self.fallback_reason,
             "model": self.model,
+            "retry_after_s": self.retry_after_s,
         }
+
+
+def _retry_after_from_headers(headers: Any) -> Optional[float]:
+    try:
+        from app.llm.registry import parse_retry_after
+
+        get = getattr(headers, "get", None)
+        if not callable(get):
+            return None
+        return parse_retry_after(get("Retry-After") or get("retry-after"))
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _sanitize_error_obj(err: Any) -> tuple[Optional[str], Optional[str], str]:
@@ -135,6 +149,9 @@ async def stream_chat_completions(
             async with client.stream("POST", url, headers=headers, json=payload) as resp:
                 diag.http_status = resp.status_code
                 if resp.status_code >= 400:
+                    diag.retry_after_s = _retry_after_from_headers(
+                        getattr(resp, "headers", None)
+                    )
                     body = await resp.aread()
                     snippet = body[:200].decode("utf-8", errors="replace")
                     diag.error_type = "http_error"
@@ -235,6 +252,9 @@ async def complete_chat_completions(
             resp = await client.post(url, headers=headers, json=payload)
             diag.http_status = resp.status_code
             if resp.status_code >= 400:
+                diag.retry_after_s = _retry_after_from_headers(
+                    getattr(resp, "headers", None)
+                )
                 # Keep short body snippet in exception; never log Authorization
                 snippet = (resp.text or "")[:200]
                 diag.error_type = "http_error"

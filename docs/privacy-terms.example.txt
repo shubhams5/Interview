@@ -1,0 +1,11 @@
+# Copy to private-data/terms.txt (that path is gitignored).
+# One sensitive term per line. Lines starting with # are ignored.
+# Case-insensitive substring match against git-tracked files.
+#
+#   mkdir private-data
+#   cp docs/privacy-terms.example.txt private-data/terms.txt
+#   # edit, then: node scripts/privacy-scan.mjs
+#
+YourEmployerName
+YourProductCodename
+YourCustomerCodename

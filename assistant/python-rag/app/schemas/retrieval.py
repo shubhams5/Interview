@@ -18,6 +18,7 @@ class AskRequest(BaseModel):
             "ollama",
             "openrouter-then-ollama",
             "ollama-then-openrouter",
+            "chain",
         ]
     ] = None
     openrouter_model: Optional[str] = None
@@ -82,3 +83,6 @@ class AskResponse(BaseModel):
     llm_preferred_mode: Optional[str] = None
     llm_primary_ms: Optional[float] = None
     llm_fallback_ms: Optional[float] = None
+    # End-to-end latency (Step 3) — never includes transcript/answer text
+    request_id: Optional[str] = None
+    latency: Optional[dict[str, Any]] = None

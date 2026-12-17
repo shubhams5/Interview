@@ -3,7 +3,12 @@ import type { AnswerLengthMode } from "./features/llm/messages";
 import type { LlmProviderMode } from "./features/llm/provider";
 
 /** @deprecated TS n-gram index removed (Phase 8). Kept for settings JSON compat. */
-export type EmbeddingProviderId = "ngram-hash" | "none";
+/**
+ * FE retrieval mode — must stay consistent with backend embed_enabled:
+ * - ngram-hash → embed_enabled false (lexical / FTS only)
+ * - bge-small → embed_enabled true (downloads ~130MB model)
+ */
+export type EmbeddingProviderId = "ngram-hash" | "bge-small" | "none";
 import type { TranscriptionProviderKind } from "./features/transcription/types";
 
 export type AnswerStatus =
@@ -85,23 +90,42 @@ export interface OverlaySettings {
   /** Pause after final transcript before auto-submit */
   pauseMs: number;
   /**
-   * When true: silence commits utterance and auto-submits while mic stays on.
-   * When false: keep listening until Stop mic, then finalize + submit once.
+   * When true: silence commits utterance and may auto-submit while mic stays on
+   * (gated by questionTriggerMode). When false: keep listening until Stop mic.
    */
   autoSubmitOnSilence: boolean;
+  /**
+   * When to auto-submit finalized speech:
+   * - questionsOnly (default): only questions / explain prompts
+   * - everyUtterance: legacy — submit most multi-word utterances after silence
+   * - manual: never auto-submit; use Ask button
+   */
+  questionTriggerMode: "questionsOnly" | "everyUtterance" | "manual";
+  /** Min ms between automatic submissions (default 3000). */
+  autoSubmitCooldownMs: number;
   fastPathThreshold: number;
   hybridCacheThreshold: number;
-  /** @deprecated unused — Ask uses Python RAG */
+  /**
+   * Semantic embeddings choice. `ngram-hash` = off (default).
+   * `bge-small` = on — syncs RAG_EMBED / /api/v1/retrieval/settings.
+   */
   embeddingProvider: EmbeddingProviderId;
+  /** Cross-encoder rerank (off by default; ~80MB + CPU) */
+  rerankEnabled: boolean;
+  /** Min FTS/concept score for KB-direct vs LLM (default 0.5) */
+  kbRelevanceThreshold: number;
   sttProvider: TranscriptionProviderKind | "auto";
   localSttUrl: string;
   primaryModel: string;
   fallbackModel: string;
-  /** OpenRouter / Ollama / explicit fallback chains */
+  /** OpenRouter / Ollama / auto chain */
   llmProviderMode: LlmProviderMode;
   ollamaBaseUrl: string;
   ollamaModel: string;
   ollamaKeepAlive: string;
+  /** User-editable model ids for chain providers (not frozen constants) */
+  groqModel: string;
+  geminiModel: string;
   answerLengthMode: AnswerLengthMode;
   /** When true, personal context appended to LLM prompts — UI must disclose */
   sendPersonalContextToLlm: boolean;
@@ -111,6 +135,11 @@ export interface OverlaySettings {
   playbackDeviceId: string;
   /** Appearance: follow Windows, or force light/dark */
   themePreference: ThemePreference;
+  /**
+   * When true, show compact per-question latency summary in Settings → Diagnostics.
+   * Off by default — timings never include transcript/answer text.
+   */
+  showLatencySummary: boolean;
 }
 
 export interface AnswerState {

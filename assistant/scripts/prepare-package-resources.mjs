@@ -22,6 +22,7 @@ const src = join(assistantRoot, "python-rag");
 const dest = join(assistantRoot, "src-tauri", "resources", "python-rag");
 const dataDest = join(assistantRoot, "src-tauri", "resources", "data");
 const kbSrcCandidates = [
+  join(assistantRoot, "..", "data", "kb", "records.jsonl"),
   join(assistantRoot, "..", "data", "questions.v2.json"),
   join(assistantRoot, "public", "kb", "records.jsonl"),
 ];

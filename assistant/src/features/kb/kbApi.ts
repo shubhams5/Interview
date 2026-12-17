@@ -60,7 +60,7 @@ async function resolveEndpoint(): Promise<{ baseUrl: string; token: string }> {
       if (st?.baseUrl) {
         return {
           baseUrl: st.baseUrl.replace(/\/$/, ""),
-          token: st.token || localStorage.getItem(LS_TOKEN) || "ia-000000000000498c18e988a9a8325618",
+          token: st.token || localStorage.getItem(LS_TOKEN) || "",
         };
       }
     } catch {
@@ -69,7 +69,7 @@ async function resolveEndpoint(): Promise<{ baseUrl: string; token: string }> {
   }
   return {
     baseUrl: (localStorage.getItem(LS_BASE) || "http://127.0.0.1:8787").replace(/\/$/, ""),
-    token: localStorage.getItem(LS_TOKEN) || "ia-000000000000498c18e988a9a8325618",
+    token: localStorage.getItem(LS_TOKEN) || "",
   };
 }
 

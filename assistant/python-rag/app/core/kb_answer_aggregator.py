@@ -446,6 +446,9 @@ def _assess_sufficiency(
     diag: RetrievalDiagnostics,
     primary: Candidate,
     selected: list[Candidate],
+    *,
+    relevance_threshold: float = 0.5,
+    dense_threshold: float = 0.72,
 ) -> tuple[bool, bool, str, dict[str, Any]]:
     """Returns (is_sufficient, partial_coverage, reason, coverage)."""
     concepts = list(diag.concepts or [])
@@ -496,8 +499,8 @@ def _assess_sufficiency(
         coverage["coverage_ratio"] = ratio
         scores = primary.scores or {}
         strong = (
-            float(scores.get("fts", 0.0)) >= 0.5
-            or float(scores.get("concept", 0.0)) >= 0.5
+            float(scores.get("fts", 0.0)) >= relevance_threshold
+            or float(scores.get("concept", 0.0)) >= relevance_threshold
             or primary.method == "exact"
             or bool(primary.concepts_covered)
         )
@@ -533,8 +536,8 @@ def _assess_sufficiency(
 
     if concepts and not missing:
         if (
-            float(scores.get("fts", 0.0)) >= 0.5
-            or float(scores.get("concept", 0.0)) >= 0.5
+            float(scores.get("fts", 0.0)) >= relevance_threshold
+            or float(scores.get("concept", 0.0)) >= relevance_threshold
             or primary.concepts_covered
             or len(selected) > 1
             or _title_concept_hits(primary, concepts) > 0
@@ -543,14 +546,14 @@ def _assess_sufficiency(
         return False, False, "concepts covered but weak retrieval signal", coverage
 
     weak = (
-        float(scores.get("fts", 0.0)) < 0.5
-        and float(scores.get("dense", 0.0)) < 0.72
+        float(scores.get("fts", 0.0)) < relevance_threshold
+        and float(scores.get("dense", 0.0)) < dense_threshold
         and not primary.concepts_covered
         and primary.method != "exact"
     )
     if weak:
         return False, False, "weak / insufficient single candidate", coverage
-    if float(scores.get("fts", 0.0)) >= 0.5 or primary.concepts_covered:
+    if float(scores.get("fts", 0.0)) >= relevance_threshold or primary.concepts_covered:
         return True, False, "single relevant KB record", coverage
     return False, False, "insufficient relevance signals", coverage
 
@@ -558,6 +561,9 @@ def _assess_sufficiency(
 def aggregate_kb_answer(
     diagnostics: RetrievalDiagnostics,
     candidates: list[Candidate],
+    *,
+    relevance_threshold: float = 0.5,
+    dense_threshold: float = 0.72,
 ) -> AggregationResult:
     usable = [c for c in candidates if (c.answer or "").strip()]
     if not usable:
@@ -581,7 +587,15 @@ def aggregate_kb_answer(
         )
 
     supporting = [c for c in selected if c.id != primary.id]
-    ok, partial, reason, coverage = _assess_sufficiency(diagnostics, primary, selected)
+    ok, partial, reason, coverage = _assess_sufficiency(
+        diagnostics,
+        primary,
+        selected,
+        relevance_threshold=relevance_threshold,
+        dense_threshold=dense_threshold,
+    )
+    coverage["relevance_threshold"] = relevance_threshold
+    coverage["dense_threshold"] = dense_threshold
     answer = _build_answer(primary, supporting) if (ok or partial) else ""
 
     # Partial keeps contributing evidence; hard reject clears sources

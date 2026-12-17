@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Optional
@@ -64,6 +65,8 @@ state = AppState()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
+    settings.assert_token_required()
+    settings.assert_bind_safe()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     conn = connect(settings.db_path)
     init_db(conn)
@@ -90,12 +93,24 @@ async def lifespan(app: FastAPI):
         keep_alive=runtime.ollama_keep_alive,
         timeout_s=settings.llm_timeout_s,
     )
+    from app.llm.registry import ProviderRegistry
+
+    registry = ProviderRegistry()
+    registry.set_order(list(runtime.provider_order))
+    registry.update_spec("openrouter", {"model": runtime.openrouter_model})
+    registry.update_spec("ollama", {"model": runtime.ollama_model, "base_url": runtime.ollama_base_url})
+    registry.update_spec("groq", {"model": runtime.groq_model})
+    registry.update_spec("gemini", {"model": runtime.gemini_model})
+    registry.set_key("openrouter", runtime.openrouter_api_key)
+    registry.set_key("groq", runtime.groq_api_key)
+    registry.set_key("gemini", runtime.gemini_api_key)
     llm = LlmOrchestrator(
         openrouter,
         ollama,
         mode=runtime.mode,  # type: ignore[arg-type]
         openrouter_model=runtime.openrouter_model,
         ollama_model=runtime.ollama_model,
+        registry=registry,
     )
     answers = AnswerGenerator(engine, llm, settings)
     indexer = EmbeddingIndexer(
@@ -118,6 +133,10 @@ async def lifespan(app: FastAPI):
         stt_sessions,
         settings.stt_max_upload_bytes,
         max_sec=settings.stt_max_audio_sec,
+        window_s=settings.stt_max_window_s,
+        partial_ms=settings.stt_partial_interval_ms,
+        silence_ms=settings.stt_silence_commit_ms,
+        min_speech=settings.stt_min_speech_ms,
     )
 
     state.settings = settings
@@ -138,15 +157,35 @@ async def lifespan(app: FastAPI):
         seeded = _seed_bundled(repo)
         log.info("Seeded bundled KB records: %s", seeded)
 
-    if settings.stt_preload:
-        log.info("Preloading STT model…")
-        stt.try_load()
+    # Hermetic CI / e2e_smoke only — never enable in production
+    if os.environ.get("RAG_E2E_FAKE", "").strip().lower() in ("1", "true", "yes"):
+        from app.e2e_fakes import install_fakes
+
+        install_fakes(state)
+        stt = state.stt
+
+    # Background preload — /api/v1/ready must not wait on STT
+    if settings.stt_preload and not (
+        os.environ.get("RAG_E2E_FAKE", "").strip().lower() in ("1", "true", "yes")
+    ):
+        log.info("Preloading STT model in background…")
+
+        def _stt_preload() -> None:
+            ok = stt.preload()
+            log.info(
+                "STT preload done state=%s loaded=%s ok=%s",
+                stt.state,
+                stt.loaded,
+                ok,
+            )
+
+        threading.Thread(target=_stt_preload, name="stt-preload", daemon=True).start()
 
     log.info(
-        "Backend ready db=%s schema=v2 stt_model=%s loaded=%s",
+        "Backend ready db=%s schema=v2 stt_model=%s state=%s",
         settings.db_path,
         settings.stt_model,
-        stt.loaded,
+        stt.state,
     )
     yield
     conn.close()
@@ -279,6 +318,7 @@ async def ready():
     return {
         "ready": True,
         "ok": True,
+        "app_id": state.settings.app_id,
         "rag": True,
         "records": st.total,
         "db": st.db_path,
@@ -286,6 +326,16 @@ async def ready():
         "embed_ready": state.embedder.ready,
         "rerank_ready": state.reranker.ready,
         "stt_loaded": state.stt.loaded,
+    }
+
+
+@app.get("/api/v1/identity")
+async def identity(_: None = Depends(verify_token)):
+    """Authenticated identity for attach-mode verification. Never returns the token."""
+    return {
+        "ok": True,
+        "app_id": state.settings.app_id,
+        "service": "interview-assistant-backend",
     }
 
 
@@ -312,7 +362,15 @@ async def health_rag():
 
 @app.get("/api/v1/health/stt")
 async def health_stt():
-    return {"ok": True, **state.stt.status()}
+    st = state.stt.status()
+    return {
+        "ok": True,
+        **st,
+        "max_window_s": state.settings.stt_max_window_s,
+        "partial_interval_ms": state.settings.stt_partial_interval_ms,
+        "silence_commit_ms": state.settings.stt_silence_commit_ms,
+        "min_speech_ms": state.settings.stt_min_speech_ms,
+    }
 
 
 @app.get("/api/v1/health/detail")
@@ -375,6 +433,22 @@ class LlmSettingsBody(BaseModel):
     ollama_base_url: Optional[str] = None
     ollama_model: Optional[str] = None
     ollama_keep_alive: Optional[str] = None
+    groq_model: Optional[str] = None
+    gemini_model: Optional[str] = None
+    provider_order: Optional[list[str]] = None
+
+
+def _sync_registry_from_cfg() -> None:
+    cfg = state.llm_config.cfg
+    reg = state.llm.registry
+    reg.set_order(list(cfg.provider_order))
+    reg.update_spec("openrouter", {"model": cfg.openrouter_model})
+    reg.update_spec("ollama", {"model": cfg.ollama_model, "base_url": cfg.ollama_base_url})
+    reg.update_spec("groq", {"model": cfg.groq_model})
+    reg.update_spec("gemini", {"model": cfg.gemini_model})
+    reg.set_key("openrouter", cfg.openrouter_api_key)
+    reg.set_key("groq", cfg.groq_api_key)
+    reg.set_key("gemini", cfg.gemini_api_key)
 
 
 @app.put("/api/v1/llm/settings")
@@ -389,7 +463,10 @@ async def llm_settings_put(body: LlmSettingsBody, _: None = Depends(verify_token
         ollama_keep_alive=cfg.ollama_keep_alive,
         openrouter_api_key=cfg.openrouter_api_key,
     )
-    return cfg.public_dict()
+    _sync_registry_from_cfg()
+    out = cfg.public_dict()
+    out["registry"] = state.llm.registry.public_list()
+    return out
 
 
 class LlmKeyBody(BaseModel):
@@ -401,6 +478,7 @@ async def llm_set_key(body: LlmKeyBody, _: None = Depends(verify_token)):
     """Store OpenRouter key on backend. Never echoed back in full."""
     state.llm_config.set_openrouter_key(body.api_key)
     state.llm.configure(openrouter_api_key=state.llm_config.cfg.openrouter_api_key)
+    state.llm.registry.set_key("openrouter", state.llm_config.cfg.openrouter_api_key)
     return {
         "ok": True,
         "openrouter_key_configured": bool(state.llm_config.cfg.openrouter_api_key),
@@ -412,7 +490,73 @@ async def llm_set_key(body: LlmKeyBody, _: None = Depends(verify_token)):
 async def llm_clear_key(_: None = Depends(verify_token)):
     state.llm_config.clear_openrouter_key()
     state.llm.configure(openrouter_api_key="")
+    state.llm.registry.set_key("openrouter", "")
     return {"ok": True, "openrouter_key_configured": False}
+
+
+class ProviderKeyBody(BaseModel):
+    provider_id: str
+    api_key: str = ""
+
+
+@app.put("/api/v1/llm/provider-key")
+async def llm_set_provider_key(body: ProviderKeyBody, _: None = Depends(verify_token)):
+    """Store groq/gemini/openrouter key. Never echoed in full."""
+    pid = (body.provider_id or "").strip().lower()
+    if pid not in ("openrouter", "groq", "gemini"):
+        raise HTTPException(status_code=400, detail="unsupported provider_id")
+    state.llm_config.set_provider_key(pid, body.api_key)
+    _sync_registry_from_cfg()
+    if pid == "openrouter":
+        state.llm.configure(openrouter_api_key=state.llm_config.cfg.openrouter_api_key)
+    pub = state.llm_config.cfg.public_dict()
+    return {
+        "ok": True,
+        "provider_id": pid,
+        "key_configured": bool(state.llm.registry.has_key(pid)),
+        "key_masked": pub.get(f"{pid}_key_masked", ""),
+    }
+
+
+class ProviderPatchBody(BaseModel):
+    provider_id: str
+    enabled: Optional[bool] = None
+    model: Optional[str] = None
+
+
+@app.put("/api/v1/llm/providers")
+async def llm_patch_provider(body: ProviderPatchBody, _: None = Depends(verify_token)):
+    pid = (body.provider_id or "").strip().lower()
+    if pid not in state.llm.registry.specs:
+        raise HTTPException(status_code=404, detail="unknown provider")
+    patch: dict[str, Any] = {}
+    if body.enabled is not None:
+        patch["enabled"] = body.enabled
+    if body.model is not None:
+        patch["model"] = body.model
+        # persist model into settings file
+        key = f"{pid}_model" if pid in ("groq", "gemini") else (
+            "openrouter_model" if pid == "openrouter" else "ollama_model"
+        )
+        state.llm_config.save_settings({key: body.model})
+    state.llm.registry.update_spec(pid, patch)
+    return {"ok": True, "registry": state.llm.registry.public_list()}
+
+
+class ProviderOrderBody(BaseModel):
+    order: list[str]
+
+
+@app.put("/api/v1/llm/provider-order")
+async def llm_set_provider_order(body: ProviderOrderBody, _: None = Depends(verify_token)):
+    state.llm.registry.set_order(list(body.order or []))
+    state.llm_config.save_settings({"provider_order": list(state.llm.registry.order)})
+    return {"ok": True, "order": list(state.llm.registry.order)}
+
+
+@app.get("/api/v1/llm/providers")
+async def llm_list_providers(_: None = Depends(verify_token)):
+    return {"providers": state.llm.registry.public_list(), "order": list(state.llm.registry.order)}
 
 
 @app.get("/api/v1/llm/health")
@@ -439,6 +583,7 @@ class ConsentBody(BaseModel):
 
 @app.post("/api/v1/models/activate")
 async def activate_models(body: ConsentBody, _: None = Depends(verify_token)):
+    """Opt-in enable only (legacy). Prefer PUT /api/v1/retrieval/settings to toggle off."""
     if body.embed:
         state.settings.embed_enabled = True
         state.embedder.enabled = True
@@ -446,8 +591,59 @@ async def activate_models(body: ConsentBody, _: None = Depends(verify_token)):
     if body.rerank:
         state.settings.rerank_enabled = True
         state.reranker.enabled = True
+        if state.settings.rerank_candidates > 12:
+            state.settings.rerank_candidates = 12
         state.reranker.try_load()
     return await models()
+
+
+class RetrievalSettingsBody(BaseModel):
+    embed_enabled: Optional[bool] = None
+    rerank_enabled: Optional[bool] = None
+    rerank_candidates: Optional[int] = None
+    kb_relevance_threshold: Optional[float] = None
+    kb_dense_threshold: Optional[float] = None
+
+
+@app.get("/api/v1/retrieval/settings")
+async def retrieval_settings_get(_: None = Depends(verify_token)):
+    return {
+        "embed_enabled": state.settings.embed_enabled,
+        "embed_model": state.settings.embed_model,
+        "embed_approx_size": "~130MB (BGE-small) + CPU for encode",
+        "rerank_enabled": state.settings.rerank_enabled,
+        "rerank_model": state.settings.rerank_model,
+        "rerank_candidates": state.settings.rerank_candidates,
+        "rerank_approx_size": "~80MB cross-encoder; 12 candidates default",
+        "kb_relevance_threshold": state.settings.kb_relevance_threshold,
+        "kb_dense_threshold": state.settings.kb_dense_threshold,
+        "fe_embedding_provider": (
+            "bge-small" if state.settings.embed_enabled else "ngram-hash"
+        ),
+    }
+
+
+@app.put("/api/v1/retrieval/settings")
+async def retrieval_settings_put(body: RetrievalSettingsBody, _: None = Depends(verify_token)):
+    if body.embed_enabled is not None:
+        state.settings.embed_enabled = bool(body.embed_enabled)
+        state.embedder.enabled = bool(body.embed_enabled)
+        if body.embed_enabled:
+            state.embedder.try_load()
+    if body.rerank_enabled is not None:
+        state.settings.rerank_enabled = bool(body.rerank_enabled)
+        state.reranker.enabled = bool(body.rerank_enabled)
+        if body.rerank_enabled:
+            if state.settings.rerank_candidates > 12:
+                state.settings.rerank_candidates = 12
+            state.reranker.try_load()
+    if body.rerank_candidates is not None:
+        state.settings.rerank_candidates = max(1, min(40, int(body.rerank_candidates)))
+    if body.kb_relevance_threshold is not None:
+        state.settings.kb_relevance_threshold = float(body.kb_relevance_threshold)
+    if body.kb_dense_threshold is not None:
+        state.settings.kb_dense_threshold = float(body.kb_dense_threshold)
+    return await retrieval_settings_get()
 
 
 @app.get("/api/v1/knowledge/stats", response_model=KnowledgeStats)
@@ -628,6 +824,7 @@ def run():
     import uvicorn
 
     settings = get_settings()
+    settings.assert_token_required()
     settings.assert_bind_safe()
     # Never print token
     log.info("Listening on %s:%s (CORS origins=%d)", settings.host, settings.port, len(settings.cors_origin_list()))

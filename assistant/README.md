@@ -60,13 +60,16 @@ App launch prepares audio async (devices, mic permission warm, AudioContext, STT
 
 ## Knowledge base (JSONL v3)
 
-Canonical file: `data/kb/records.jsonl` (also copied to `assistant/public/kb/records.jsonl`).
+Source of truth: `data/questions.v2.json`. Generated: `data/kb/records.jsonl`
+(Vite copy at `assistant/public/kb/records.jsonl` is gitignored; `kb:sync` recreates it).
 
 ```bash
-npm run kb:migrate          # questions.v2.json → records.jsonl (v2 kept)
+npm run kb:sync             # regenerate from questions.v2.json (+ id-aliases / aliases-overlay)
+npm run kb:check            # exit 1 if generated file is stale
 npm run check:ingest
-npm run check:kb-eval
 ```
+
+`npm run dev` and `npm run build` run `kb:sync` first.
 
 Hybrid retrieval: exact → alias → BM25 + keyword + n-gram semantic → RRF → confidence bands.
 HIGH confidence returns stored answer (no LLM). MEDIUM uses hits as LLM context. LOW skips weak KB citations.
@@ -142,6 +145,8 @@ Typical after preload: interim HTTP+infer often hundreds of ms–few seconds on 
 
 ```bash
 npm run check:all
+npm run e2e:smoke          # hermetic process smoke (fake backend)
+# docs: ../docs/TESTING.md
 npm run build
 npm run lint
 ```

@@ -63,19 +63,27 @@ Installer artifacts under `src-tauri/target/release/bundle/`.
 
 ## E2E smoke
 
-Start backend (Tauri app, or `cd python-rag && python -m app.main`), then:
+Hermetic (default — spawns fake STT/LLM on a free port):
 
 ```bash
 cd assistant
-set RAG_TOKEN=ia-000000000000498c18e988a9a8325618   # or token from app_data/rag/auth_token
 npm run e2e:smoke
 ```
 
-Checks: `/health` · `/ready` · knowledge stats · Ask · 401 without token.
+Live (existing backend):
+
+```bash
+cd assistant
+set E2E_BASE_URL=http://127.0.0.1:8787
+set E2E_TOKEN=<same-as-running-backend>
+npm run e2e:smoke
+```
+
+Checks: health · ready · identity · knowledge stats · Ask · stream · 401 without token. See `docs/TESTING.md`.
 
 ## Manual checklist
 
-- [ ] App launch auto-starts backend (or attach if already up)
+- [ ] App launch auto-starts backend (or attach after auth+`app_id` verify)
 - [ ] KB → Ready shows records > 0 after seed/reconcile
 - [ ] Ask returns answer (KB fast path or LLM)
 - [ ] Mic / system audio STT (needs `faster-whisper`)
