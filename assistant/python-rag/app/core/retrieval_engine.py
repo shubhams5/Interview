@@ -8,10 +8,11 @@ from typing import Any, Optional
 import numpy as np
 
 from app.config import Settings
-from app.core.normalize import fingerprint_question
+from app.core.normalize import fingerprint_question, normalize_transcript
 from app.core.query_analyzer import QueryAnalysis, analyze_query
 from app.core.reranker import CrossEncoderReranker
 from app.core.rrf import reciprocal_rank_fusion
+from app.core.spoken_terms import abbreviation_variants
 from app.embeddings.embedding_service import EmbeddingService, unpack_vector
 from app.embeddings.indexing import embed_content_hash
 from app.schemas.retrieval import Candidate, RetrievalDiagnostics
@@ -126,44 +127,65 @@ class RetrievalEngine:
         self, question: str, active: dict[str, dict[str, Any]]
     ) -> tuple[Optional[str], Optional[str]]:
         """Return (record_id, kind) where kind is canonical|alias. Canonical wins."""
-        qfp = fingerprint_question(question)
-        if not qfp:
+        qfps = {fp for v in abbreviation_variants(question) if (fp := fingerprint_question(v))}
+        if not qfps:
             return None, None
         for rid, rec in active.items():
-            if fingerprint_question(rec.get("question") or "") == qfp:
+            if fingerprint_question(rec.get("question") or "") in qfps:
                 return rid, "canonical"
         for rid, rec in active.items():
             for alias in rec.get("aliases") or []:
-                if fingerprint_question(str(alias)) == qfp:
+                if fingerprint_question(str(alias)) in qfps:
                     return rid, "alias"
         return None, None
 
     def search(self, question: str) -> RetrievalDiagnostics:
         t0 = time.perf_counter()
         analysis = analyze_query(question)
-        search_question = analysis.original
+        search_question = analysis.normalized_transcript or analysis.original
         active = {r["id"]: r for r in self.repo.list_active()}
 
         exact_id, exact_kind = self.resolve_exact(search_question, active)
+        if exact_id is None:
+            parts = [p.strip() for p in re.split(r"(?<=[?.!])\s+", search_question) if p.strip()]
+            if len(parts) >= 2 and len(parts[-1].split()) >= 3:
+                exact_id, exact_kind = self.resolve_exact(parts[-1], active)
 
-        fts_hits = self.repo.fts_search(search_question, limit=self.settings.retrieval_limit)
-        fts_ids = [i for i, _ in fts_hits]
-        fts_scores = {i: s for i, s in fts_hits}
+        query_variants = abbreviation_variants(search_question) or [search_question]
+        fts_scores: dict[str, float] = {}
+        fts_ids: list[str] = []
+        seen_fts: set[str] = set()
+        for qv in query_variants:
+            for rid, score in self.repo.fts_search(qv, limit=self.settings.retrieval_limit):
+                if rid not in seen_fts:
+                    seen_fts.add(rid)
+                    fts_ids.append(rid)
+                fts_scores[rid] = max(fts_scores.get(rid, 0.0), score)
 
         concept_lists: list[list[str]] = []
         concept_scores: dict[str, float] = {}
         for concept in analysis.concepts:
-            hits = self.repo.fts_search(concept, limit=10)
-            concept_lists.append([i for i, _ in hits])
-            for i, s in hits:
-                concept_scores[i] = max(concept_scores.get(i, 0.0), s)
+            concept_queries: list[str] = []
+            for cv in abbreviation_variants(concept) or [concept]:
+                if analysis.qualifiers:
+                    qual_prefix = " ".join(analysis.qualifiers)
+                    if qual_prefix.lower() not in cv.lower():
+                        concept_queries.append(f"{qual_prefix} {cv}")
+                concept_queries.append(cv)
+            for cq in concept_queries:
+                hits = self.repo.fts_search(cq, limit=10)
+                concept_lists.append([i for i, _ in hits])
+                for i, s in hits:
+                    concept_scores[i] = max(concept_scores.get(i, 0.0), s)
 
         # Exact fingerprint equality only — no substring false positives
         alias_ids: list[str] = []
-        qfp = analysis.fingerprint or fingerprint_question(question)
+        qfps = {fp for qv in query_variants if (fp := fingerprint_question(qv))}
+        if analysis.fingerprint:
+            qfps.add(analysis.fingerprint)
         for rid, rec in active.items():
             texts = [rec.get("question") or "", *(rec.get("aliases") or [])]
-            if any(fingerprint_question(str(t)) == qfp for t in texts if t):
+            if any(fingerprint_question(str(t)) in qfps for t in texts if t):
                 alias_ids.append(rid)
 
         dense_ids: list[str] = []
@@ -235,6 +257,8 @@ class RetrievalEngine:
                     method=method,
                     scores=extra_scores,
                     concepts_covered=covered,
+                    aliases=list(rec.get("aliases") or []),
+                    tags=list(rec.get("tags") or []),
                 )
             )
 
@@ -253,6 +277,8 @@ class RetrievalEngine:
                     concepts_covered=[
                         c for c in analysis.concepts if covers_concept(rec, c)
                     ],
+                    aliases=list(rec.get("aliases") or []),
+                    tags=list(rec.get("tags") or []),
                 )
                 candidates.insert(0, exact_cand)
             # Exact keeps primary; complementary still selected (no sole-source override)
@@ -284,6 +310,7 @@ class RetrievalEngine:
         return RetrievalDiagnostics(
             original=analysis.original,
             normalized=analysis.normalized,
+            normalized_transcript=analysis.normalized_transcript or analysis.original,
             intent=analysis.intent,
             concepts=analysis.concepts,
             candidates=candidates,
@@ -297,6 +324,8 @@ class RetrievalEngine:
             exact_match_kind=exact_kind,
             needs_synthesis=analysis.needs_synthesis,
             qualifiers=list(analysis.qualifiers or []),
+            matched_aliases=list(analysis.matched_aliases or []),
+            selected_evidence_ids=[c.id for c in [*primary, *supporting]],
         )
 
     def _dense_search(
@@ -376,37 +405,149 @@ def _token_variants(tok: str) -> set[str]:
     return {t for t in out if t}
 
 
-def _soft_present(tok: str, hay_tokens: set[str], hay: str) -> bool:
-    for v in _token_variants(tok):
-        if v in hay_tokens or v in hay:
+BARE_TECH_NAMES = frozenset(
+    {
+        "next.js",
+        "node.js",
+        "express.js",
+        "nestjs",
+        "react",
+        "vue.js",
+        "nuxt.js",
+        "typescript",
+        "javascript",
+        "mongodb",
+        "postgresql",
+        "kubernetes",
+        "docker",
+        "python",
+        "sql",
+        "nosql",
+        "graphql",
+        "redis",
+    }
+)
+
+def bare_tech_covered(question: str, aliases: list[str], concept_l: str) -> bool:
+    """
+    For bare technology concepts (e.g. 'next.js', 'react'), require the record
+    to define/overview/compare that technology in its question or aliases —
+    never match merely from topic/tags or a subtopic question.
+    """
+    cfp = fingerprint_question(concept_l)
+    if cfp and fingerprint_question(question) == cfp:
+        return True
+    for a in aliases:
+        if a and (a.strip().lower() == concept_l or (cfp and fingerprint_question(a) == cfp)):
             return True
-    # Prefix overlap: tracking ~ track, retries ~ retry
-    if len(tok) >= 4:
+
+    q_norm = normalize_transcript(question).lower().strip()
+
+    # Overview / selection questions whose subject is the technology itself
+    if re.fullmatch(
+        rf"(?:why(?:\s+use)?|when\s+(?:do\s+you\s+)?choose|what\s+is)\s+"
+        rf"{re.escape(concept_l)}(?:\s+(?:for|used\s+for)\s+[\w\s-]+)?[?.!]*",
+        q_norm,
+    ):
+        return True
+
+    # Comparison questions where the technology itself is one of the compared sides
+    for text in (question, *aliases):
+        t_norm = normalize_transcript(text or "").lower().strip()
+        if not t_norm or not re.search(r"\b(vs\.?|versus|compare|difference|differ)\b", t_norm):
+            continue
+        chunk = re.sub(
+            r"^(?:what\s+is\s+(?:the\s+)?|how\s+do\s+|compare\s+|difference\s+between\s+)",
+            "",
+            t_norm,
+        )
+        chunk = re.sub(r"\b(?:differ|used|work)\b[?.!]*$", "", chunk).strip(" ?.")
+        for side in re.split(r"\bvs\.?\b|\bversus\b|\band\b|,", chunk):
+            s = side.strip(" ?.")
+            if s == concept_l or (cfp and fingerprint_question(s) == cfp):
+                return True
+
+    return False
+
+
+def _compact_token(tok: str) -> str:
+    return re.sub(r"[.\-_/\s]+", "", (tok or "").lower())
+
+
+def _edit_distance_le1(a: str, b: str) -> bool:
+    """True if Levenshtein distance <= 1 for tokens of length >= 6."""
+    if len(a) < 6 or len(b) < 6:
+        return False
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if a == b:
+        return True
+    if len(a) == len(b):
+        return sum(ca != cb for ca, cb in zip(a, b)) <= 1
+    if len(a) > len(b):
+        a, b = b, a
+    i = j = diffs = 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            i += 1
+            j += 1
+        else:
+            diffs += 1
+            if diffs > 1:
+                return False
+            j += 1
+    return True
+
+
+def _soft_present(
+    tok: str,
+    hay_tokens: set[str],
+    hay: str,
+    hay_token_seq: Optional[list[str]] = None,
+) -> bool:
+    for v in _token_variants(tok):
+        if v in hay_tokens:
+            return True
+        if len(v) >= 5 and re.search(rf"(?<!\w){re.escape(v)}(?!\w)", hay):
+            return True
+
+    ctok = _compact_token(tok)
+    if ctok:
+        compact_hay = {_compact_token(h) for h in hay_tokens if h}
+        if hay_token_seq:
+            for t1, t2 in zip(hay_token_seq, hay_token_seq[1:]):
+                compact_hay.add(_compact_token(t1) + _compact_token(t2))
+        if ctok in compact_hay:
+            return True
+        if len(ctok) >= 6 and any(_edit_distance_le1(ctok, ch) for ch in compact_hay):
+            return True
+
+    # Prefix overlap: tracking ~ track, retries ~ retry (min 5 chars avoids nest ~ nested)
+    if len(tok) >= 5:
         for t in hay_tokens:
-            if len(t) >= 4 and (tok.startswith(t) or t.startswith(tok)):
+            if len(t) >= 5 and (tok.startswith(t) or t.startswith(tok)):
                 return True
     return False
 
 
-def covers_concept(rec: dict[str, Any], concept: str) -> bool:
-    """Require phrase or title-field token coverage — not scattered answer words."""
-    concept_l = (concept or "").strip().lower()
-    if not concept_l:
-        return False
+def _covers_concept_title_single(rec: dict[str, Any], concept_l: str) -> bool:
     meaningful = _meaningful_tokens(concept_l)
     if not meaningful:
         return False
 
-    aliases = [str(a).lower() for a in (rec.get("aliases") or [])]
-    subtopics = [str(s).lower() for s in (rec.get("subtopics") or [])]
-    tags = [str(t).lower() for t in (rec.get("tags") or [])]
-    question = (rec.get("question") or "").lower()
-    topic = (rec.get("topic") or "").lower()
-    answer = ((rec.get("answer") or "")[:800]).lower()
+    aliases = [normalize_transcript(str(a)).lower() for a in (rec.get("aliases") or [])]
+    subtopics = [normalize_transcript(str(s)).lower() for s in (rec.get("subtopics") or [])]
+    tags = [normalize_transcript(str(t)).lower() for t in (rec.get("tags") or [])]
+    question = normalize_transcript(rec.get("question") or "").lower()
+    topic = normalize_transcript(rec.get("topic") or "").lower()
+
+    if concept_l in BARE_TECH_NAMES:
+        return bare_tech_covered(rec.get("question") or "", list(rec.get("aliases") or []), concept_l)
 
     title_parts = [question, topic, " ".join(aliases), " ".join(subtopics), " ".join(tags)]
     title_hay = " ".join(title_parts)
-    title_tokens = set(_tokens(title_hay))
+    title_seq = _tokens(title_hay)
+    title_tokens = set(title_seq)
 
     if concept_l in title_hay:
         return True
@@ -424,7 +565,6 @@ def covers_concept(rec: dict[str, Any], concept: str) -> bool:
         re.search(r"\b(sql|index|explain)\b", title_hay)
     ):
         return True
-    # TDZ↔hoisting bridge is definition-only (see aggregator) — not comparison sides
     if concept_l == "component state" and re.search(
         r"\b(state|props|context)\b", title_hay
     ):
@@ -454,7 +594,6 @@ def covers_concept(rec: dict[str, Any], concept: str) -> bool:
     ):
         return True
     if "kubernetes" in concept_l and "schedul" in concept_l:
-        # Prefer pod rows — not Docker-vs-K8s marketing
         if re.search(r"\bpod\b", title_hay):
             return True
         return False
@@ -462,7 +601,6 @@ def covers_concept(rec: dict[str, Any], concept: str) -> bool:
         r"\b(pod|kubernetes|k8s)\b", title_hay
     ):
         return True
-    # Sync/async comparison sides both live on JS execution row
     if concept_l in ("synchronous", "asynchronous", "asynchronous execution", "synchronous execution"):
         if re.search(r"\b(execute|synchronous|asynchronous|event loop)\b", title_hay):
             return True
@@ -471,20 +609,48 @@ def covers_concept(rec: dict[str, Any], concept: str) -> bool:
     ):
         return True
 
-    if all(_soft_present(m, title_tokens, title_hay) for m in meaningful):
+    if all(_soft_present(m, title_tokens, title_hay, title_seq) for m in meaningful):
+        return True
+    return False
+
+
+def covers_concept_in_title(rec: dict[str, Any], concept: str) -> bool:
+    """Require concept coverage in question/aliases/tags/topic — never answer-only."""
+    concept_l = normalize_transcript(concept or "").strip().lower()
+    if not concept_l:
+        return False
+    for variant in abbreviation_variants(concept_l):
+        if _covers_concept_title_single(rec, variant.lower()):
+            return True
+    return False
+
+
+def covers_concept(rec: dict[str, Any], concept: str) -> bool:
+    """Require phrase or title-field token coverage — not scattered answer words."""
+    concept_l = normalize_transcript(concept or "").strip().lower()
+    if not concept_l:
+        return False
+    if covers_concept_in_title(rec, concept_l):
         return True
 
-    # Famous short concepts: title only (answer incidental hits are common false positives)
+    meaningful = _meaningful_tokens(concept_l)
+    if not meaningful:
+        return False
+    if concept_l in BARE_TECH_NAMES:
+        return False
     if concept_l in {"event loop", "call stack", "libuv", "hoisting"}:
         return False
 
-    # Answer: contiguous phrase only — no scattered soft tokens (stops HR/ETL false hits)
-    if concept_l in answer:
-        if concept_l in _WEAK_ANSWER_CONCEPTS:
-            return False
-        if len(meaningful) == 1 and meaningful[0] in _WEAK_ANSWER_CONCEPTS:
-            return False
-        return True
+    answer = ((rec.get("answer") or "")[:800]).lower()
+    for variant in abbreviation_variants(concept_l):
+        vl = variant.lower()
+        if vl in answer:
+            if vl in _WEAK_ANSWER_CONCEPTS:
+                return False
+            v_meaningful = _meaningful_tokens(vl)
+            if len(v_meaningful) == 1 and v_meaningful[0] in _WEAK_ANSWER_CONCEPTS:
+                return False
+            return True
     return False
 
 

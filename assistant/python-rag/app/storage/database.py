@@ -7,7 +7,7 @@ from typing import Optional
 
 log = logging.getLogger("rag.db")
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 DDL = """
 PRAGMA foreign_keys = ON;
@@ -47,6 +47,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_fts USING fts5(
   answer,
   topic,
   aliases,
+  tags,
   tokenize = 'porter unicode61'
 );
 
@@ -108,10 +109,57 @@ def init_db(conn: sqlite3.Connection) -> None:
         conn.execute(
             "INSERT INTO meta(key, value) VALUES ('schema_version', ?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (str(SCHEMA_VERSION),),
+            ("2",),
         )
         conn.commit()
         log.info("Migrated embeddings table to composite PK (record_id, model)")
+        current = 2
+    if current < 3:
+        _migrate_v3_fts_tags(conn)
+        conn.execute(
+            "INSERT INTO meta(key, value) VALUES ('schema_version', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (str(SCHEMA_VERSION),),
+        )
+        conn.commit()
+        log.info("Migrated knowledge_fts table to include tags")
+
+
+def _migrate_v3_fts_tags(conn: sqlite3.Connection) -> None:
+    """v3: add tags column to knowledge_fts and rebuild from active records."""
+    import json
+
+    cols = {
+        r["name"]
+        for r in conn.execute("PRAGMA table_info(knowledge_fts)").fetchall()
+    }
+    if "tags" not in cols:
+        conn.execute("DROP TABLE IF EXISTS knowledge_fts")
+        conn.execute(
+            """
+            CREATE VIRTUAL TABLE knowledge_fts USING fts5(
+              id UNINDEXED,
+              question,
+              answer,
+              topic,
+              aliases,
+              tags,
+              tokenize = 'porter unicode61'
+            )
+            """
+        )
+    rows = conn.execute(
+        "SELECT id, question, answer, topic, aliases_json, tags_json "
+        "FROM knowledge_records WHERE status = 'active'"
+    ).fetchall()
+    conn.execute("DELETE FROM knowledge_fts")
+    for row in rows:
+        aliases = " ".join(json.loads(row["aliases_json"] or "[]"))
+        tags = " ".join(json.loads(row["tags_json"] or "[]"))
+        conn.execute(
+            "INSERT INTO knowledge_fts(id, question, answer, topic, aliases, tags) VALUES (?,?,?,?,?,?)",
+            (row["id"], row["question"], row["answer"], row["topic"], aliases, tags),
+        )
 
 
 def _migrate_v2_embeddings_composite_pk(conn: sqlite3.Connection) -> None:

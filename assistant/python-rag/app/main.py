@@ -33,11 +33,11 @@ from app.schemas.knowledge import (
 )
 from app.schemas.retrieval import AskRequest, AskResponse, SearchRequest
 from app.security import set_token_getter, verify_token
-from app.speech.stt.engine import SttEngine
+from app.speech.stt.engine import SttEngine, build_kb_stt_vocab
 from app.speech.stt.routes import bind as bind_stt_routes
 from app.speech.stt.routes import router as stt_router
 from app.speech.stt.sessions import SttSessionStore
-from app.storage.database import connect, init_db, set_meta
+from app.storage.database import connect, get_meta, init_db, set_meta
 from app.storage.repository import KnowledgeRepository
 
 logging.basicConfig(level=logging.INFO)
@@ -123,6 +123,10 @@ async def lifespan(app: FastAPI):
         model_name=settings.stt_model,
         device=settings.stt_device,
         compute_type=settings.stt_compute_type,
+        cpu_threads=settings.cpu_threads,
+        initial_prompt=settings.stt_initial_prompt,
+        hotwords=settings.stt_hotwords,
+        vocab_bias_enabled=settings.stt_vocab_bias_enabled,
     )
     stt_sessions = SttSessionStore(
         max_sessions=settings.stt_max_sessions,
@@ -153,9 +157,17 @@ async def lifespan(app: FastAPI):
     state.stt_sessions = stt_sessions
     set_token_getter(lambda: state.settings.token)
 
-    if repo.stats(str(settings.db_path), None, False, False).total == 0:
-        seeded = _seed_bundled(repo)
-        log.info("Seeded bundled KB records: %s", seeded)
+    total_records = repo.stats(str(settings.db_path), None, False, False).total
+    bundled_path = _find_bundled_kb_path()
+    bundled_sig = _bundled_kb_sig(bundled_path) if bundled_path else ""
+    if total_records == 0 or (bundled_sig and get_meta(conn, "bundled_sig") != bundled_sig):
+        seeded = _seed_bundled(repo, bundled_path=bundled_path, bundled_sig=bundled_sig)
+        if seeded or total_records == 0:
+            log.info("Synced bundled KB records: added=%s", seeded)
+
+    if not os.environ.get("RAG_STT_INITIAL_PROMPT") and not os.environ.get("RAG_STT_HOTWORDS"):
+        kb_prompt, kb_hotwords = build_kb_stt_vocab(repo.list_active(), max_terms=16)
+        stt.configure_vocab(initial_prompt=kb_prompt, hotwords=kb_hotwords)
 
     # Hermetic CI / e2e_smoke only — never enable in production
     if os.environ.get("RAG_E2E_FAKE", "").strip().lower() in ("1", "true", "yes"):
@@ -261,42 +273,95 @@ def _maybe_index_changed(changed_ids: list[str]) -> Optional[EmbeddingIndexStats
         )
 
 
-def _seed_bundled(repo: KnowledgeRepository) -> int:
+def _find_bundled_kb_path() -> Optional[Path]:
+    env_p = (os.environ.get("RAG_BUNDLED_KB") or "").strip()
     candidates = [
-        Path(os.environ.get("RAG_BUNDLED_KB", "")),
+        Path(env_p) if env_p else None,
+        Path(__file__).resolve().parents[3] / "data" / "kb" / "records.jsonl",
+        Path(__file__).resolve().parents[2] / "public" / "kb" / "records.jsonl",
         Path(__file__).resolve().parents[3] / "data" / "questions.v2.json",
         Path(__file__).resolve().parents[2] / ".." / ".." / "data" / "questions.v2.json",
     ]
-    path = next((p for p in candidates if p and p.is_file()), None)
+    return next((p for p in candidates if p and p.is_file()), None)
+
+
+def _bundled_kb_sig(path: Path) -> str:
+    import hashlib
+
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
+def _seed_bundled(
+    repo: KnowledgeRepository,
+    *,
+    bundled_path: Optional[Path] = None,
+    bundled_sig: str = "",
+) -> int:
+    path = bundled_path or _find_bundled_kb_path()
     if not path:
         return 0
-    raw = json.loads(path.read_text(encoding="utf-8"))
     rows: list[KnowledgeRecordIn] = []
-    for item in raw if isinstance(raw, list) else []:
-        q = (item.get("question") or "").strip()
-        a = (item.get("answer") or item.get("shortAnswer") or "").strip()
-        if not q or not a:
-            continue
-        rows.append(
-            KnowledgeRecordIn(
-                id=str(item.get("id") or ""),
-                question=q,
-                answer=a,
-                topic=str(item.get("topic") or item.get("category") or "Imported"),
-                aliases=list(item.get("aliases") or []),
-                tags=list(item.get("tags") or []),
-                status="active",
-                origin="bundled",
-                code=item.get("code"),
+    if path.suffix.lower() == ".jsonl":
+        from app.storage.frontend_adapt import coerce_frontend_record
+
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            item = json.loads(line)
+            if not isinstance(item, dict):
+                continue
+            q = (item.get("question") or "").strip()
+            a = (item.get("answer") or item.get("shortAnswer") or "").strip()
+            if not q or not a:
+                continue
+            rec = coerce_frontend_record(item)
+            rec.origin = "bundled"
+            rec.status = "active"
+            rows.append(rec)
+    else:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        for item in raw if isinstance(raw, list) else []:
+            q = (item.get("question") or "").strip()
+            a = (item.get("answer") or item.get("shortAnswer") or "").strip()
+            if not q or not a:
+                continue
+            rows.append(
+                KnowledgeRecordIn(
+                    id=str(item.get("id") or ""),
+                    question=q,
+                    answer=a,
+                    topic=str(item.get("topic") or item.get("category") or "Imported"),
+                    aliases=list(item.get("aliases") or []),
+                    tags=list(item.get("tags") or []),
+                    status="active",
+                    origin="bundled",
+                    code=item.get("code"),
+                )
             )
-        )
+    if rows:
+        valid_bundled_ids = {r.id for r in rows if r.id}
+        existing_bundled_ids = [
+            row[0]
+            for row in repo.conn.execute(
+                "SELECT id FROM knowledge_records WHERE origin = 'bundled'"
+            ).fetchall()
+        ]
+        stale_ids = [rid for rid in existing_bundled_ids if rid not in valid_bundled_ids]
+        for rid in stale_ids:
+            repo.conn.execute("DELETE FROM knowledge_records WHERE id = ?", (rid,))
     report = repo.upsert_many(rows, replace_duplicates=False)
     repo.rebuild_fts()
     set_meta(repo.conn, "bundled_seeded", "1")
+    sig = bundled_sig or _bundled_kb_sig(path)
+    if sig:
+        set_meta(repo.conn, "bundled_sig", sig)
+    repo.conn.commit()
     # Seed happens before state.indexer may be fully assigned in edge cases —
     # only index if embedder already enabled (rare on cold start).
     try:
-        if state.embedder.enabled and report.changed_ids:
+        embedder = getattr(state, "embedder", None)
+        if embedder is not None and embedder.enabled and report.changed_ids:
             _maybe_index_changed(report.changed_ids)
     except Exception as e:  # noqa: BLE001
         log.warning("Seed-time embedding index skipped: %s", e)
@@ -650,6 +715,50 @@ async def retrieval_settings_put(body: RetrievalSettingsBody, _: None = Depends(
     if body.kb_dense_threshold is not None:
         state.settings.kb_dense_threshold = float(body.kb_dense_threshold)
     return await retrieval_settings_get()
+
+
+class SttSettingsBody(BaseModel):
+    vocab_bias_enabled: Optional[bool] = None
+    initial_prompt: Optional[str] = None
+    hotwords: Optional[str] = None
+
+
+@app.get("/api/v1/stt/settings")
+async def stt_settings_get(_: None = Depends(verify_token)):
+    return {
+        "vocab_bias_enabled": state.stt.vocab_bias_enabled,
+        "initial_prompt": state.stt.initial_prompt,
+        "hotwords": state.stt.hotwords,
+        "cpu_threads": state.stt.cpu_threads,
+        "preload": state.settings.stt_preload,
+    }
+
+
+@app.put("/api/v1/stt/settings")
+async def stt_settings_put(body: SttSettingsBody, _: None = Depends(verify_token)):
+    kb_prompt, kb_hotwords = build_kb_stt_vocab(state.repo.list_active(), max_terms=16)
+    prompt = (
+        (body.initial_prompt.strip() or kb_prompt)
+        if body.initial_prompt is not None
+        else None
+    )
+    hotwords = (
+        (body.hotwords.strip() or kb_hotwords)
+        if body.hotwords is not None
+        else None
+    )
+    state.stt.configure_vocab(
+        enabled=body.vocab_bias_enabled,
+        initial_prompt=prompt,
+        hotwords=hotwords,
+    )
+    return {
+        "vocab_bias_enabled": state.stt.vocab_bias_enabled,
+        "initial_prompt": state.stt.initial_prompt,
+        "hotwords": state.stt.hotwords,
+        "cpu_threads": state.stt.cpu_threads,
+        "preload": state.settings.stt_preload,
+    }
 
 
 @app.get("/api/v1/knowledge/stats", response_model=KnowledgeStats)

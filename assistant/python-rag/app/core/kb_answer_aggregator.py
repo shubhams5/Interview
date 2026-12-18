@@ -6,7 +6,13 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from app.core.normalize import fingerprint_question
+from app.core.normalize import fingerprint_question, normalize_transcript
+from app.core.retrieval_engine import (
+    BARE_TECH_NAMES,
+    bare_tech_covered,
+    covers_concept_in_title,
+)
+from app.core.spoken_terms import abbreviation_variants
 from app.schemas.retrieval import Candidate, RetrievalDiagnostics
 
 _NODE_MARKERS = re.compile(
@@ -24,6 +30,10 @@ _MULTI_PART = re.compile(
 )
 
 _TOPIC_HINTS: dict[str, tuple[str, ...]] = {
+    "Next.js": ("next.js", "next js", "nextjs"),
+    "Express.js": ("express.js", "express js", "expressjs"),
+    "Vue.js": ("vue.js", "vue js", "vuejs"),
+    "Nuxt.js": ("nuxt.js", "nuxt js", "nuxtjs"),
     "React": ("react",),
     "Node.js": ("node", "libuv"),
     "NestJS": ("nest",),
@@ -42,7 +52,7 @@ _CONCEPT_FAMILY: list[tuple[re.Pattern[str], tuple[str, ...]]] = [
         ("sql", "mongo", "postgres", "index", "explain", "database"),
     ),
     (
-        re.compile(r"react|component state|rendering", re.I),
+        re.compile(r"react|component state|re-?render|rendering repeatedly", re.I),
         ("react",),
     ),
     (
@@ -85,11 +95,29 @@ def _answer_fp(text: str) -> str:
 
 
 def _record_blob(c: Candidate) -> str:
-    return f"{c.question}\n{c.answer}\n{c.topic}"
+    tags = " ".join(c.tags or [])
+    aliases = " ".join(c.aliases or [])
+    return f"{c.question}\n{c.answer}\n{c.topic}\n{aliases}\n{tags}"
 
 
 def _title_blob(c: Candidate) -> str:
-    return f"{c.question}\n{c.topic}".lower()
+    tags = " ".join(c.tags or [])
+    aliases = " ".join(c.aliases or [])
+    return normalize_transcript(f"{c.question}\n{c.topic}\n{aliases}\n{tags}").lower()
+
+
+def _cand_as_rec(c: Candidate) -> dict[str, Any]:
+    return {
+        "question": c.question,
+        "answer": c.answer,
+        "topic": c.topic,
+        "aliases": list(c.aliases or []),
+        "tags": list(c.tags or []),
+    }
+
+
+def _diag_query(diag: RetrievalDiagnostics) -> str:
+    return diag.normalized_transcript or diag.original or ""
 
 
 def _is_node_specific(c: Candidate) -> bool:
@@ -101,21 +129,22 @@ def _has_node_qualifier(diag: RetrievalDiagnostics) -> bool:
         low = (q or "").lower().replace(" ", "")
         if low in ("node.js", "nodejs") or low == "node":
             return True
-    return bool(re.search(r"\bnode\.?js\b", (diag.original or "").lower()))
+    return bool(re.search(r"\bnode\.?js\b", _diag_query(diag).lower()))
 
 
 def _aligned_with_qualifiers(diag: RetrievalDiagnostics, c: Candidate) -> bool:
     """Reject clear topic clashes (e.g. React components vs HTTP stateful APIs)."""
     quals = list(diag.qualifiers or [])
-    if not quals and re.search(r"\breact\b", diag.original or "", re.I):
+    if not quals and re.search(r"\breact\b", _diag_query(diag), re.I):
         quals = ["React"]
     if not quals:
         return True
     blob = _record_blob(c).lower()
     topic = (c.topic or "").lower()
+    norm_topic = normalize_transcript(c.topic or "").lower()
     for q in quals:
         hints = _TOPIC_HINTS.get(q, (q.lower(),))
-        if any(h in topic or h in blob for h in hints):
+        if any(h in topic or h in norm_topic or h in blob for h in hints):
             return True
         # Node-qualified event-loop asks may use generic JS event-loop rows as base
         if q == "Node.js" and (
@@ -159,15 +188,17 @@ def _title_concept_hits(c: Candidate, concepts: list[str]) -> int:
     title = _title_blob(c)
     n = 0
     for concept in concepts:
-        cl = (concept or "").lower()
-        if not cl:
-            continue
-        if cl in title:
-            n += 2
-            continue
-        toks = [t for t in re.findall(r"[a-z0-9+#.\-]+", cl) if len(t) > 2]
-        if toks and sum(1 for t in toks if t in title) >= max(1, len(toks) - 1):
-            n += 1
+        for variant in abbreviation_variants(concept or ""):
+            cl = variant.lower()
+            if not cl:
+                continue
+            if cl in title:
+                n += 2
+                break
+            toks = [t for t in re.findall(r"[a-z0-9+#.\-]+", cl) if len(t) > 2]
+            if toks and sum(1 for t in toks if t in title) >= max(1, len(toks) - 1):
+                n += 1
+                break
     return n
 
 
@@ -189,15 +220,25 @@ def _covers_concept_soft(
     """Prefer title/topic match; answer-only only for full non-weak phrase."""
     if concept in (c.concepts_covered or []):
         return True
-    concept_l = (concept or "").strip().lower()
+    concept_l = normalize_transcript(concept or "").strip().lower()
     if not concept_l:
         return False
+    if concept_l in BARE_TECH_NAMES:
+        return bare_tech_covered(c.question, list(c.aliases or []), concept_l)
+    if covers_concept_in_title(_cand_as_rec(c), concept_l):
+        return True
     title = _title_blob(c)
     blob = _record_blob(c).lower()
     if concept_l in title:
         return True
     toks = [t for t in re.findall(r"[a-z0-9+#.\-]+", concept_l) if len(t) > 2]
-    if toks and all(t in title for t in toks):
+    if toks and all(
+        re.search(
+            rf"(?<!\w){re.escape(t[:-1] if len(t) > 4 and t.endswith('s') else t)}",
+            title,
+        )
+        for t in toks
+    ):
         return True
     if "index" in concept_l and re.search(r"\bindex", title):
         return True
@@ -303,7 +344,7 @@ def _filter_aligned(
 
 def _exact_is_complete(diag: RetrievalDiagnostics, primary: Candidate) -> bool:
     """Exact/alias match kept, but multi-part asks may still need complementary."""
-    q = diag.original or ""
+    q = _diag_query(diag)
     if not _MULTI_PART.search(q):
         return True
     # Dedicated concept record usually enough
@@ -405,7 +446,7 @@ def _pick_selected(
             _covers_concept_soft(c, x, intent=diag.intent) for x in concepts
         )
         richer = same_concept and float((c.scores or {}).get("fts", 0)) >= 0.5
-        need_more = _MULTI_PART.search(diag.original or "") and richer
+        need_more = _MULTI_PART.search(_diag_query(diag)) and richer
         if gains or node_gain or need_more:
             selected.append(c)
             selected_ids.add(c.id)
@@ -535,6 +576,18 @@ def _assess_sufficiency(
         return False, True, f"incomplete concept coverage: {', '.join(missing)}", coverage
 
     if concepts and not missing:
+        if diag.intent == "definition":
+            title_covered = all(
+                any(covers_concept_in_title(_cand_as_rec(s), c) for s in selected)
+                for c in concepts
+            )
+            if not title_covered:
+                return (
+                    False,
+                    True,
+                    "definition concept found in answer only — LLM synthesis",
+                    coverage,
+                )
         if (
             float(scores.get("fts", 0.0)) >= relevance_threshold
             or float(scores.get("concept", 0.0)) >= relevance_threshold

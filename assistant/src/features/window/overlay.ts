@@ -29,6 +29,11 @@ export async function setDecorations(decorations: boolean): Promise<void> {
   await invoke("set_decorations", { decorations });
 }
 
+export async function setGhostMode(enabled: boolean): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await invoke("set_ghost_mode", { enabled });
+}
+
 export async function positionTeleprompter(opts: {
   topOffset: number;
   width: number;
@@ -98,13 +103,14 @@ export async function applyWindowLayout(
   await setSkipTaskbar(settings.skipTaskbar);
   await setDecorations(!settings.frameless);
   await setClickThrough(clickThrough);
+  await setGhostMode(settings.ghostMode);
   await applyWindowPosition(settings, opts);
   await applyOverlayOpacity(settings.opacity);
 }
 
 export function shortcutHintText(): string {
   const s = DEFAULT_SHORTCUTS;
-  return `${s.toggleWindow} show/hide · ${s.toggleListen} mic · ${s.scrollUp}/${s.scrollDown} scroll · ${s.toggleClickThrough} click-through · ${s.exit} exit`;
+  return `${s.toggleWindow} show/hide · ${s.toggleListen} mic · ${s.moreDetail} detail · ${s.clear} clear · ${s.scrollUp}/${s.scrollDown} scroll · ${s.toggleClickThrough} click-through · ${s.openSettings} settings · ${s.exit} exit`;
 }
 
 /** Shortcuts registered natively — UI hint only. */

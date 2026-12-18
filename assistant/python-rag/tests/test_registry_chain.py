@@ -273,3 +273,119 @@ def test_chain_order_respected():
     reg.update_spec("openrouter", {"enabled": False})
     reg.update_spec("ollama", {"enabled": False})
     assert [s.id for s in reg.active_chain()] == ["gemini", "groq"]
+
+
+def test_reasoning_effort_defaults_and_model_not_found(monkeypatch):
+    import json
+    from unittest.mock import patch
+    from app.llm.openai_compat import complete_chat_completions, stream_chat_completions
+
+    captured_payloads: list[dict[str, Any]] = []
+
+    class FakeResp:
+        def __init__(self, status_code: int, body: dict[str, Any]):
+            self.status_code = status_code
+            self.headers = {}
+            self._body = body
+            self.text = json.dumps(body)
+
+        def json(self):
+            return self._body
+
+        async def aread(self):
+            return self.text.encode("utf-8")
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return None
+
+    class FakeClient:
+        def __init__(self, *a, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return None
+
+        async def post(self, url, *, headers=None, json=None):
+            captured_payloads.append({"url": url, "json": json})
+            if json and json.get("model") == "missing-model-id":
+                return FakeResp(
+                    404,
+                    {"error": {"message": "The model `missing-model-id` does not exist", "code": "model_not_found"}},
+                )
+            return FakeResp(
+                200,
+                {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}]},
+            )
+
+        def stream(self, method, url, *, headers=None, json=None):
+            captured_payloads.append({"url": url, "json": json})
+            return FakeResp(
+                404,
+                {"error": {"message": "Model not found: bad-stream-model", "code": "model_not_found"}},
+            )
+
+    async def run():
+        with patch("app.llm.openai_compat.httpx.AsyncClient", FakeClient):
+            await complete_chat_completions(
+                base_url="https://api.groq.com/openai/v1",
+                api_key="k",
+                model="openai/gpt-oss-20b",
+                messages=[{"role": "user", "content": "hi"}],
+                max_tokens=100,
+                temperature=0.2,
+                timeout_s=5,
+            )
+            await complete_chat_completions(
+                base_url="https://openrouter.ai/api/v1",
+                api_key="k",
+                model="deepseek/deepseek-r1",
+                messages=[{"role": "user", "content": "hi"}],
+                max_tokens=100,
+                temperature=0.2,
+                timeout_s=5,
+            )
+            await complete_chat_completions(
+                base_url="https://api.groq.com/openai/v1",
+                api_key="k",
+                model="llama-3.1-8b-instant",
+                messages=[{"role": "user", "content": "hi"}],
+                max_tokens=100,
+                temperature=0.2,
+                timeout_s=5,
+            )
+            with pytest.raises(LlmHttpError, match="Model not found") as exc_comp:
+                await complete_chat_completions(
+                    base_url="https://api.groq.com/openai/v1",
+                    api_key="k",
+                    model="missing-model-id",
+                    messages=[{"role": "user", "content": "hi"}],
+                    max_tokens=100,
+                    temperature=0.2,
+                    timeout_s=5,
+                )
+            with pytest.raises(LlmHttpError, match="Model not found") as exc_stream:
+                async for _ in stream_chat_completions(
+                    base_url="https://openrouter.ai/api/v1",
+                    api_key="k",
+                    model="bad-stream-model",
+                    messages=[{"role": "user", "content": "hi"}],
+                    max_tokens=100,
+                    temperature=0.2,
+                    timeout_s=5,
+                ):
+                    pass
+            return exc_comp.value, exc_stream.value
+
+    exc_comp, exc_stream = asyncio.run(run())
+    assert captured_payloads[0]["json"].get("reasoning_effort") == "low"
+    assert captured_payloads[1]["json"].get("reasoning") == {"effort": "low"}
+    assert "reasoning_effort" not in captured_payloads[2]["json"]
+    assert "reasoning" not in captured_payloads[2]["json"]
+    assert exc_comp.diag.error_type == "model_not_found"
+    assert exc_stream.diag.error_type == "model_not_found"

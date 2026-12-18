@@ -78,6 +78,8 @@ export interface OverlaySettings {
   clickThrough: boolean;
   skipTaskbar: boolean;
   frameless: boolean;
+  /** Exclude overlay from screen shares & recordings (WDA_EXCLUDEFROMCAPTURE) */
+  ghostMode: boolean;
   /** Pixels from top of work area (sits below webcam) */
   topOffset: number;
   windowWidth: number;
@@ -116,6 +118,9 @@ export interface OverlaySettings {
   kbRelevanceThreshold: number;
   sttProvider: TranscriptionProviderKind | "auto";
   localSttUrl: string;
+  sttVocabBiasEnabled: boolean;
+  sttInitialPrompt: string;
+  sttHotwords: string;
   primaryModel: string;
   fallbackModel: string;
   /** OpenRouter / Ollama / auto chain */
@@ -156,7 +161,9 @@ export interface AnswerState {
 export const DEFAULT_SHORTCUTS = {
   toggleWindow: "Ctrl+Shift+A",
   toggleClickThrough: "Ctrl+Shift+Space",
-  toggleListen: "Ctrl+Shift+L",
+  toggleListen: "Ctrl+Shift+S",
+  moreDetail: "Ctrl+Shift+D",
+  clear: "Ctrl+Shift+X",
   openSettings: "Ctrl+Shift+,",
   scrollUp: "Ctrl+Shift+↑",
   scrollDown: "Ctrl+Shift+↓",

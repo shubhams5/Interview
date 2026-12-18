@@ -141,7 +141,9 @@ Typical after preload: interim HTTP+infer often hundreds of ms–few seconds on 
 | Shortcut | Action |
 |---|---|
 | Ctrl+Shift+A | Show/hide |
-| Ctrl+Shift+L | Mic toggle |
+| Ctrl+Shift+S | Mic start/stop |
+| Ctrl+Shift+D | More detail |
+| Ctrl+Shift+X | Clear session |
 | Ctrl+Shift+↑/↓ | Scroll answer |
 | Ctrl+Shift+Space | Click-through |
 | Ctrl+Shift+, | Settings |
@@ -159,4 +161,4 @@ npm run lint
 
 ## Privacy / capture
 
-Normal always-on-top window. **Not** invisible to screen share or recording.
+Ghost mode is enabled by default in the desktop app (`SetWindowDisplayAffinity` with `WDA_EXCLUDEFROMCAPTURE` on Windows), excluding the overlay from Teams/Meet/Zoom screen shares and video recordings while keeping it visible on your screen. Toggle via the top-bar **Ghost** button or **Settings → General → Ghost mode**.

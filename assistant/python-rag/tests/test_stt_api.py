@@ -221,3 +221,133 @@ def test_api_v1_health_stt_endpoint(stt_client):
     r = client.get("/api/v1/health/stt")
     assert r.status_code == 200
     assert r.json()["model"] == "fake.en"
+
+
+def test_stt_prompt_and_hotwords_passthrough_and_fallback():
+    from app.speech.stt.engine import build_kb_stt_vocab
+
+    class Seg:
+        def __init__(self, text: str):
+            self.text = text
+
+    class ModelWithHotwords:
+        def __init__(self):
+            self.calls: list[dict] = []
+
+        def transcribe(
+            self,
+            audio,
+            *,
+            language=None,
+            beam_size=5,
+            best_of=5,
+            without_timestamps=False,
+            vad_filter=False,
+            condition_on_previous_text=True,
+            initial_prompt=None,
+            hotwords=None,
+        ):
+            self.calls.append(
+                {
+                    "initial_prompt": initial_prompt,
+                    "hotwords": hotwords,
+                    "language": language,
+                }
+            )
+            return [Seg("Next.js test")], None
+
+    class LegacyModelNoHotwords:
+        def __init__(self):
+            self.calls: list[dict] = []
+
+        def transcribe(
+            self,
+            audio,
+            *,
+            language=None,
+            beam_size=5,
+            best_of=5,
+            without_timestamps=False,
+            vad_filter=False,
+            condition_on_previous_text=True,
+            initial_prompt=None,
+        ):
+            self.calls.append({"initial_prompt": initial_prompt})
+            return [Seg("legacy ok")], None
+
+    pcm = np.ones(1600, dtype=np.float32) * 0.1
+    m = ModelWithHotwords()
+    eng = SttEngine(
+        initial_prompt="Interview: Next.js, Node.js",
+        hotwords="Next.js, Node.js",
+        vocab_bias_enabled=True,
+    )
+    eng._model = m
+    eng._state = "ready"
+
+    text, _ = eng.transcribe(pcm)
+    assert text == "Next.js test"
+    assert m.calls[-1]["initial_prompt"] == "Interview: Next.js, Node.js"
+    assert m.calls[-1]["hotwords"] == "Next.js, Node.js"
+
+    # Turn off setting -> neither passed
+    eng.configure_vocab(enabled=False)
+    eng.transcribe(pcm)
+    assert m.calls[-1]["initial_prompt"] is None
+    assert m.calls[-1]["hotwords"] is None
+
+    # Empty strings -> neither passed even if enabled
+    eng.configure_vocab(enabled=True, initial_prompt="", hotwords="   ")
+    eng.transcribe(pcm)
+    assert m.calls[-1]["initial_prompt"] is None
+    assert m.calls[-1]["hotwords"] is None
+
+    # Unsupported hotwords in older transcriber -> clean fallback
+    legacy = LegacyModelNoHotwords()
+    eng2 = SttEngine(
+        initial_prompt="Interview: Next.js",
+        hotwords="Next.js",
+        vocab_bias_enabled=True,
+    )
+    eng2._model = legacy
+    eng2._state = "ready"
+    text2, _ = eng2.transcribe(pcm)
+    assert text2 == "legacy ok"
+    assert legacy.calls[-1]["initial_prompt"] == "Interview: Next.js"
+
+    # KB vocabulary builder caps terms cleanly
+    prompt, hw = build_kb_stt_vocab(
+        [{"topic": "Next js", "tags": ["App Router", "SSR"]}, {"topic": "Docker", "tags": ["Compose"]}],
+        max_terms=14,
+    )
+    assert "Next.js" in prompt and "Docker" in hw
+    assert len(hw.split(",")) <= 14
+
+
+def test_stt_settings_api_requires_auth_and_updates_engine(stt_client):
+    client, fake = stt_client
+    assert client.put("/api/v1/stt/settings", json={"vocab_bias_enabled": False}).status_code == 401
+    r = client.put(
+        "/api/v1/stt/settings",
+        headers=AUTH,
+        json={
+            "vocab_bias_enabled": True,
+            "initial_prompt": "Custom prompt",
+            "hotwords": "Next.js, Redis",
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["vocab_bias_enabled"] is True
+    assert body["initial_prompt"] == "Custom prompt"
+    assert body["hotwords"] == "Next.js, Redis"
+    assert fake.initial_prompt == "Custom prompt"
+    assert fake.hotwords == "Next.js, Redis"
+
+    r_off = client.put(
+        "/api/v1/stt/settings",
+        headers=AUTH,
+        json={"vocab_bias_enabled": False},
+    )
+    assert r_off.status_code == 200
+    assert fake.vocab_bias_enabled is False

@@ -9,6 +9,24 @@ export function normalizeQuestion(q: string): string {
   return kbNormalize(q);
 }
 
+const DIFFICULTY_CANON: Record<string, string> = {
+  easy: "easy",
+  basic: "easy",
+  medium: "medium",
+  intermediate: "medium",
+  hard: "hard",
+  advanced: "hard",
+};
+
+/** Match canonical Easy/Medium/Hard filters against legacy basic/intermediate/advanced values. */
+export function difficultyMatches(recordDiff: unknown, filterDiff: string): boolean {
+  const f = filterDiff.trim().toLowerCase();
+  if (!f) return true;
+  const r = String(recordDiff || "").trim().toLowerCase();
+  if (!r) return false;
+  return r === f || (DIFFICULTY_CANON[r] ?? r) === (DIFFICULTY_CANON[f] ?? f);
+}
+
 export function fingerprintQuestion(q: string): string {
   return kbFingerprint(q);
 }

@@ -1,5 +1,6 @@
 {
   "topicOrder": [
+    "First Round Strategy",
     "First Round Intro",
     "Current Project",
     "AI Experience",
@@ -29,7 +30,8 @@
       "Security",
       "JWT and OAuth",
       "Caching",
-      "Modern Node.js"
+      "Modern Node.js",
+      "Express in Depth"
     ],
     "React": [
       "React Core",
@@ -58,7 +60,8 @@
       "DevSecOps",
       "Databases and Cloud",
       "Troubleshooting",
-      "Collaboration"
+      "Collaboration",
+      "Regulated Compliance"
     ],
     "NestJS": [
       "NestJS Architecture",
@@ -74,7 +77,15 @@
       "Zustand Coding",
       "Node Coding",
       "SQL Coding",
-      "Debugging"
+      "Debugging",
+      "Output Prediction",
+      "Data Structures and Algorithms",
+      "NestJS Coding",
+      "Python and FastAPI Coding"
+    ],
+    "First Round Strategy": [
+      "Objective and Mindset",
+      "Interview Behavior"
     ],
     "First Round Intro": [
       "Two Minute Introduction",
@@ -95,7 +106,10 @@
       "ServiceNow RAG Embeddings",
       "ServiceNow RAG Retrieval",
       "ServiceNow RAG Generation",
-      "ServiceNow RAG Operations"
+      "ServiceNow RAG Operations",
+      "RAG Architecture and Evaluation",
+      "AI-Assisted Development",
+      "Python and FastAPI"
     ],
     "JavaScript": [
       "JavaScript Execution",
@@ -128,12 +142,16 @@
     "System Design": [
       "Design Framework",
       "Scalability and Reliability",
-      "Architecture Scenarios"
+      "Architecture Scenarios",
+      "Distributed Systems and Messaging",
+      "gRPC and Integrations",
+      "IoT and Smart Buildings"
     ],
     "HR Behavioral": [
       "Motivation and Fit",
       "Behavioral Questions",
-      "Career Questions"
+      "Career Questions",
+      "Engineering Leadership"
     ],
     "Questions to Ask Interviewers": [
       "Questions to Ask"

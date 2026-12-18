@@ -182,8 +182,10 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
             skipProbe,
           });
           this.wireSession(this.sysSession);
-          await this.sysSession.start();
-          await startSystemCapture(this.opts.playbackDeviceId || null);
+          await Promise.all([
+            this.sysSession.start(),
+            startSystemCapture(this.opts.playbackDeviceId || null),
+          ]);
           this.unlistenSys = await listenSystemAudio((chunk) => {
             if (!this.want || !this.sysSession) return;
             const samples = Float32Array.from(chunk.samples);
@@ -203,15 +205,19 @@ export class MultiSourceSttProvider implements TranscriptionProvider {
 
   async finalizeStop(): Promise<string> {
     this.want = false;
-    await this.pauseMicCapture();
     if (this.unlistenSys) {
       this.unlistenSys();
       this.unlistenSys = null;
     }
-    await stopSystemCapture().catch(() => undefined);
+    await Promise.all([
+      this.pauseMicCapture(),
+      stopSystemCapture().catch(() => undefined),
+    ]);
     const submit = this.submitSource();
-    const micText = this.micSession ? await this.micSession.finalizeStop() : "";
-    const sysText = this.sysSession ? await this.sysSession.finalizeStop() : "";
+    const [micText, sysText] = await Promise.all([
+      this.micSession ? this.micSession.finalizeStop() : Promise.resolve(""),
+      this.sysSession ? this.sysSession.finalizeStop() : Promise.resolve(""),
+    ]);
     this.micSession = null;
     this.sysSession = null;
     this.micLevel = 0;

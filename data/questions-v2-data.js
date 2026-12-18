@@ -1,5 +1,107 @@
 window.QUESTIONS_V2_DATA = [
   {
+    "id": "first-round-strategy-objective-and-mindset-ef7da90",
+    "topic": "First Round Strategy",
+    "category": "Objective and Mindset",
+    "question": "What is the main objective for the first technical round?",
+    "answer": "The objective is to clear the first round confidently by demonstrating communication, ownership, technical fundamentals, and problem-solving across project, architecture, coding, and behavioral discussions.",
+    "difficulty": "Medium",
+    "tags": [
+      "First Round Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "first-round-strategy-objective-and-mindset-f2b4533",
+    "topic": "First Round Strategy",
+    "category": "Objective and Mindset",
+    "question": "What do interviewers evaluate more than memorization?",
+    "answer": "They prioritize communication, problem solving, technical fundamentals, project ownership, and system design thinking far more than memorized definitions.",
+    "difficulty": "Medium",
+    "tags": [
+      "First Round Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "first-round-strategy-objective-and-mindset-cededeb",
+    "topic": "First Round Strategy",
+    "category": "Objective and Mindset",
+    "question": "How should you frame most answers as a senior engineer?",
+    "answer": "Use Problem -> Approach -> Implementation -> Result. Lead with business problem and measurable impact, not tool names.",
+    "difficulty": "Medium",
+    "tags": [
+      "First Round Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "first-round-strategy-interview-behavior-5f413cb",
+    "topic": "First Round Strategy",
+    "category": "Interview Behavior",
+    "question": "How should you handle unknown questions?",
+    "answer": "Do not stop at 'I do not know'. Say you have not implemented it directly and explain your reasoning based on fundamentals and similar production scenarios.",
+    "difficulty": "Medium",
+    "tags": [
+      "First Round Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "first-round-strategy-interview-behavior-f5d5e00",
+    "topic": "First Round Strategy",
+    "category": "Interview Behavior",
+    "question": "What answer duration works best in first round interviews?",
+    "answer": "Keep most answers to 30-60 seconds, then pause and let the interviewer drive follow-up depth.",
+    "difficulty": "Medium",
+    "tags": [
+      "First Round Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "first-round-strategy-interview-behavior-3d0161b",
+    "topic": "First Round Strategy",
+    "category": "Interview Behavior",
+    "question": "What is the golden rule while explaining technical work?",
+    "answer": "Never explain technology in isolation. Explain Problem -> Solution -> Result with impact.",
+    "difficulty": "Medium",
+    "tags": [
+      "First Round Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
     "id": "first-round-intro-two-minute-introduction-gs4rpi",
     "topic": "First Round Intro",
     "category": "Two Minute Introduction",
@@ -64,7 +166,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "First Round Intro",
     "category": "Resume Walkthrough",
     "question": "Do you work independently end-to-end?",
-    "answer": "Yes. I usually handle requirement understanding, API design, implementation, testing, and deployment support for assigned features.",
+    "answer": "Yes—across my ~6 years as a full-stack engineer I've owned features end to end from requirement clarification and schema/API design through NestJS/Node.js backend, React/Next.js frontend, automated tests, Docker/Kubernetes CI/CD, and production debugging. At the same time, I collaborate closely with product, QA, and DevOps through written contracts and code reviews so nothing happens in a silo.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -128,6 +230,76 @@ window.QUESTIONS_V2_DATA = [
       "data-integration-service/src/connectors/custom-view-connector.ts"
     ],
     "source": "tensai",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "current-project-project-deep-dive-3d6f60b",
+    "topic": "Current Project",
+    "category": "Project Deep Dive",
+    "question": "Tell me about your current project.",
+    "answer": "I am working on an Enterprise AI Operations platform that helps customers monitor IT infrastructure, automate operational workflows, and gain AI-driven insights. It includes microservices for authentication, configuration, ingestion, notifications, reporting, and AI services. I mainly contribute to backend services using NestJS and TypeScript, and support frontend modules where needed.",
+    "difficulty": "Medium",
+    "tags": [
+      "Current Project"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "current-project-project-deep-dive-4de7cac",
+    "topic": "Current Project",
+    "category": "Project Deep Dive",
+    "question": "Explain the architecture.",
+    "answer": "The platform uses microservices with clear service boundaries. Frontend communicates through REST APIs. Services integrate with PostgreSQL, Elasticsearch, and external systems where needed. Deployments are containerized with Docker and automated through CI/CD.",
+    "difficulty": "Medium",
+    "tags": [
+      "Current Project"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "current-project-project-deep-dive-229cd32",
+    "topic": "Current Project",
+    "category": "Project Deep Dive",
+    "question": "Why microservices for this system?",
+    "answer": "In Tensai, different modules had distinct scaling, integration, and security profiles—for example, heavy ServiceNow/Elastic ingestion pipelines, real-time AIOps widgets, MetaOps automation, and tenant-scoped dashboards. Splitting services along those domain boundaries let us scale ingestion workers independently, isolate third-party API failures, and deploy module updates without risking unrelated dashboards.",
+    "difficulty": "Medium",
+    "tags": [
+      "Current Project"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "prep-res-python-vs-nodejs",
+    "topic": "Current Project",
+    "category": "Project Deep Dive",
+    "question": "Your RAG project is in Python and your other work is in Node.js. How do you compare the two for backend work?",
+    "answer": "Node.js is a strong choice for input and output heavy APIs, real-time features and backends that share TypeScript types with the frontend, and it has a very large package ecosystem. Python is the natural choice for AI and data work because of its machine learning libraries, and FastAPI gives it type-checked, asynchronous APIs with automatic documentation. The main technical difference is that both run one thread of application code at a time for most work, Node because of its event loop and Python because of the global interpreter lock, so CPU-heavy work needs separate processes, worker threads or a queue in either language. I would choose by the problem and the team, and it is common to run a Node API in front of a Python AI service that communicates over HTTP or a queue.",
+    "difficulty": "Medium",
+    "tags": [
+      "Python",
+      "Node.js",
+      "Architecture"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -223,6 +395,46 @@ window.QUESTIONS_V2_DATA = [
       "data-integration-service/docs/servicenow-dashboard-background-jobs.md"
     ],
     "source": "tensai",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-res-whatsapp-integration",
+    "topic": "Current Project",
+    "category": "Platform Modules",
+    "question": "How does a WhatsApp-integrated system work, and what problems did you have to handle?",
+    "answer": "With the WhatsApp Business Cloud API, the backend sends messages through a REST call and receives incoming messages and delivery statuses through a webhook. Meta first verifies the webhook with a challenge request that checks a verify token, and afterwards every event carries an `X-Hub-Signature-256` header, which is an HMAC of the raw body made with the app secret, so the handler must check it before trusting the payload. A business can send free-form messages only inside the twenty-four-hour customer service window, and outside it only approved template messages are allowed, and users must have opted in. Delivery statuses of sent, delivered, read and failed arrive as separate events and can arrive out of order or more than once, so the handler deduplicates by message ID, updates the status only forward, and puts outbound sends on a queue with retries and rate limiting, because the platform enforces messaging limits.",
+    "difficulty": "Medium",
+    "tags": [
+      "WhatsApp",
+      "Webhooks",
+      "Queues",
+      "Integration"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-res-kyc-flow-failure",
+    "topic": "Current Project",
+    "category": "Platform Modules",
+    "question": "How did you build the KYC flow, and what happens when a step fails?",
+    "answer": "I would not run liveness detection, the DigiLocker call, the database update and the notification as one blocking request. The request creates a KYC record with a status and returns its ID immediately, and the steps then run in order with the result and the new status saved after each one, so a failure leaves a clear state such as failed at document verification, and the user can retry only that step. Each step is idempotent and checks its saved status before acting. The email or message is sent after the final status is committed, through a queue or outbox with retries, so a failed notification never changes the KYC result. Earlier external effects are undone with compensating actions, such as deleting stored images or revoking tokens, and personal data is protected by not storing the full Aadhaar number, encrypting data at rest and keeping an audit log.",
+    "difficulty": "Hard",
+    "tags": [
+      "KYC",
+      "DigiLocker",
+      "State Machine",
+      "Saga"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -372,6 +584,57 @@ window.QUESTIONS_V2_DATA = [
     "answer": "I automated five stages that used to be manual.\n\n1. **Guided data entry:** a data-driven wizard validates input and cleans malformed keys.\n2. **Bulk maintenance:** a CSV import handles up to 500 rows, enriches IP addresses, reports missing ones and neutralises formula injection.\n3. **Safety checks:** items under an active maintenance window are locked, and the linked ServiceNow task is verified open before anything is pushed.\n4. **Delivery:** the validated change set is normalised and written to the search index.\n5. **Closure:** the platform polls the task status and closes the ServiceNow task automatically with a structured work note.\n\nCreating the request and reviewing exceptions stay human. The result is more than 60% less manual business-as-usual effort across client environments."
   },
   {
+    "id": "current-project-metaops-and-optimization-0747040",
+    "topic": "Current Project",
+    "category": "MetaOps and Optimization",
+    "question": "Explain MetaOps.",
+    "answer": "MetaOps automates operational workflows that were previously manual, including CI-related activities and tenant operations. I worked on APIs, workflow automation, database operations, and integrations. The module reduced manual effort by more than 60%.",
+    "difficulty": "Medium",
+    "tags": [
+      "Current Project"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "current-project-metaops-and-optimization-cf86f33",
+    "topic": "Current Project",
+    "category": "MetaOps and Optimization",
+    "question": "How did you optimize slow APIs?",
+    "answer": "I profiled slow endpoints using application logs, APM timings, and `EXPLAIN ANALYZE` to find N+1 ServiceNow/DB calls and full table scans. By batching external ServiceNow queries, pushing filtering/aggregation into PostgreSQL with targeted composite indexes, running independent fetches via `Promise.all`, and caching slow-changing metadata in Redis, we cut API/DB response times by up to 40%.",
+    "difficulty": "Medium",
+    "tags": [
+      "Current Project"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "current-project-metaops-and-optimization-669ea73",
+    "topic": "Current Project",
+    "category": "MetaOps and Optimization",
+    "question": "How did you identify slow queries?",
+    "answer": "I enabled slow-query logging and `pg_stat_statements` to rank queries by total execution time and call frequency, then ran `EXPLAIN (ANALYZE, BUFFERS)` on the worst offenders. Correlating those DB traces with API correlation IDs quickly exposed sequential N+1 loops, missing composite indexes on tenant/status filters, and unpaginated reads.",
+    "difficulty": "Medium",
+    "tags": [
+      "Current Project"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
     "id": "TENSAI-023",
     "topic": "Current Project",
     "category": "Tenant Onboarding",
@@ -413,7 +676,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "AI Experience",
     "category": "AI Discussion",
     "question": "What is RAG?",
-    "answer": "RAG means Retrieval Augmented Generation. Instead of only relying on model training data, we retrieve relevant documents and provide that context to the model before generating responses.",
+    "answer": "RAG (Retrieval-Augmented Generation) pairs a retrieval step with an LLM: instead of relying purely on static training weights, we search our indexed knowledge base (hybrid sparse/BM25 + semantic embeddings + optional reranking) for the most relevant grounded chunks and pass them as context to the model. That keeps answers up-to-date on private docs, cuts hallucinations, and avoids expensive fine-tuning.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -428,7 +691,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "AI Experience",
     "category": "AI Discussion",
     "question": "Why use RAG?",
-    "answer": "It improves answer accuracy, uses latest company knowledge, reduces hallucinations, and avoids frequent model retraining.",
+    "answer": "I use RAG when answers depend on fast-changing or private domain knowledge—like ServiceNow KB articles, company runbooks, or product docs—where fine-tuning would quickly go stale and cannot enforce per-user ACL filtering. RAG also provides traceable source citations, keeps hallucination rates low, and updates in minutes whenever documents change.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -458,7 +721,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "AI Experience",
     "category": "Pipeline Components",
     "question": "What are embeddings?",
-    "answer": "Embeddings are vector representations of text that capture semantic meaning, enabling similarity search by meaning rather than exact keyword matches.",
+    "answer": "Embeddings map text into dense (or sparse learned, like ELSER) numerical vectors where semantically similar meanings sit close together in vector space. In retrieval, embedding both document chunks and the user's question lets us find relevant answers via cosine similarity even when the phrasing uses synonyms rather than exact matching words.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -473,7 +736,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "AI Experience",
     "category": "Pipeline Components",
     "question": "What is chunking and why is it needed?",
-    "answer": "Chunking splits large documents into smaller meaningful parts before embedding. This improves retrieval precision and reduces irrelevant context.",
+    "answer": "Chunking breaks long documents into focused, self-contained segments (~300–600 tokens with small overlap and preserved headings) before indexing. Whole documents dilute embedding vectors across multiple unrelated topics and blow past LLM context budgets, whereas well-sized chunks retrieve high-precision evidence while preserving surrounding context.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -488,7 +751,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "AI Experience",
     "category": "Pipeline Components",
     "question": "Why Elasticsearch for AI retrieval workloads?",
-    "answer": "Elasticsearch supports strong text search plus vector search at scale, making it suitable for hybrid keyword and semantic retrieval in enterprise systems.",
+    "answer": "Elasticsearch gives us both mature lexical search (BM25 with analyzers, exact match boosts, metadata/ACL filters) and sparse/dense vector search (ELSER + HNSW kNN) inside a single engine using Reciprocal Rank Fusion. Using one enterprise store simplifies deployment, permissions filtering, and incremental index refreshes compared to stitching together separate search and vector databases.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -932,11 +1195,447 @@ window.QUESTIONS_V2_DATA = [
     "answer": "Every article that fails is written to a separate failure index with the article number, the error message and a timestamp, so failures are queryable and do not disappear into logs. A reprocess pass fetches the failed articles again and retries them.\n\nThe API exposes liveness and readiness endpoints for orchestration, and logs from each stage show where a run stopped. Troubleshooting goes by stage: fetch from ServiceNow, chunk and embed, then index. The failure record tells you the article and the stage, so you fix that one instead of rerunning everything.\n\nGap: no metrics dashboard or alerting on failure counts yet."
   },
   {
+    "id": "prep-rag-flan-t5-limits-improve",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "What are the limits of a model like `flan-t5-base`, and how would you improve answer quality?",
+    "answer": "`flan-t5-base` is a small model with a short input window, which is roughly five hundred and twelve tokens for the original T5 architecture, so it can only read a few chunks and it reasons less well than larger models. It is attractive because it runs on modest hardware with no external API. To improve quality I would first improve retrieval and reranking so the few chunks that fit are the right ones, then tighten the prompt so the model answers only from the context, then move to a larger instruction-tuned model, either hosted by us or through Azure OpenAI when the data policy allows it. I would measure each change on a fixed set of real questions instead of judging by impression.",
+    "difficulty": "Medium",
+    "tags": [
+      "flan-t5-base",
+      "RAG",
+      "LLM",
+      "Prompting"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rag-end-to-end",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "Explain retrieval-augmented generation from end to end.",
+    "answer": "A RAG system has an offline part and an online part. Offline, documents are cleaned, split into chunks, enriched with metadata and indexed so they can be searched. Online, the user's question is turned into a search query, the retriever finds the most relevant chunks, an optional reranker orders them more precisely, and the best chunks are placed in a prompt that tells the model to answer only from that context and to cite its sources. The model generates the answer, and the system returns it with references. The value is that answers come from current company data without retraining, and that every claim can be traced to a source.",
+    "difficulty": "Medium",
+    "tags": [
+      "RAG",
+      "Ingestion",
+      "Retrieval",
+      "Generation"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rag-dense-sparse-hybrid-rrf",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "Compare dense, sparse and hybrid retrieval, and explain rank fusion.",
+    "answer": "Dense retrieval uses embeddings, which are vectors in which similar meanings lie close together, so it finds paraphrases even without shared words. Sparse retrieval, such as BM25 or the learned ELSER model, works on weighted terms, so it is strong on exact words, codes and rare terms, and ELSER adds related terms to improve recall. Hybrid retrieval runs both and merges the lists, and Reciprocal Rank Fusion is a common way to merge them: each document scores the sum of one divided by sixty plus its rank in each list, so a document that both methods rank highly rises to the top without needing comparable raw scores.",
+    "difficulty": "Medium",
+    "tags": [
+      "Hybrid Search",
+      "RRF",
+      "ELSER",
+      "BM25",
+      "Embeddings"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rag-vector-search-dbs",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "How do vector search and vector databases work, and what are the options?",
+    "answer": "Exact nearest-neighbour search compares the query vector with every stored vector, which is too slow at scale, so vector stores use approximate nearest-neighbour indexes, most commonly HNSW graphs, which trade a small loss in recall for a large gain in speed. The options include Elasticsearch or OpenSearch, which also give keyword search and filtering in one system, the pgvector extension for PostgreSQL, which keeps vectors next to relational data, and dedicated stores such as Qdrant, Pinecone or Weaviate. The choice depends on data size, the need for hybrid search and filtering, and how much new infrastructure the team wants to run, and for moderate data volumes using what you already operate is usually best.",
+    "difficulty": "Medium",
+    "tags": [
+      "Vector Database",
+      "HNSW",
+      "pgvector",
+      "Qdrant",
+      "Elasticsearch"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rag-reranker-cost-role",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "What does a reranker do, and what does it cost?",
+    "answer": "The first-stage retriever is fast but approximate. A reranker, usually a cross-encoder model, reads the question and each candidate chunk together and gives a more accurate relevance score. A typical setup retrieves twenty to fifty candidates, reranks them, and keeps the best three to five for the prompt. This improves precision and reduces noise in the context, and the cost is extra latency and compute, so you reduce the candidate count or use a smaller model if the response time becomes too long.",
+    "difficulty": "Medium",
+    "tags": [
+      "Reranker",
+      "Cross-Encoder",
+      "Latency",
+      "RAG"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rag-chunking-complex-docs",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "How do you handle chunking for complex documents and attachments?",
+    "answer": "Besides splitting on headings and paragraphs, there are better strategies for complex content. Parent-child retrieval searches small chunks for precision and sends the larger parent section to the model for context, and sentence-window retrieval returns the neighbouring sentences around a match. Metadata such as article number, title, category and update date supports filtering and citations. Attachments such as PDFs and Word files need text extraction first, scanned documents need OCR, and tables need special handling so rows are not separated from their headers. Whatever the strategy, test it against real questions whose correct source is known.",
+    "difficulty": "Hard",
+    "tags": [
+      "Chunking",
+      "Tables",
+      "PDF",
+      "RAG"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rag-hallucinations-structured-output",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "How do you control hallucinations and format the model's output?",
+    "answer": "I ground the model by giving it only retrieved text, instructing it to answer only from that context and to say clearly when the context does not contain the answer, and requiring citations. A low temperature makes factual answers more stable. A relevance threshold on retrieval stops weak matches from reaching the model, and the system returns a fallback message instead. When the output must be machine-readable, I ask for structured output such as JSON, validate it against a schema, and retry or repair it once if validation fails.",
+    "difficulty": "Medium",
+    "tags": [
+      "Hallucinations",
+      "Grounding",
+      "Structured Output",
+      "JSON Schema"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rag-security-risks",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "What security risks does a RAG system have?",
+    "answer": "The main risk is prompt injection, where a retrieved document contains instructions such as ignoring earlier rules, so retrieved text must be treated as untrusted data, kept apart from the system instructions, and the model should have no powerful tools or write access. The second risk is access control: if users have different permissions, the retrieval step must filter chunks by the user's permissions before they reach the prompt, and a tag filter can implement this. The third is leaking personal or confidential data to an external model, which is handled by masking sensitive fields, using a provider with suitable data terms, or running a model inside your own infrastructure. Logging should avoid storing sensitive prompts in plain text.",
+    "difficulty": "Hard",
+    "tags": [
+      "RAG Security",
+      "Prompt Injection",
+      "ACL",
+      "PII"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rag-evaluation-metrics",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "How do you evaluate a RAG system in a measurable way?",
+    "answer": "I evaluate the two stages separately. For retrieval, I use a labelled set of questions with the correct source and measure recall at k, mean reciprocal rank and normalised discounted cumulative gain. For generation, I measure faithfulness, which is whether every claim is supported by the retrieved text, answer relevance, and context precision and recall, using frameworks such as RAGAS or DeepEval, a second model as a judge with a written rubric, and human review of a sample. A model judge can be biased, so I calibrate it against human scores. The set runs automatically whenever the prompt, model, chunking or retrieval changes, so that regressions are caught before release. If you have not built this, say so honestly and describe it as the next step.",
+    "difficulty": "Medium",
+    "tags": [
+      "RAG Evaluation",
+      "Recall@k",
+      "Faithfulness",
+      "RAGAS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rag-latency-cost-optimization",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "How do you reduce latency and cost in a RAG system?",
+    "answer": "I would first measure how the time divides between retrieval, reranking and generation, because generation is usually the largest part. Then I would stream the answer so the user sees text immediately, cache answers to frequently repeated questions, including a semantic cache that matches similar questions, send fewer and shorter chunks, use a smaller model for simple questions, run independent steps in parallel, and batch the embedding of documents during ingestion. Token usage and latency should be logged for every request so that regressions are visible.",
+    "difficulty": "Medium",
+    "tags": [
+      "RAG Latency",
+      "Caching",
+      "Routing",
+      "Cost"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rag-conversational-followup",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "How do you handle follow-up questions in a conversation?",
+    "answer": "A follow-up such as \"and what about the second option?\" cannot be searched on its own, so the system first rewrites it into a standalone question using the recent conversation, and the rewritten question is used for retrieval. Only a limited window of history is kept in the prompt to respect the token limit, with older turns summarised if needed. Each answer still carries its own retrieved context and references.",
+    "difficulty": "Medium",
+    "tags": [
+      "Query Rewriting",
+      "Multi-turn",
+      "RAG"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rag-vs-finetuning-long-context",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "When would you choose RAG, fine-tuning or a long context window?",
+    "answer": "RAG is the right choice when knowledge changes often, must be cited and must respect access rules. Fine-tuning changes the model's behaviour, such as its style, format or task skill, but it is a poor way to add facts that change, and it needs training data and retraining. A very long context window can hold a whole document, but it is slower and more expensive for every request and does not provide targeted retrieval across a large knowledge base. Often the best answer combines them: RAG for facts and a prompt or light fine-tuning for format.",
+    "difficulty": "Medium",
+    "tags": [
+      "RAG",
+      "Fine-Tuning",
+      "Long Context",
+      "LLM"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rag-empty-retrieval-stale-index",
+    "topic": "AI Experience",
+    "category": "RAG Architecture and Evaluation",
+    "question": "What do you do when retrieval finds nothing useful, or when the index is out of date?",
+    "answer": "For low-confidence retrieval, I set a minimum score and return an honest message that no reliable article was found, ideally with a suggestion to escalate to a person, instead of letting the model guess. For freshness, the ingestion job runs on a schedule, such as your weekly scheduler, fetches only changed records, updates documents in place by their stable identifier, and removes articles that were retired. Showing the last-updated date of a source in the answer helps users judge whether to trust it.",
+    "difficulty": "Medium",
+    "tags": [
+      "RAG",
+      "Freshness",
+      "Fallback",
+      "Indexing"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-ai-assisted-dev-tools",
+    "topic": "AI Experience",
+    "category": "AI-Assisted Development",
+    "question": "How do you use AI-assisted development tools?",
+    "answer": "\"I use them for boilerplate, tests, refactoring, exploring unfamiliar code and drafting documentation, and I keep design decisions and final review human. My rules are that I never merge code I cannot explain, I review generated code as carefully as a colleague's, I write or check the tests alongside it, I keep secrets and customer data out of prompts, and I consider licensing and security implications. As a lead, I would also set team guidelines: which tools are approved, what data may be shared, that AI-assisted pull requests meet the same review standard, and that we watch quality measures such as defects and review time to confirm that speed is not costing quality.\"",
+    "difficulty": "Medium",
+    "tags": [
+      "AI Coding Tools",
+      "Code Review",
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-ai-dev-productivity-quality",
+    "topic": "AI Experience",
+    "category": "AI-Assisted Development",
+    "question": "How do you get real productivity from AI tools without losing quality?",
+    "answer": "I give the tool good context, such as the relevant files, the conventions and the constraints, and I ask for small, reviewable changes instead of large rewrites. I use it where it is strongest, such as tests, boilerplate, refactoring, documentation and exploring unfamiliar code, and keep design decisions with the team. Every change still passes through the normal pipeline and code review, and I watch outcome measures such as lead time, defects and review effort to confirm that speed gains are real.",
+    "difficulty": "Medium",
+    "tags": [
+      "AI Coding Tools",
+      "Quality"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-ai-dev-review-generated-code",
+    "topic": "AI Experience",
+    "category": "AI-Assisted Development",
+    "question": "How do you review AI-generated code?",
+    "answer": "I review it more sceptically than human code, because it can look correct while being subtly wrong. I check that it solves the actual requirement, handles errors and edge cases, follows our conventions and does not duplicate existing utilities, and I look for security problems such as injection, missing authorisation, hard-coded secrets and unsafe dependencies. I check that every dependency it introduces exists and is appropriate, and I require tests that I understand, ideally written or reviewed before the implementation.",
+    "difficulty": "Medium",
+    "tags": [
+      "AI Coding Tools",
+      "Code Review",
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-ai-dev-team-adoption",
+    "topic": "AI Experience",
+    "category": "AI-Assisted Development",
+    "question": "How would you introduce AI tools to your team?",
+    "answer": "I would start with a small pilot on low-risk work, agree guidelines on approved tools, which data may and may not be shared, and how generated code is reviewed and attributed, and share good prompts and examples in the team. I would involve security and legal for data and licensing questions, measure the effect on delivery and quality, and adjust. The aim is that everyone uses the tools responsibly, not that anyone is forced to use them in a way they find unhelpful.",
+    "difficulty": "Medium",
+    "tags": [
+      "AI Coding Tools",
+      "Team Standards",
+      "Governance"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-py-gil-concurrency",
+    "topic": "AI Experience",
+    "category": "Python and FastAPI",
+    "question": "What is the GIL, and how do you handle concurrency in Python?",
+    "answer": "In the standard CPython build, the global interpreter lock allows only one thread to run Python bytecode at a time, so threads do not speed up CPU-heavy code, although they work well while waiting for input and output because the lock is released during the wait. For many concurrent I/O tasks, `asyncio` is efficient, and for CPU-bound work, `multiprocessing` or a separate worker process is the answer. An optional free-threaded build of CPython exists, but it is not the default, so most production code still assumes the lock.",
+    "difficulty": "Medium",
+    "tags": [
+      "Python",
+      "GIL",
+      "asyncio",
+      "multiprocessing"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-py-fastapi-vs-flask-express",
+    "topic": "AI Experience",
+    "category": "Python and FastAPI",
+    "question": "What makes FastAPI different from Flask or Express?",
+    "answer": "FastAPI is built on Starlette and Pydantic. Type hints on function parameters and Pydantic models define the request validation, the response shape and the automatically generated OpenAPI documentation, so invalid input returns a clear 422 error without extra code. The `Depends` system provides dependency injection for things like database sessions and authentication, and the framework supports both asynchronous and synchronous endpoints. Flask and Express leave validation and documentation to add-on libraries.",
+    "difficulty": "Medium",
+    "tags": [
+      "FastAPI",
+      "Flask",
+      "Express",
+      "Pydantic"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-py-blocking-in-async-def",
+    "topic": "AI Experience",
+    "category": "Python and FastAPI",
+    "question": "What happens if you call blocking code inside an `async def` endpoint?",
+    "answer": "An endpoint declared with `async def` runs on the event loop, so a blocking call inside it, such as a synchronous database driver or `requests.get`, freezes every other request, which is the Python equivalent of blocking the Node event loop. The fixes are to use asynchronous libraries such as `httpx` and async database drivers, to declare the endpoint with plain `def`, in which case FastAPI runs it in a thread pool, or to move the blocking work into `run_in_executor`.",
+    "difficulty": "Medium",
+    "tags": [
+      "FastAPI",
+      "asyncio",
+      "Event Loop",
+      "Blocking I/O"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-py-deploy-fastapi",
+    "topic": "AI Experience",
+    "category": "Python and FastAPI",
+    "question": "How do you deploy a FastAPI service?",
+    "answer": "In production, FastAPI runs on an ASGI server such as Uvicorn, often managed by Gunicorn with Uvicorn workers to use several CPU cores. In Kubernetes it is common to run one worker per container and scale with replicas. The service needs a health endpoint, structured logging, configuration from environment variables, and a Docker image built from a slim base with pinned dependencies and a non-root user.",
+    "difficulty": "Medium",
+    "tags": [
+      "FastAPI",
+      "Uvicorn",
+      "Gunicorn",
+      "Docker"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-py-background-scheduled-jobs",
+    "topic": "AI Experience",
+    "category": "Python and FastAPI",
+    "question": "How do you run background and scheduled jobs in Python?",
+    "answer": "FastAPI's `BackgroundTasks` suits small work after a response, such as sending a notification, but it runs inside the same process and is lost if the process dies. Heavy or important jobs belong in a proper job system such as Celery, RQ or arq with a broker like Redis, which provides retries and monitoring. Recurring work, such as your weekly ingestion, can use a scheduler such as APScheduler, a Kubernetes CronJob or a workflow tool, and the job should be idempotent so that a rerun is safe.",
+    "difficulty": "Medium",
+    "tags": [
+      "Python",
+      "Celery",
+      "APScheduler",
+      "BackgroundTasks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "javascript-javascript-execution-2j9lyc",
     "topic": "JavaScript",
     "category": "JavaScript Execution",
     "question": "How does JavaScript execute code?",
-    "answer": "JavaScript executes synchronously on a single thread using the call stack. Async tasks are delegated to browser APIs or libuv and callbacks are scheduled through the event loop.",
+    "answer": "JavaScript executes synchronously on a single thread using a call stack and a heap, creating an execution context (creation phase then execution phase) for each function call. Asynchronous tasks like timers, network requests, or I/O are offloaded to browser Web APIs or Node's libuv, and their callbacks are queued into microtask or macrotask queues for the event loop to schedule once the call stack empties.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -966,7 +1665,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "JavaScript",
     "category": "Core JavaScript",
     "question": "Explain Hoisting.",
-    "answer": "Hoisting moves declarations to top of scope before execution. var is initialized as undefined, while let/const remain in temporal dead zone until declaration.",
+    "answer": "Hoisting means variable and function declarations are registered in memory during the creation phase before code runs. Function declarations are hoisted with their body, `var` is hoisted and initialized to `undefined`, and `let`/`const` are hoisted into the Temporal Dead Zone so accessing them before initialization throws a `ReferenceError`.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -981,7 +1680,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "JavaScript",
     "category": "Core JavaScript",
     "question": "Explain Closures.",
-    "answer": "A closure lets an inner function access outer lexical scope variables even after outer function execution has completed.",
+    "answer": "A closure is formed when an inner function retains access to variables from its outer lexical scope even after the outer function has returned. I use closures for data encapsulation (private counters/state), function factories, and memoization, while watching for pitfalls like stale closures in React `useEffect` hooks or `var` loop callbacks capturing the shared loop variable.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -1006,7 +1705,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "JavaScript",
     "category": "Core JavaScript",
     "question": "Difference between == and ===?",
-    "answer": "== does type coercion and loose comparison. === checks both type and value strictly and is preferred in production code.",
+    "answer": "`==` performs loose equality with implicit type coercion (which causes quirks like `'0' == 0` or `'' == false`), whereas `===` checks strict equality of both value and type without coercion. I always default to `===` and `!==` in production code, only explicitly checking `value == null` when I intentionally want to guard against both `null` and `undefined`.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -1021,7 +1720,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "JavaScript",
     "category": "Core JavaScript",
     "question": "Difference between call, apply, and bind?",
-    "answer": "call invokes immediately with individual args, apply invokes immediately with args array, and bind returns a new function with bound context without immediate invocation.",
+    "answer": "All three let us explicitly set the `this` context of a function. `call` invokes the function immediately with comma-separated arguments, `apply` invokes it immediately with an array of arguments, and `bind` returns a new permanently bound function without calling it yet. In practice I mostly use `bind` for event handlers or callbacks, or modern arrow functions and spread syntax instead of `apply`.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -1036,7 +1735,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "JavaScript",
     "category": "Async and Utilities",
     "question": "What is callback hell?",
-    "answer": "Callback hell is deeply nested callback-based asynchronous code that becomes hard to read, debug, and maintain.",
+    "answer": "Callback hell occurs when multiple dependent asynchronous operations are nested inside each other's callbacks, forming a hard-to-read 'pyramid of doom'. Beyond poor readability, error handling becomes fragmented and error-prone because each nested callback needs its own error check instead of a single centralized catch block.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -1051,7 +1750,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "JavaScript",
     "category": "Async and Utilities",
     "question": "How do you avoid callback hell?",
-    "answer": "Use modular functions, promises, async/await, and centralized error handling instead of deeply nested callbacks.",
+    "answer": "I avoid callback hell by wrapping callback APIs in Promises (`util.promisify` in Node.js) and writing flat, sequential flows with `async/await` and `try/catch` error handling. When operations are independent, I run them concurrently with `Promise.all` or `Promise.allSettled`, and extract small named helper functions to keep async orchestration clean.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -1066,7 +1765,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "JavaScript",
     "category": "Async and Utilities",
     "question": "What is a Promise?",
-    "answer": "A Promise represents eventual completion or failure of an asynchronous operation with states pending, fulfilled, or rejected.",
+    "answer": "A Promise is an object representing the eventual completion or failure of an asynchronous operation, moving cleanly from `pending` to either `fulfilled` (with a value) or `rejected` (with a reason) once. Callbacks attached with `.then`, `.catch`, and `.finally` run asynchronously on the microtask queue, and combinators like `Promise.all` and `Promise.allSettled` coordinate parallel async work.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -1096,7 +1795,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "JavaScript",
     "category": "Async and Utilities",
     "question": "How does async/await work?",
-    "answer": "async makes a function return a Promise. await pauses that async function until Promise settles, without blocking the event loop thread.",
+    "answer": "`async/await` is syntactic sugar built on Promises and generators. Marking a function `async` guarantees it returns a Promise, and `await` suspends only that function's execution until the Promise settles without blocking the main thread. Under the hood, everything after `await` resumes as a microtask, and I wrap awaits in `try/catch`—taking care to use `Promise.all` when steps don't depend on each other.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -1111,7 +1810,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "JavaScript",
     "category": "Async and Utilities",
     "question": "Microtask queue vs macrotask queue?",
-    "answer": "Microtasks (for example Promise callbacks) run before the next macrotask. Macrotasks include timers, I/O callbacks, and UI events.",
+    "answer": "The event loop drains the entire microtask queue (`Promise.then`, `queueMicrotask`, `MutationObserver`) after every task and before painting or moving to the next macrotask (`setTimeout`, `setInterval`, I/O, UI events). That is why a resolved Promise logs before `setTimeout(..., 0)`—and why recursive microtasks can starve timers and rendering.",
     "difficulty": "Hard",
     "tags": [],
     "companies": [],
@@ -1141,7 +1840,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "JavaScript",
     "category": "Async and Utilities",
     "question": "Debounce vs Throttle?",
-    "answer": "Debounce waits until activity stops before triggering. Throttle enforces execution at most once per interval. Debounce suits search, throttle suits scroll/resize.",
+    "answer": "Debounce delays execution until a quiet period passes after the last event (great for search-as-you-type inputs or resize end handlers), resetting the timer on every call. Throttle guarantees execution at most once per fixed interval during continuous activity (ideal for scroll tracking, drag updates, or rate-limiting button bursts).",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -1275,7 +1974,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Node Runtime",
     "question": "What is libuv?",
-    "answer": "libuv is Node.js runtime library for asynchronous I/O, event loop management, thread pool, networking, and filesystem operations.",
+    "answer": "libuv is the C library powering Node.js's cross-platform event loop and non-blocking I/O. Network sockets use OS kernel mechanisms (`epoll`, `kqueue`, `IOCP`), while operations without async kernel support—like `fs` calls, some `dns.lookup` calls, and heavy `crypto`—are offloaded to libuv's worker thread pool (4 threads by default, tunable via `UV_THREADPOOL_SIZE`).",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -1290,7 +1989,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Node Runtime",
     "question": "What are callbacks in Node.js?",
-    "answer": "Callbacks are functions passed to asynchronous APIs and executed after the async operation completes.",
+    "answer": "Node.js callbacks follow the error-first convention `(err, result) => {}` passed to asynchronous APIs and invoked once I/O or a timer completes. Checking `if (err) return cb(err)` prevents silent failures, and for modern code I wrap legacy callback APIs with `util.promisify` or `fs/promises` so `async/await` and `try/catch` handle errors cleanly.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -1305,7 +2004,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Node Runtime",
     "question": "process.nextTick vs setImmediate?",
-    "answer": "process.nextTick callbacks run before the event loop continues to the next phase, while setImmediate callbacks run in the check phase.",
+    "answer": "`process.nextTick` queues callbacks that run immediately after the current operation finishes—before the event loop advances to the next phase—while `setImmediate` runs in the `check` phase right after I/O polling. Because `nextTick` can starve I/O if called recursively, the Node.js docs recommend preferring `setImmediate` for deferring work across event loop turns.",
     "difficulty": "Hard",
     "tags": [],
     "companies": [],
@@ -1320,7 +2019,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Node Runtime",
     "question": "What is EventEmitter in Node.js?",
-    "answer": "EventEmitter is Node's publish-subscribe mechanism where listeners subscribe to named events and handlers run when those events are emitted.",
+    "answer": "`EventEmitter` is Node.js's built-in publish-subscribe pattern where objects emit named events and registered listener callbacks run synchronously in registration order. Streams, HTTP servers, and process signals inherit from it. Always attach an `'error'` listener (unhandled `'error'` events crash the process) and remove listeners on cleanup to avoid memory leaks.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -1365,11 +2064,131 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-node-concurrency-limits",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "question": "How does Node.js handle concurrency, and what are its limits?",
+    "answer": "Node.js runs JavaScript on one thread with an event loop, and non-blocking input and output is handled by the operating system or by libuv's thread pool, so one process can serve many connections while it waits for databases and networks. The cost is that any long synchronous work blocks every request. CPU-heavy work therefore moves to worker threads or a queue, large payloads are streamed, and capacity grows by running several processes or replicas. I treat event loop lag as a key health metric.",
+    "difficulty": "Medium",
+    "tags": [
+      "Node.js",
+      "Event Loop",
+      "libuv",
+      "Worker Threads"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-node-diagnose-cpu-memory",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "question": "How do you diagnose performance and memory problems in a Node.js service?",
+    "answer": "I start from metrics and traces to find which endpoint and which step are slow. For CPU problems, I capture a CPU profile or flamegraph and look for blocking synchronous code. For memory problems, I compare heap snapshots taken minutes apart and look for objects that keep growing, such as unbounded caches, listeners that are never removed, or closures that hold large data. Fixes include streaming, bounded caches, worker threads, connection reuse and fewer database round trips, and I confirm every improvement with a load test.",
+    "difficulty": "Hard",
+    "tags": [
+      "Node.js",
+      "Profiling",
+      "Heap Snapshot",
+      "Memory Leak"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-node-asynclocalstorage-context",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "question": "How do you keep request context, such as a correlation ID, across async calls?",
+    "answer": "I would use `AsyncLocalStorage` from `async_hooks`. A middleware creates a store containing the correlation ID when a request starts and runs the rest of the request inside `als.run(store, next)`. Any code called later, even after awaits and in other modules, can read the same store with `als.getStore()`, so the logger can add the ID automatically without passing it through every function. This avoids global variables, which would mix up concurrent requests, and it pairs well with OpenTelemetry trace context.",
+    "difficulty": "Medium",
+    "tags": [
+      "AsyncLocalStorage",
+      "Correlation ID",
+      "Node.js"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-node-v8-memory-gc",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "question": "How does V8 manage memory, and how do you tune it?",
+    "answer": "V8 splits the heap into a young generation for new objects, collected frequently and cheaply, and an old generation for objects that survive, collected less often with more expensive marking and compaction. Objects that stay referenced by caches, closures, listeners or globals are never freed, which is how leaks happen. The `--max-old-space-size` flag sets the old generation limit, and in a container it should be set below the container's memory limit so that garbage collection works before the container is killed. To diagnose problems, I compare heap snapshots taken minutes apart and look at which object types keep growing.",
+    "difficulty": "Hard",
+    "tags": [
+      "V8",
+      "Garbage Collection",
+      "Heap",
+      "Node.js"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-node-100pct-cpu-latency",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "question": "API latency spikes under load and one CPU core is at 100%. How do you diagnose and fix it?",
+    "answer": "A single core at one hundred percent under load points to a blocked event loop. I would first confirm it by watching event loop lag and CPU usage and by capturing a CPU profile with `node --cpu-prof` or a Clinic.js flamegraph. Next, I would find the hot code, which is usually large JSON parsing, synchronous crypto or regular expressions, heavy loops, or synchronous file calls. I would fix it by moving CPU work to worker threads or a job queue, streaming large payloads and using asynchronous APIs. Because one Node process uses only one core, I would also run several replicas, and I would finish with a load test using k6 or autocannon before and after the change.",
+    "difficulty": "Hard",
+    "tags": [
+      "Node.js",
+      "CPU Spike",
+      "Event Loop",
+      "Profiling"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-node-event-loop-phases",
+    "topic": "Node js",
+    "category": "Node Runtime",
+    "question": "Explain the phases of the Node.js event loop in detail.",
+    "answer": "The event loop works through phases in a fixed order. The timers phase runs expired `setTimeout` and `setInterval` callbacks, the pending callbacks phase runs some deferred system callbacks, the idle and prepare phase is internal, the poll phase retrieves new I/O events and runs their callbacks, the check phase runs `setImmediate` callbacks, and the close callbacks phase handles things like closed sockets. Between every callback, and between phases, Node first drains the `process.nextTick` queue and then the promise microtask queue. Because of this, a long synchronous function blocks everything, and recursive `nextTick` calls can starve I/O. Inside an I/O callback, `setImmediate` always runs before a zero-delay timer, while from the main module the order of the two is not guaranteed.",
+    "difficulty": "Hard",
+    "tags": [
+      "Node.js",
+      "Event Loop",
+      "libuv",
+      "nextTick",
+      "setImmediate"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "node-js-node-backend-core-1jguo2z",
     "topic": "Node js",
     "category": "Node Backend Core",
     "question": "Why Node.js for backend engineering?",
-    "answer": "Node.js is strong for I/O-intensive workloads due to non-blocking architecture and efficient handling of many concurrent requests.",
+    "answer": "Node.js excels at I/O-bound backends—APIs, real-time WebSockets, BFFs, and microservices—because a single event loop serves thousands of concurrent network connections with low memory overhead. Sharing TypeScript types and validation schemas (e.g., Zod) across React/Next.js frontends and NestJS/Express backends also speeds up full-stack delivery and eliminates contract drift.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -1384,7 +2203,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Node Backend Core",
     "question": "When would you not use Node.js?",
-    "answer": "For CPU-heavy jobs like intensive media processing or heavy computation unless offloaded using worker threads/queues/separate services.",
+    "answer": "I avoid running heavy CPU-bound work directly on Node's main thread—such as video encoding, image resizing, large ML inference, or complex synchronous parsing—because blocking the event loop stalls every concurrent request. For those workloads I offload work to Worker Threads, a background job queue (BullMQ/SQS), or a dedicated Python/Go service.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -1416,13 +2235,32 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Node Backend Core",
     "question": "How do you handle sudden production API slowdown?",
-    "answer": "Check monitoring and logs, inspect DB/query plans, verify recent deploy changes, profile bottlenecks, apply fix, and validate impact with metrics.",
+    "answer": "First I check error rates, latency percentiles, and recent deployments or config changes to decide whether to roll back immediately. Next I isolate the bottleneck across DB (`EXPLAIN ANALYZE`, slow query logs, lock waits, connection pool saturation), downstream third-party latency, or Node event-loop/CPU lag using metrics, traces, and flamegraphs, then mitigate (index, cache, pool/timeout tuning) and verify recovery.",
     "difficulty": "Hard",
     "tags": [],
     "companies": [],
     "code": "",
     "references": [],
     "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-node-unhandled-rejections",
+    "topic": "Node js",
+    "category": "Node Backend Core",
+    "question": "How do you handle unhandled rejections and uncaught exceptions?",
+    "answer": "Since Node 15, an unhandled promise rejection terminates the process by default. After an uncaught exception, the process may be in an inconsistent state, so the right response is to log the error with context, stop accepting new work, finish in-flight requests within a short timeout, and exit, relying on the orchestrator to restart the process. Prevention is better: always await or catch promises, use a central error handler in the web framework, and never swallow errors silently.",
+    "difficulty": "Medium",
+    "tags": [
+      "Node.js",
+      "Error Handling",
+      "Graceful Shutdown"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -1552,7 +2390,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "HTTP Fundamentals",
     "question": "What is an HTTP preflight request?",
-    "answer": "For non-simple cross-origin requests, browsers send OPTIONS first to ask if the real method/headers are allowed. The server must answer with appropriate Access-Control-* headers or the browser blocks the actual request.",
+    "answer": "A preflight request is an automatic `OPTIONS` call the browser sends before non-simple cross-origin requests (such as `PUT`/`DELETE`, `application/json` content types, or `Authorization` headers). The server must respond with matching `Access-Control-Allow-Origin`, `Access-Control-Allow-Methods`, and `Access-Control-Allow-Headers` (plus `Access-Control-Max-Age` to cache preflights), or the browser blocks the real request.",
     "difficulty": "Easy",
     "tags": [
       "HTTP"
@@ -1582,11 +2420,31 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-node-http-keepalive-pooling",
+    "topic": "Node js",
+    "category": "HTTP Fundamentals",
+    "question": "How do HTTP keep-alive and connection pooling affect an outbound-call-heavy service?",
+    "answer": "Opening a new TCP and TLS connection for every outbound call is slow and can exhaust ports. Node's `http.Agent` and `https.Agent` can reuse connections when `keepAlive` is enabled, and `maxSockets` limits concurrent connections per host. Since Node 19 the global agent uses keep-alive by default, but on older versions it must be configured. A pool that is too small queues requests and adds latency, while one that is too large can overload the downstream service, so the size should come from measurement. Server-side, the `keepAliveTimeout` should be longer than the load balancer's idle timeout to avoid sporadic connection resets.",
+    "difficulty": "Medium",
+    "tags": [
+      "HTTP Keep-Alive",
+      "Connection Pooling",
+      "undici",
+      "Node.js"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "node-js-api-design-and-security-1yhh0hx",
     "topic": "Node js",
     "category": "API Design and Security",
     "question": "What makes a good REST API?",
-    "answer": "Consistent naming, proper status codes, validation, auth, pagination, versioning, and meaningful error responses.",
+    "answer": "A good REST API models clear noun-based resource URLs, uses accurate HTTP methods and status codes (`201`, `204`, `400`, `401`, `403`, `404`, `409`, `429`), and enforces strict schema validation with consistent error payloads. For production reliability I add cursor pagination for lists, idempotency keys on retriable writes, rate limiting, versioning, and OpenAPI contract documentation.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -1601,7 +2459,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "API Design and Security",
     "question": "Why API versioning?",
-    "answer": "It lets teams introduce changes without breaking existing clients, for example /api/v1 and /api/v2.",
+    "answer": "API versioning (via URI like `/api/v1/...` or headers) lets us ship breaking contract changes—renamed fields, stricter validation, or redesigned responses—without breaking existing web, mobile, or partner clients. In practice I prefer additive backward-compatible changes first (new optional fields), reserving a new major version with deprecation headers and sunset dates only for true breaking changes.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -1616,7 +2474,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "API Design and Security",
     "question": "How do you implement pagination?",
-    "answer": "Use limit-offset for simpler datasets. Use cursor-based pagination for large datasets and better consistency.",
+    "answer": "I use offset pagination (`LIMIT`/`OFFSET`) only for small back-office tables where arbitrary page jumps are required, because deep offsets scan and discard rows and drift when items are inserted. For large or live-updating feeds and APIs I use cursor (keyset) pagination (`WHERE (created_at, id) < ($cursor_ts, $cursor_id)`), which stays fast in `O(log n)` with an index and avoids duplicate or skipped rows.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -1631,7 +2489,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "API Design and Security",
     "question": "Why Rate Limiting?",
-    "answer": "Rate limiting protects APIs from abuse, brute force and traffic spikes. Implement at gateway or middleware with token bucket / sliding window, and return 429 with clear headers.",
+    "answer": "Rate limiting protects APIs from brute-force attacks, noisy-neighbor tenants, accidental client retry storms, and downstream DB saturation. I apply edge limits at Nginx/API gateway and per-user/tenant limits in middleware using Redis-backed sliding window or token bucket algorithms, returning `429 Too Many Requests` with `Retry-After` and rate-limit headers.",
     "difficulty": "Easy",
     "tags": [
       "API"
@@ -1648,7 +2506,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "API Design and Security",
     "question": "How do you secure APIs?",
-    "answer": "Use JWT/session strategy, HTTPS, input validation, rate limiting, RBAC, parameterized queries, CORS policy, and secure headers.",
+    "answer": "I secure APIs in layers: TLS in transit, short-lived JWTs or `HttpOnly` session cookies for authentication, and object-level RBAC/tenant authorization on every endpoint to prevent IDOR. I also enforce strict DTO/Zod validation (stripping unknown fields), parameterized SQL queries, per-tenant rate limiting, Helmet security headers, explicit CORS allowlists, and secret management outside code.",
     "difficulty": "Hard",
     "tags": [],
     "companies": [],
@@ -1680,7 +2538,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "API Design and Security",
     "question": "What are Query, Mutation and Subscription in GraphQL?",
-    "answer": "Query reads data. Mutation writes or changes data. Subscription streams real-time updates over a persistent connection. Apollo Client/Server are common tooling for schema, resolvers, caching and subscriptions.",
+    "answer": "In GraphQL, a `Query` fetches read-only data where clients specify the exact nested fields they need, a `Mutation` performs writes/state changes and returns the updated payload, and a `Subscription` pushes real-time events over WebSockets. In production I pair resolvers with DataLoader batching to avoid N+1 database queries and enforce query depth/complexity limits.",
     "difficulty": "Medium",
     "tags": [
       "GraphQL"
@@ -1697,7 +2555,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "API Design and Security",
     "question": "What is Apollo used for?",
-    "answer": "Apollo provides GraphQL server and client tooling — schema definition, resolvers, caching, DevTools and subscription support — so teams can build typed GraphQL APIs and consume them efficiently in React apps.",
+    "answer": "Apollo provides a full GraphQL ecosystem—Apollo Server for schema/resolvers, error formatting, and caching directives, plus Apollo Client for normalized UI caching, optimistic updates, and query deduplication in React. For simpler React + REST APIs I usually reach for TanStack Query, using Apollo specifically when our backend exposes a federated or schema-driven GraphQL graph.",
     "difficulty": "Easy",
     "tags": [
       "GraphQL"
@@ -1710,11 +2568,91 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-arch-shared-api-contracts",
+    "topic": "Node js",
+    "category": "API Design and Security",
+    "question": "How do you design APIs that many internal and external clients depend on?",
+    "answer": "I design them contract first, with an OpenAPI specification or protobuf files reviewed before implementation. Lists use cursor pagination and filtering, writes accept idempotency keys, errors have one consistent format, and every endpoint is authenticated, authorised per object, validated and rate limited. To evolve safely, I add fields instead of changing them, version when a break is unavoidable, announce deprecations with a date, and use consumer-driven contract tests so that breaking changes are found before release.",
+    "difficulty": "Medium",
+    "tags": [
+      "OpenAPI",
+      "Protobuf",
+      "Contract Testing",
+      "Idempotency"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-orders-rest-api-design",
+    "topic": "Node js",
+    "category": "API Design and Security",
+    "question": "Design the REST API for orders (endpoints, status codes, pagination, idempotency, and auth).",
+    "answer": "I would expose `POST /v1/orders` to create an order, returning 201 with a `Location` header and accepting an `Idempotency-Key` header, and `GET /v1/orders/{id}` to read one order, returning 200 or 404. The list endpoint would be `GET /v1/orders` with filters and cursor pagination, partial updates would use `PATCH /v1/orders/{id}`, and an action that is not plain CRUD, such as cancelling, would be `POST /v1/orders/{id}/cancel`. I would return 400 for validation errors, 401 when the user is not authenticated, 403 when access is forbidden, 404 when the resource is missing, 409 for conflicts and 429 when the client is rate limited, all with one consistent error body that contains a code, a message and a request ID. Authorisation would be checked for each object, so a user can see only their own orders, and the API would be documented in OpenAPI.",
+    "difficulty": "Medium",
+    "tags": [
+      "REST API",
+      "Idempotency",
+      "Pagination",
+      "Orders"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-api-versioning-breaking-changes",
+    "topic": "Node js",
+    "category": "API Design and Security",
+    "question": "How do you version an API and handle breaking changes without breaking existing clients?",
+    "answer": "The best approach is to avoid breaking changes by adding new fields instead of changing or removing existing ones. When a break is unavoidable, I would release a new version such as `/v2`, run both versions side by side, and announce a deprecation date using the `Deprecation` and `Sunset` headers. I would track which clients still call the old version and remove it only when its usage reaches zero. Consumer-driven contract tests, for example with Pact, help to find breakage before a release.",
+    "difficulty": "Medium",
+    "tags": [
+      "API Versioning",
+      "OpenAPI",
+      "Deprecation",
+      "Contract Testing"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-sec-api-hardening-checklist",
+    "topic": "Node js",
+    "category": "API Design and Security",
+    "question": "Give an API hardening checklist.",
+    "answer": "A hardened API uses TLS only, authenticates every request and authorises it for each object, and validates every input against a schema with size limits. It applies rate limiting and pagination limits, allow-lists CORS origins, sets security headers with Helmet, and returns generic error messages without stack traces. It uses a database account with least privilege, keeps personal data and secrets out of the logs, scans its dependencies, issues short-lived tokens, records an audit log for sensitive actions, and sits behind an API gateway or a web application firewall.",
+    "difficulty": "Medium",
+    "tags": [
+      "API Security",
+      "Checklist",
+      "Rate Limiting",
+      "Headers"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "node-js-authentication-and-operations-i2bt1s",
     "topic": "Node js",
     "category": "Sessions and Cookies",
     "question": "Authentication vs Authorization?",
-    "answer": "Authentication verifies identity, authorization determines permissions.",
+    "answer": "Authentication verifies *who* the caller is (via credentials, OAuth2/OIDC, or a signed JWT/session), returning `401 Unauthorized` when missing or invalid. Authorization verifies *what* that authenticated caller is allowed to do on a specific resource or tenant (RBAC/ABAC/ownership check), returning `403 Forbidden` when denied.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -1729,7 +2667,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Sessions and Cookies",
     "question": "Authentication vs session vs token — how do they relate?",
-    "answer": "Authentication proves identity. A session or token is how subsequent requests prove that authentication already happened. Sessions store state server-side; tokens often carry claims client-side (signed).",
+    "answer": "Authentication proves identity once at login; a session or token carries that proof on subsequent stateless HTTP requests. Server-side sessions store state in Redis and send an opaque ID in an `HttpOnly` cookie (easy instant revocation), whereas signed JWTs carry verifiable claims client-side—often combined with short TTLs and rotating refresh tokens.",
     "difficulty": "Medium",
     "tags": [
       "Login"
@@ -1835,7 +2773,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Sessions and Cookies",
     "question": "Remember me / long-lived login — how should it work?",
-    "answer": "Use a separate long-lived refresh/remember token stored hashed server-side, rotatable, and revocable. Do not make access tokens live forever. Bind to device when possible and allow users to revoke sessions.",
+    "answer": "Never make access tokens long-lived. Instead, keep access tokens short (e.g., 5–15 minutes) and issue a separate opaque, high-entropy refresh/remember token stored hashed (SHA-256) in the database or Redis. Rotate the refresh token on every use with reuse detection so a stolen token invalidates the session family and users can revoke active devices anytime.",
     "difficulty": "Medium",
     "tags": [
       "Login"
@@ -1852,7 +2790,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Security",
     "question": "Encryption vs hashing?",
-    "answer": "Encryption is reversible with a key (confidentiality). Hashing is one-way (integrity / password storage). Encrypt data you must read later; hash passwords and compare hashes — never 'decrypt' passwords.",
+    "answer": "Encryption is two-way using a key—meant for confidentiality so authorized services can decrypt data later (e.g., TLS in transit, KMS/AES-GCM at rest). Hashing is one-way—meant for integrity checks or password storage where we never need the original plaintext back, only comparing hashes at verification time.",
     "difficulty": "Medium",
     "tags": [
       "Security"
@@ -1869,7 +2807,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Security",
     "question": "Symmetric vs asymmetric encryption?",
-    "answer": "Symmetric: same key encrypts/decrypts (AES) — fast, key distribution hard. Asymmetric: public/private key pair (RSA/ECDSA) — used for TLS handshakes, signatures, key exchange. Real systems often use both (TLS).",
+    "answer": "Symmetric encryption (like AES-256-GCM) uses the same shared secret key to encrypt and decrypt, making it very fast for bulk data at rest or payloads, though distributing the key securely is hard. Asymmetric encryption (RSA/ECDSA/Ed25519) uses a public/private key pair for key exchange and digital signatures. TLS combines both: asymmetric handshake to agree on a fast symmetric session key.",
     "difficulty": "Medium",
     "tags": [
       "Security"
@@ -1903,7 +2841,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Security",
     "question": "Why shouldn't you use MD5/SHA-256 alone for passwords?",
-    "answer": "Fast hashes are easy to brute-force with GPUs. Use password hashing algorithms like bcrypt, scrypt, or Argon2 with salt and appropriate cost factors so verifying is slow for attackers.",
+    "answer": "MD5 and SHA-256 are designed for speed, so attackers can crack billions of hashes per second on GPUs using precomputed rainbow tables or brute force. Passwords must use slow, memory-hard adaptive hashing—`Argon2id`, `scrypt`, or `bcrypt`—with a unique per-user salt and tuned work factor.",
     "difficulty": "Medium",
     "tags": [
       "Security"
@@ -1920,7 +2858,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Security",
     "question": "What is salting?",
-    "answer": "A unique random value stored with each password hash so identical passwords don't produce identical hashes and rainbow tables fail. Modern password APIs (bcrypt/Argon2) handle salt generation for you.",
+    "answer": "Salting adds a unique, cryptographically random string to each password before hashing and stores it alongside the hash. That guarantees two users with the same password produce completely different digests, defeating precomputed rainbow tables and hiding duplicate passwords. Libraries like `bcrypt` and `argon2` generate and embed the salt automatically.",
     "difficulty": "Medium",
     "tags": [
       "Security"
@@ -1954,7 +2892,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Security",
     "question": "Hashing vs digital signatures?",
-    "answer": "Hashing verifies integrity (content unchanged) but not who produced it. A digital signature (hash encrypted/signed with a private key) proves integrity and authenticity of the signer. JWT signatures work this way.",
+    "answer": "A plain hash only checks integrity against accidental corruption—anyone can recompute a SHA-256 hash if they tamper with the message. A digital signature signs the hash with a private key (e.g., RS256/EdDSA) so anyone with the public key can verify both that the payload wasn't altered *and* that it came from the trusted issuer, which is how JWTs and signed webhooks work.",
     "difficulty": "Medium",
     "tags": [
       "Security",
@@ -1972,7 +2910,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Security",
     "question": "What data should be encrypted at rest vs in transit?",
-    "answer": "In transit: TLS for all network traffic. At rest: encrypt sensitive fields/disks/backups (PII, secrets, tokens). Keys must live in a proper secrets manager/KMS — not in source code.",
+    "answer": "Encrypt *all* traffic in transit with TLS 1.2+/HTTPS, including internal service-to-service hops (mTLS or private encrypted mesh) and database connections. At rest, enable disk/database/backup encryption via cloud KMS, plus application-level field encryption for high-sensitivity PII, OAuth tokens, and API secrets—keeping keys in Key Vault/KMS, never in code.",
     "difficulty": "Medium",
     "tags": [
       "Security"
@@ -2020,11 +2958,111 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-sec-pci-compliance",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "What do you need to know about PCI compliance as a developer?",
+    "answer": "The aim is to keep the PCI scope small by making sure that card numbers never reach or get stored on our servers: the gateway's hosted page or secure fields collect them and return a token. We store only the token, the last four digits and the card brand, use TLS everywhere, keep secrets out of code, and make sure logs never contain card data or authorisation headers.",
+    "difficulty": "Medium",
+    "tags": [
+      "PCI DSS",
+      "Payments",
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-sec-multitenant-authz-opa",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "How do you handle authorisation in a multi-tenant platform?",
+    "answer": "I authorise in every service and deny by default. A user's tenant comes from the verified token, roles and permissions are scoped to a tenant and sometimes to a building or site, and every data access is filtered by tenant and checked against the specific object, so that changing an identifier in a request cannot reveal someone else's data. For complex rules, I use attribute-based policies, possibly through a policy engine such as Open Policy Agent, and I log sensitive access decisions for audit.",
+    "difficulty": "Hard",
+    "tags": [
+      "Authorization",
+      "Multi-Tenant",
+      "RBAC",
+      "ABAC",
+      "OPA"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-sec-web-vulnerabilities-owasp",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "Which web vulnerabilities do you guard against, and how?",
+    "answer": "For injection, I use parameterised queries and schema validation. For broken access control, I check permissions on every object. Against cross-site scripting, I rely on framework escaping, avoid injecting raw HTML, and set a Content-Security-Policy. For cross-site request forgery, I use `SameSite` cookies and tokens where cookies carry authentication. I configure CORS with an explicit allow-list, add security headers, keep dependencies updated, avoid exposing stack traces, and protect against server-side request forgery by allow-listing outbound destinations.",
+    "difficulty": "Medium",
+    "tags": [
+      "XSS",
+      "CSRF",
+      "SQL Injection",
+      "SSRF",
+      "CORS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-sec-data-protection-compliance",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "How do you protect sensitive data and prove compliance?",
+    "answer": "Data is encrypted in transit with TLS and at rest with managed keys, access is limited by role and tenant, and personal data is minimised and masked in logs. Backups are encrypted and restore procedures are tested. An audit trail records who accessed or changed sensitive data and when, and the same evidence supports customer security reviews and certifications. Tenant isolation is tested explicitly, with automated tests that confirm that one tenant cannot read another tenant's data.",
+    "difficulty": "Medium",
+    "tags": [
+      "Encryption",
+      "Audit Trail",
+      "Tenant Isolation",
+      "Compliance"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-idor-order-id",
+    "topic": "Node js",
+    "category": "Security",
+    "question": "A user changes the order ID in the URL and sees someone else's order. What vulnerability is this and how do you fix it?",
+    "answer": "This is broken object-level authorisation, also known as an insecure direct object reference. The fix is to check ownership on the server for every request, either by loading the order and confirming that it belongs to the current user or that the user's role allows access, or by including the user in the query, for example with `WHERE id = $1 AND user_id = $2`. I would return 404 instead of 403, so that the existence of other IDs is not revealed, and use unguessable IDs as an extra layer without relying on them. I would also add an automated test that proves user A cannot read user B's data.",
+    "difficulty": "Medium",
+    "tags": [
+      "IDOR",
+      "Broken Object Level Authorization",
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "node-js-authentication-and-operations-fzmyzm",
     "topic": "Node js",
     "category": "JWT and OAuth",
     "question": "What is JWT structure?",
-    "answer": "Three Base64url parts: header (alg/type), payload (claims like sub, exp, roles), signature. The signature proves the token wasn't tampered with. Payload is readable — never put secrets/passwords in JWT claims.",
+    "answer": "A JWT has three Base64URL-encoded segments separated by dots: `header.payload.signature`. The header specifies algorithm and type, the payload holds claims (`sub`, `exp`, `iat`, `iss`, `aud`, roles/tenant), and the signature verifies integrity. Crucially, the payload is only encoded—not encrypted—so anyone can decode it and you must never put secrets or PII inside.",
     "difficulty": "Medium",
     "tags": [
       "JWT"
@@ -2041,7 +3079,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "JWT and OAuth",
     "question": "Explain JWT flow.",
-    "answer": "User logs in, server issues signed JWT, client sends token with requests, server verifies signature and claims before allowing access.",
+    "answer": "The user authenticates via login or OIDC/PKCE, and the auth service issues a short-lived signed access token (plus a rotating `HttpOnly` refresh token). On each API call, the client sends the access token in `Authorization: Bearer` or an `HttpOnly` cookie, and the backend verifies the signature, allowlisted algorithm, expiry, issuer, and audience before extracting tenant/user claims.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -2073,7 +3111,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "JWT and OAuth",
     "question": "What are important JWT claims?",
-    "answer": "sub (subject/user id), exp (expiry), iat (issued at), iss (issuer), aud (audience), jti (token id for revoke/replay control). Always validate exp/iss/aud and algorithm explicitly.",
+    "answer": "Standard registered claims I always validate are `sub` (user ID), `exp` (expiration), `iat` (issued at), `iss` (issuer), `aud` (intended audience), and `jti` (unique token ID for revocation or replay checks), alongside custom claims like `tenant_id` and `roles`. Validating `iss`, `aud`, `exp`, and explicit signing algorithms prevents cross-service token reuse and signature bypass attacks.",
     "difficulty": "Medium",
     "tags": [
       "JWT"
@@ -2090,7 +3128,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "JWT and OAuth",
     "question": "Where should JWT be stored?",
-    "answer": "Prefer HttpOnly cookies for browser apps. Authorization header is common for APIs. Avoid local storage for sensitive apps due to XSS risk.",
+    "answer": "For browser web apps I prefer `HttpOnly; Secure; SameSite=Lax` (or `Strict`) cookies so JavaScript cannot read tokens even if an XSS bug occurs, paired with CSRF defenses if needed. When storing in memory for SPAs, keep access tokens in JS memory (not `localStorage`) and use silent refresh via an `HttpOnly` refresh cookie.",
     "difficulty": "Hard",
     "tags": [],
     "companies": [],
@@ -2139,7 +3177,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "JWT and OAuth",
     "question": "What is the JWT alg:none / algorithm confusion risk?",
-    "answer": "Attackers may try to force an unverified token (alg none) or confuse RS256/HS256 verification. Always explicitly allowlist algorithms in the verifier and never trust the header blindly.",
+    "answer": "`alg: none` allowed attackers to strip a JWT signature and forge arbitrary claims, while RS256-to-HS256 algorithm confusion tricked servers into verifying an HMAC token using a publicly known RSA public key as the shared secret. I prevent both by hardcoding/allowlisting expected algorithms (e.g., `algorithms: ['RS256']`) in `jwt.verify` and never trusting the token header.",
     "difficulty": "Medium",
     "tags": [
       "JWT",
@@ -2175,7 +3213,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "JWT and OAuth",
     "question": "What is Bearer authentication?",
-    "answer": "The client sends Authorization: Bearer <token> on each request. The server validates the token and extracts identity/permissions. Common with OAuth2 access tokens and JWTs.",
+    "answer": "Bearer authentication passes an opaque token or JWT in the `Authorization: Bearer <token>` HTTP header over HTTPS, meaning whoever holds ('bears') the token gets the access it grants. Because possession equals access, bearer tokens must stay short-lived, travel only over TLS, and never appear in URLs or logs.",
     "difficulty": "Medium",
     "tags": [
       "JWT",
@@ -2202,6 +3240,105 @@ window.QUESTIONS_V2_DATA = [
     "code": "",
     "references": [],
     "source": "interview-crash-course",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-int-firebase-auth-nodejs",
+    "topic": "Node js",
+    "category": "JWT and OAuth",
+    "question": "How does Firebase authentication work with a Node.js backend?",
+    "answer": "The client signs in with Firebase and receives an ID token, which is a JWT that expires after one hour. The client sends it in the `Authorization` header, and the backend verifies it with the Firebase Admin SDK using `verifyIdToken`, which checks the signature against Google's public keys, the expiry, and that the audience and issuer match the project. Roles are stored as custom claims set through the Admin SDK, and the backend reads them from the verified token. To handle revoked users, the check can be done with the revoked option, and refresh tokens can be revoked. The backend must never trust a user ID that comes from the request body.",
+    "difficulty": "Medium",
+    "tags": [
+      "Firebase Auth",
+      "Node.js",
+      "JWT",
+      "RBAC"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-sec-microservices-auth-oidc-mtls",
+    "topic": "Node js",
+    "category": "JWT and OAuth",
+    "question": "How do you authenticate users and services in a microservices platform?",
+    "answer": "Users sign in through an identity provider, such as Microsoft Entra ID on Azure, using OpenID Connect and the authorisation code flow with PKCE for browser applications. The application receives short-lived access tokens, and each service validates the token signature through the provider's public keys, checks the expiry, issuer and audience, and reads the claims. Services calling each other use the client credentials flow or managed identities for narrowly scoped tokens, and inside the cluster mutual TLS can authenticate both ends.",
+    "difficulty": "Medium",
+    "tags": [
+      "OIDC",
+      "PKCE",
+      "mTLS",
+      "Client Credentials"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-oauth-pkce",
+    "topic": "Node js",
+    "category": "JWT and OAuth",
+    "question": "What is PKCE and why is it used in OAuth 2.0?",
+    "answer": "Proof Key for Code Exchange protects the authorisation code flow for public clients, such as single-page and mobile apps, that cannot keep a client secret. The app creates a random `code_verifier`, sends its hash as the `code_challenge` in the authorisation request, and later sends the original verifier when it exchanges the code for tokens. The server checks that the verifier matches the challenge, so an attacker who steals the authorisation code cannot redeem it. Current guidance recommends PKCE for all authorisation code flows, including those of confidential clients.",
+    "difficulty": "Medium",
+    "tags": [
+      "OAuth 2.0",
+      "PKCE",
+      "SPA",
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-jwt-common-pitfalls",
+    "topic": "Node js",
+    "category": "JWT and OAuth",
+    "question": "What are the common JWT pitfalls?",
+    "answer": "The first pitfall is accepting any signing algorithm, because tokens with `alg` set to `none`, or with an algorithm swapped from RS256 to HS256, have been used to forge tokens against badly configured libraries, so the server must accept only the expected algorithm. The second is skipping validation, since the signature, expiry, issuer and audience must all be checked. The third is that a JWT cannot be revoked before it expires unless you keep a deny list, so tokens should be short-lived. The fourth is putting sensitive data in the payload, which is only encoded and not encrypted. For asymmetric keys, I would publish public keys through a JWKS endpoint with key identifiers, so that keys can be rotated without downtime.",
+    "difficulty": "Medium",
+    "tags": [
+      "JWT",
+      "Security",
+      "Algorithm Confusion"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-jwt-refresh-token-rotation",
+    "topic": "Node js",
+    "category": "JWT and OAuth",
+    "question": "How do you implement refresh token rotation with reuse detection?",
+    "answer": "Every time a refresh token is used, the server issues a new refresh token and invalidates the old one. The server stores only a hash of each refresh token, grouped into a token family for each login session. If a token that has already been used appears again, it has probably been stolen, so the server revokes the whole family and forces the user to log in again. The refresh token itself should live in an `HttpOnly`, `Secure` and `SameSite` cookie, and the access token should be short-lived.",
+    "difficulty": "Hard",
+    "tags": [
+      "Refresh Token",
+      "Rotation",
+      "Reuse Detection",
+      "JWT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2314,7 +3451,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Node js",
     "category": "Caching",
     "question": "What is a cache stampede (thundering herd)?",
-    "answer": "Many requests miss the same key at once and all hit the DB. Mitigate with locking/singleflight, soft TTL + background refresh, or probabilistic early expiration. Common under traffic spikes when a hot key expires.",
+    "answer": "A cache stampede happens when a hot cache key expires (or a service cold-starts) and thousands of concurrent requests miss the cache at the exact same moment, slamming the database together. I prevent it using singleflight/distributed locking so only one worker recomputes the value while others wait, or stale-while-revalidate / probabilistic early refresh with jittered TTLs.",
     "difficulty": "Hard",
     "tags": [
       "Caching"
@@ -2479,11 +3616,147 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-express-request-middleware-order",
+    "topic": "Node js",
+    "category": "Express in Depth",
+    "question": "How does Express process a request, and why does middleware order matter?",
+    "answer": "Express passes each request through a stack of middleware functions in the order in which they were registered, and each function can end the response or call `next()` to continue. Order therefore matters: security headers, CORS, body parsing and request logging come first, then authentication, then the routes, then a handler for unknown routes, and last the error-handling middleware, which Express recognises by its four parameters `err`, `req`, `res` and `next`. Calling `next(err)`, or throwing in synchronous code, skips normal middleware and jumps to the error handlers.",
+    "difficulty": "Easy",
+    "tags": [
+      "Express",
+      "Middleware"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-express-async-errors",
+    "topic": "Node js",
+    "category": "Express in Depth",
+    "question": "How are errors in async route handlers handled in Express?",
+    "answer": "In Express 4, a rejected promise inside an async route handler is not passed to the error handler automatically, so the request hangs or the process reports an unhandled rejection, unless the handler catches the error and calls `next(err)`. The usual solutions are a small wrapper function that catches rejections and forwards them, or the `express-async-errors` package. Express 5 handles this natively by forwarding rejected promises from handlers and middleware to the error handler, so you should check which major version a project uses.",
+    "difficulty": "Medium",
+    "tags": [
+      "Express",
+      "Async Errors",
+      "Error Handler"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-express-project-structure",
+    "topic": "Node js",
+    "category": "Express in Depth",
+    "question": "How do you structure an Express project?",
+    "answer": "I separate routes, controllers, services and data access. Routes only map URLs and attach middleware, controllers translate HTTP into function calls and back, services hold the business rules and know nothing about Express, and repositories talk to the database. Configuration is validated at startup, dependencies are passed in explicitly so that tests can replace them, and the Express app is created in one file and started in another, so that tests can import it without opening a port.",
+    "difficulty": "Easy",
+    "tags": [
+      "Express",
+      "Architecture",
+      "Layered Design"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-express-security-basics",
+    "topic": "Node js",
+    "category": "Express in Depth",
+    "question": "Which security basics do you add to an Express API?",
+    "answer": "I add `helmet` for security headers, an allow-listed CORS configuration, `express.json` with a body size limit, request validation with Zod or Joi on every input, rate limiting with `express-rate-limit` backed by Redis in production, and I disable the `x-powered-by` header. Queries use parameters, secrets come from the environment, and errors returned to clients never include stack traces.",
+    "difficulty": "Medium",
+    "tags": [
+      "Express",
+      "Helmet",
+      "CORS",
+      "Rate Limiting"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-express-performance",
+    "topic": "Node js",
+    "category": "Express in Depth",
+    "question": "How do you improve the performance of an Express service?",
+    "answer": "I would profile first, because the bottleneck is usually the database or a downstream call and not Express itself. Then I would paginate lists, add caching headers and ETags for cacheable responses, keep handlers non-blocking, reuse database and HTTP connections, enable compression where the reverse proxy does not already do it, and run several instances behind a load balancer.",
+    "difficulty": "Medium",
+    "tags": [
+      "Express",
+      "Performance",
+      "Compression",
+      "Caching"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-express-safe-file-uploads",
+    "topic": "Node js",
+    "category": "Express in Depth",
+    "question": "How do you handle file uploads safely?",
+    "answer": "For small files, middleware such as multer can accept multipart uploads with strict size and type limits. For large files, it is better not to pass them through the server at all: the backend creates a pre-signed URL and the client uploads directly to object storage, or the server streams the upload to storage without buffering it in memory. In every case I validate the content type and size, scan the file when needed, and never trust the file name.",
+    "difficulty": "Medium",
+    "tags": [
+      "File Upload",
+      "Multer",
+      "S3",
+      "Security"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-express-testing",
+    "topic": "Node js",
+    "category": "Express in Depth",
+    "question": "How do you test an Express application?",
+    "answer": "I export the Express app separately from the code that calls `listen`, then use Supertest to send requests to it in memory. Unit tests cover services with mocked repositories, and integration tests run against a real database in Docker, so that validation, middleware and queries are tested together.",
+    "difficulty": "Medium",
+    "tags": [
+      "Express",
+      "Supertest",
+      "Testing",
+      "Testcontainers"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "nestjs-nestjs-architecture-z68v30",
     "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "Why NestJS?",
-    "answer": "NestJS provides modular architecture, dependency injection, decorators, and strong TypeScript support, making enterprise services maintainable and scalable.",
+    "answer": "I choose NestJS for medium-to-large backend services because it brings opinionated structure—modules, dependency injection, DTO validation, guards, interceptors, and exception filters—out of the box with strong TypeScript support. Instead of every team inventing a different Express folder layout, new engineers can navigate services immediately and business logic stays cleanly isolated in testable services.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -2516,7 +3789,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "What is a module in NestJS?",
-    "answer": "A module groups related controllers and providers as a cohesive unit, for example UserModule with UserController and UserService.",
+    "answer": "A `@Module()` class groups cohesive controllers, services (providers), and imports/exports into a clean domain boundary—such as `OrdersModule` or `AuthModule`. Providers stay private to a module unless explicitly listed in `exports`, which prevents accidental spaghetti dependencies and makes refactoring toward separate microservices much easier.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -2531,7 +3804,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "What is dependency injection in NestJS?",
-    "answer": "Dependencies are provided by DI container instead of manual instantiation, enabling loose coupling and easier testing.",
+    "answer": "NestJS includes a built-in IoC container: classes marked `@Injectable()` are registered as providers in a module and automatically instantiated and injected into controllers or other services via constructor parameters. Beyond decoupling, DI makes unit testing trivial—we can swap real repositories or HTTP clients with Jest mocks via `Test.createTestingModule`.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -2546,7 +3819,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "What is a provider in NestJS?",
-    "answer": "A provider is an injectable class (typically a service) that can be constructed by the Nest DI container and shared across modules. Mark it with @Injectable() and register it in a module's providers array.",
+    "answer": "A provider is any `@Injectable()` class—usually a service, repository, factory, or helper—managed by NestJS's dependency injection container and declared in a module's `providers` array. By default providers are module-level singletons (`Scope.DEFAULT`), though Nest also supports `REQUEST` and `TRANSIENT` scopes or custom `useFactory`/`useValue` providers.",
     "difficulty": "Easy",
     "tags": [
       "NestJS"
@@ -2580,7 +3853,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "What are request-scoped providers?",
-    "answer": "Request-scoped providers are created once per incoming request. Use them when you need request-bound state (e.g. request context). They cost more than singletons, so use sparingly.",
+    "answer": "Request-scoped providers (`@Injectable({ scope: Scope.REQUEST })`) instantiate a fresh copy for each incoming request and clean it up afterward, letting you inject the `REQUEST` object. Because every dependent provider in the injection chain also becomes request-scoped—hurting throughput and GC—I avoid them on hot paths and prefer `AsyncLocalStorage` (e.g., `nestjs-cls`) on singleton services instead.",
     "difficulty": "Easy",
     "tags": [
       "NestJS"
@@ -2597,7 +3870,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "Controller vs Service responsibility?",
-    "answer": "Controllers should stay thin for request/response handling while services encapsulate reusable business logic.",
+    "answer": "Controllers handle HTTP concerns only: route paths, extracting params/headers/DTOs, applying guards, and returning responses or status codes. Services hold the domain business rules, orchestration, and transactions—keeping them framework-agnostic so they can be reused across HTTP endpoints, cron jobs, or queue consumers and unit tested without Express/Fastify.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -2612,7 +3885,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "What are decorators in NestJS?",
-    "answer": "Decorators attach metadata for routing, dependency injection, guards, validation, and other framework behavior.",
+    "answer": "Decorators in NestJS attach declarative metadata (via `reflect-metadata`) for routing (`@Get`, `@Post`), DI (`@Injectable`), validation, guards (`@UseGuards`), and custom metadata (`@SetMetadata` / `createParamDecorator`). At runtime, guards and interceptors read that metadata via `Reflector`—for instance, `@Roles('admin')` or `@CurrentTenant()` extracting the verified tenant from `request.user`.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -2627,7 +3900,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "NestJS",
     "category": "NestJS Architecture",
     "question": "What is ConfigModule used for?",
-    "answer": "ConfigModule loads environment configuration (often via @nestjs/config) and exposes typed config across the app. Prefer it over scattering process.env reads so config is centralized and testable.",
+    "answer": "`ConfigModule` from `@nestjs/config` centralizes loading environment variables from `.env` files or runtime env and exposes typed configuration via `ConfigService`. I register it globally with a Joi or Zod validation schema (`validationSchema` / `validate`) so missing or invalid variables fail fast on boot rather than crashing in production mid-request.",
     "difficulty": "Easy",
     "tags": [
       "NestJS"
@@ -2658,11 +3931,126 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "nestjs-nestjs-architecture-9750a09",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "question": "What is the purpose of DTOs in NestJS?",
+    "answer": "DTOs (Data Transfer Objects) define explicit TypeScript shapes for incoming request bodies, queries, and responses—preventing internal DB entities from leaking over the wire. Combined with `class-validator` and `class-transformer` (or Zod), DTOs enforce runtime validation, type coercion, and OpenAPI/Swagger documentation in one place.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "prep-nestjs-large-monorepo-structure",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "question": "How would you structure a large NestJS codebase with several services?",
+    "answer": "I would use a monorepo with Nx or Turborepo, with one application for each service and shared libraries for DTOs, types, configuration, logging and authentication guards, so that the React application and the services share the same contracts. Each service is split into feature modules, uses a global validation pipe, a validated configuration module, a consistent exception filter, Terminus health checks for Kubernetes probes and Swagger for its OpenAPI document. Communication between services uses Nest's microservice transports, such as gRPC or Kafka, behind small client modules so that the transport can change without touching business code.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS",
+      "Monorepo",
+      "Nx",
+      "Microservices"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-nestjs-circular-dependencies",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "question": "How do you deal with circular dependencies in NestJS?",
+    "answer": "A circular dependency, where service A needs B and B needs A, is a design smell and the best fix is to restructure, for example by extracting the shared logic into a third service or by communicating through events. As a workaround, Nest offers `forwardRef` on both the injection and the module import, which resolves the cycle at runtime, but it hides the coupling and should be treated as temporary.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS",
+      "Circular Dependency",
+      "forwardRef"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-nestjs-microservices-transports",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "question": "How does NestJS support microservices?",
+    "answer": "The `@nestjs/microservices` package lets an application act as a microservice over transports such as TCP, Redis, NATS, RabbitMQ, Kafka and gRPC. Handlers are marked with `@MessagePattern` for request and response messages and `@EventPattern` for fire-and-forget events, and a client proxy sends messages from other services. It also supports hybrid applications that serve HTTP and a message transport together. The transport choice should follow the delivery guarantees and ordering you need, not convenience.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS",
+      "Microservices",
+      "gRPC",
+      "Kafka"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-nestjs-testing-strategy",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "question": "How do you test a NestJS application?",
+    "answer": "For unit tests I create a testing module with `Test.createTestingModule`, provide the service under test, and replace its dependencies with mocks, so the test checks only that service's logic. For integration tests, I build the whole application in the test, call it with Supertest, and use a real database, for example PostgreSQL in Docker or Testcontainers, so queries, validation and guards are tested together. Overriding guards or providers with `overrideProvider` helps isolate external services, and I keep a small number of end-to-end tests for the critical flows.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS",
+      "Jest",
+      "Supertest",
+      "Testing"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-test-jest-mock-external-dep",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "question": "How do you unit test a service that calls an external dependency in Jest?",
+    "answer": "```ts\nconst repo = { save: jest.fn() };\nconst inventory = { reserve: jest.fn().mockResolvedValue(false) };\n\nit('rejects the order when stock is insufficient', async () => {\n  const service = new OrdersService(inventory as any, repo as any);\n  await expect(service.create(dto)).rejects.toThrow('Out of stock');\n  expect(repo.save).not.toHaveBeenCalled();\n});\n```\n\n**Answer:** I would mock the dependencies, such as the database, HTTP clients and other services, but not the logic under test. Each test should check one behaviour, follow the arrange, act and assert structure, and verify both the result and the side effects, which here means checking that nothing was saved. I would also avoid over-mocking, because a test that only checks mocks proves nothing.",
+    "difficulty": "Medium",
+    "tags": [
+      "Jest",
+      "Unit Testing",
+      "Mocking"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "nestjs-nest-request-pipeline-otqakc",
     "topic": "NestJS",
     "category": "Nest Request Pipeline",
     "question": "Middleware vs Guard?",
-    "answer": "Middleware executes before route handler selection for cross-cutting concerns; guards decide whether request is allowed after middleware.",
+    "answer": "Middleware runs first on raw Express/Fastify request/response objects before Nest knows which route handler or metadata applies—ideal for request logging, correlation IDs, or CORS. Guards run *after* routing, receive `ExecutionContext` plus `Reflector` metadata (`@Roles`, `@Public`), and return a boolean deciding whether the request may proceed.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -2695,7 +4083,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "NestJS",
     "category": "Nest Request Pipeline",
     "question": "What are pipes?",
-    "answer": "Pipes validate and transform incoming data before controller execution, for example ValidationPipe and ParseIntPipe.",
+    "answer": "Pipes run right before the controller method is invoked, handling two jobs: *transformation* (e.g., `ParseIntPipe`, `ParseUUIDPipe` converting route strings) and *validation* (throwing `BadRequestException` if input violates schema rules). Applying a global `ValidationPipe` keeps input sanitization consistent across every endpoint.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -2727,7 +4115,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "NestJS",
     "category": "Nest Request Pipeline",
     "question": "What are interceptors?",
-    "answer": "Interceptors wrap execution before/after handlers for logging, response transformation, caching, and timing.",
+    "answer": "Interceptors wrap controller execution before *and* after the handler using RxJS `Observable` streams (`next.handle().pipe(...)`), giving access to both `ExecutionContext` and the outgoing response. I use them for request timing/logging, standardizing response envelopes, caching, timeouts, and translating domain errors.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -2742,13 +4130,67 @@ window.QUESTIONS_V2_DATA = [
     "topic": "NestJS",
     "category": "Nest Request Pipeline",
     "question": "What are exception filters?",
-    "answer": "Exception filters catch unhandled errors and return consistent, structured error responses.",
+    "answer": "Exception filters catch unhandled exceptions thrown anywhere down the pipeline (guards, pipes, controllers, or services) and convert them into consistent HTTP error payloads. I register a global filter that maps typed domain errors to clean `4xx` responses (like RFC 7807 Problem Details with a correlation ID) while masking unexpected `500` stack traces from clients.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
     "code": "",
     "references": [],
     "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "nestjs-nest-request-pipeline-01f7c5a",
+    "topic": "NestJS",
+    "category": "Nest Request Pipeline",
+    "question": "Guard vs interceptor vs pipe?",
+    "answer": "In Nest's request lifecycle, Guards run first to enforce authentication/authorization (`ExecutionContext` + `Reflector`), then Interceptors run before logic, then Pipes validate and transform route arguments right before the controller handler, then Interceptors run on the response stream. Keeping each concern in its dedicated layer keeps controllers clean and predictable.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "nestjs-nest-request-pipeline-ce36402",
+    "topic": "NestJS",
+    "category": "Nest Request Pipeline",
+    "question": "How do you implement validation in NestJS?",
+    "answer": "I annotate DTO classes with `class-validator` and `class-transformer` decorators (or use Zod DTOs) and register `new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })` globally in `main.ts`. That strips unexpected payload properties, converts primitives cleanly, and rejects malformed requests with clear `400` field errors before they reach services.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "prep-nestjs-architecture-lifecycle",
+    "topic": "NestJS",
+    "category": "Nest Request Pipeline",
+    "question": "Explain the NestJS architecture and the lifecycle of a request.",
+    "answer": "NestJS organises code into modules that contain controllers for HTTP handling and providers, mostly services, that are created and supplied through dependency injection. A request passes through middleware first, then guards that decide whether it may proceed, then interceptors that run code before the handler, then pipes that validate and transform input, then the controller handler and service. The response flows back through the interceptors, and exception filters turn any thrown error into an HTTP response. This structure keeps business logic in services that are easy to test.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS",
+      "Request Lifecycle",
+      "Middleware",
+      "Guards"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -2889,11 +4331,64 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "nestjs-modern-nestjs-9dd3c99",
+    "topic": "NestJS",
+    "category": "Modern NestJS",
+    "question": "How do you structure logging in NestJS?",
+    "answer": "I configure structured JSON logging globally (using `nestjs-pino` or a custom `LoggerService`) and attach a per-request correlation ID using middleware and `AsyncLocalStorage` (`nestjs-cls`). Every log line from controller to repository automatically includes `requestId`, `tenantId`, and latency—while redacting `Authorization` headers, cookies, and PII.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "nestjs-modern-nestjs-55f227d",
+    "topic": "NestJS",
+    "category": "Modern NestJS",
+    "question": "How do you handle configuration across environments?",
+    "answer": "I follow 12-factor config: load environment variables via `ConfigModule.forRoot({ isGlobal: true, validate })` with a Zod/Joi schema that checks required keys (`DATABASE_URL`, JWT public key, timeouts) on startup. Secrets live in Azure Key Vault or OS/cluster secret stores rather than committed `.env` files, and services consume typed `configService.getOrThrow(...)` values.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "prep-nestjs-dynamic-modules-config",
+    "topic": "NestJS",
+    "category": "Modern NestJS",
+    "question": "What are dynamic modules, and how do you manage configuration safely?",
+    "answer": "A dynamic module is a module whose providers depend on options supplied at import time, using static methods such as `forRoot` and `forRootAsync`, and this is how libraries like `ConfigModule`, TypeORM and the JWT module are configured. For configuration, I use `ConfigModule` with a validation schema, for example with Joi or Zod, so the application fails at startup if a required environment variable is missing or malformed instead of failing later in production. Secrets come from the environment or a secrets manager, never from files in the repository.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS",
+      "Dynamic Modules",
+      "ConfigModule"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "typescript-typescript-fundamentals-dkzie",
     "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "Interface vs type in TypeScript?",
-    "answer": "Interface is best for object contracts/extension, while type supports unions, intersections, and advanced composition patterns.",
+    "answer": "Both describe object shapes, and `interface` supports declaration merging and `extends`, making it natural for public object/class contracts. `type` is more flexible—it handles unions, intersections, mapped/conditional types, primitives, and tuples. In codebases I pick one convention (`interface` for object APIs/DTO contracts, `type` for unions and utility compositions) and keep it consistent.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -2908,7 +4403,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "any vs unknown?",
-    "answer": "any disables type checks. unknown is type-safe and requires narrowing before use. Prefer unknown where possible.",
+    "answer": "`any` completely opts out of TypeScript's type checker—any property access or call compiles and can crash at runtime. `unknown` is the type-safe top type: you can assign anything to it, but TypeScript forces you to narrow it with `typeof`, `instanceof`, or a Zod/type-guard check before using it. I ban explicit `any` with ESLint and use `unknown` at JSON/API boundaries.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -2923,7 +4418,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "What are generics?",
-    "answer": "Generics provide reusable abstractions while preserving compile-time type safety.",
+    "answer": "Generics parameterize types across functions, classes, and interfaces so reusable components keep full type safety without duplicating code or falling back to `any`. For example, `ApiResponse<T>` or `useFetch<T>(url)` preserves the exact returned payload shape from API call to React component, and `extends` constraints (`T extends { id: string }`) guarantee required properties.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -2938,7 +4433,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "Union vs intersection types?",
-    "answer": "A union (A | B) means a value can be A or B. An intersection (A & B) means a value must satisfy both A and B. Use unions for alternatives; intersections for combining shapes.",
+    "answer": "A union type (`A | B`) means a value can be *either* `A` or `B`—you can only access shared members until you narrow it. An intersection (`A & B`) combines multiple types so the value must satisfy *all* of them simultaneously. I use unions to model finite states or variants (like loading vs success vs error) and intersections to compose mixins or request metadata.",
     "difficulty": "Medium",
     "tags": [
       "TypeScript"
@@ -2972,7 +4467,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "What are readonly and as const?",
-    "answer": "readonly prevents reassignment of properties on a type. as const narrows a value to its most specific literal types and makes properties readonly — useful for config objects and literal unions.",
+    "answer": "`readonly` is a compile-time modifier preventing property or array mutation in type definitions (`readonly string[]` or `{ readonly id: string }`). `as const` recursively marks an expression `readonly` and narrows literals to their exact values (e.g., `['admin', 'user'] as const` stays those exact strings instead of `string[]`), which is ideal for deriving union types like `typeof ROLES[number]`.",
     "difficulty": "Easy",
     "tags": [
       "TypeScript"
@@ -2989,7 +4484,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "What is type narrowing?",
-    "answer": "Narrowing is when TypeScript refines a broader type inside control flow using typeof, instanceof, in, equality checks, or custom type predicates — so you can safely use the narrowed members.",
+    "answer": "Type narrowing is how TypeScript refines a broad union or `unknown` type into a specific type inside conditional branches using control-flow analysis. We narrow using `typeof`, `instanceof`, the `in` operator, equality checks, discriminated union `switch` statements, or custom type predicates (`isUser(val): val is User`).",
     "difficulty": "Easy",
     "tags": [
       "TypeScript"
@@ -3006,7 +4501,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "What are discriminated unions?",
-    "answer": "A union of object types that share a common literal field (the discriminant), e.g. type: 'success' | 'error'. Switch on that field for exhaustive, type-safe handling of each variant.",
+    "answer": "A discriminated union combines object types that share a common literal tag field (the discriminant), such as `{ status: 'loading' } | { status: 'ok'; data: T } | { status: 'error'; message: string }`. Switching on `status` automatically narrows the available fields and allows `never`-based exhaustiveness checks so adding a new variant produces a compile error if unhandled.",
     "difficulty": "Easy",
     "tags": [
       "TypeScript"
@@ -3023,7 +4518,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "Partial, Pick and Omit?",
-    "answer": "Partial makes all properties optional — useful for updates. Pick selects a subset of properties. Omit removes specific properties from a type.",
+    "answer": "These built-in utility types transform existing models without duplicating fields: `Partial<T>` makes all fields optional (ideal for `PATCH` update DTOs), `Pick<T, K>` selects only specific fields (e.g., public user summary), and `Omit<T, K>` drops sensitive or auto-generated fields (like `Omit<User, 'passwordHash'>` or creation inputs without `id`).",
     "difficulty": "Medium",
     "tags": [
       "TypeScript"
@@ -3040,7 +4535,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "Explain Record, Required, and ReturnType.",
-    "answer": "Record<K,V> builds an object type with keys K and values V. Required<T> makes all properties required. ReturnType<typeof fn> extracts a function's return type — useful for deriving types from implementation.",
+    "answer": "`Record<K, V>` creates a typed dictionary mapping keys `K` to values `V` (great for lookup maps or handler registries). `Required<T>` removes optional `?` modifiers across all fields. `ReturnType<typeof fn>` infers whatever a function returns—handy for keeping Redux/API consumers synced with factory functions without manually re-declaring the type.",
     "difficulty": "Easy",
     "tags": [
       "TypeScript"
@@ -3057,7 +4552,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "What is the never type?",
-    "answer": "never represents values that never occur — functions that always throw or exhaustive switch checks that should be unreachable.",
+    "answer": "`never` is TypeScript's bottom type representing values that never occur: a function that always throws or loops infinitely, or an impossible intersection like `string & number`. Its best everyday use is exhaustive `switch` checking—assigning the `default` branch to `const _exhaustive: never = x` causes a compile-time error if a new union case is missed.",
     "difficulty": "Easy",
     "tags": [
       "TypeScript"
@@ -3074,7 +4569,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "TypeScript",
     "category": "TypeScript Fundamentals",
     "question": "What does the satisfies operator do?",
-    "answer": "satisfies checks that a value matches a type without widening the value's inferred type. You get validation against a shape while keeping precise literal inference.",
+    "answer": "`satisfies` checks at compile time that an expression conforms to a target type *without* widening or erasing its narrower inferred literal type. For instance, a route or palette config `const routes = { home: '/' } satisfies Record<string, string>` validates every value is a string while preserving `routes.home` autocomplete and exact literal types.",
     "difficulty": "Easy",
     "tags": [
       "TypeScript"
@@ -3100,6 +4595,43 @@ window.QUESTIONS_V2_DATA = [
     "code": "",
     "references": [],
     "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "typescript-typescript-fundamentals-cdf57c6",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "What is the difference between compile-time and runtime errors in TypeScript?",
+    "answer": "Compile-time errors are caught by `tsc` during static analysis before JavaScript is emitted—missing properties, invalid union cases, or nullability bugs. Runtime errors happen when executing JS in Node or the browser, often because TypeScript types are erased at compile time—so external inputs (API JSON, `process.env`, form data) still need runtime validation with Zod or `class-validator`.",
+    "difficulty": "Medium",
+    "tags": [
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "prep-ts-large-codebase",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "How do you use TypeScript effectively in a large codebase?",
+    "answer": "I turn on `strict` mode and avoid `any`, using `unknown` with type guards at boundaries. I model states with discriminated unions so that the compiler forces every case to be handled, use generics for reusable code, and derive types with utility types instead of duplicating them. Because types do not exist at runtime, I validate external data with a schema library such as Zod or class-validator, and I generate API types and clients from the OpenAPI or protobuf contract, so that the frontend and backend cannot drift apart silently.",
+    "difficulty": "Medium",
+    "tags": [
+      "TypeScript",
+      "Strict Mode",
+      "Zod",
+      "Contracts"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -3190,11 +4722,31 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-ts-advanced-features",
+    "topic": "TypeScript",
+    "category": "Modern TypeScript",
+    "question": "Which advanced TypeScript features do you use in real code?",
+    "answer": "I use utility types such as `Partial`, `Pick`, `Omit`, `Record` and `ReturnType` to derive types instead of duplicating them. I use discriminated unions for results and events, for example a type that is either `{ ok: true; data: T }` or `{ ok: false; error: string }`, so the compiler narrows the type after a check. I use generics with constraints, such as `function pluck<T, K extends keyof T>(obj: T, key: K): T[K]`, to keep functions reusable and type-safe, and I turn on `strict` mode so nulls and implicit `any` are caught early. At system boundaries I validate data at runtime, for example with Zod, because types do not exist at runtime.",
+    "difficulty": "Medium",
+    "tags": [
+      "TypeScript",
+      "Generics",
+      "Conditional Types",
+      "Discriminated Unions"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "react-react-core-18jg5c6",
     "topic": "React",
     "category": "React Core",
     "question": "Why React?",
-    "answer": "React enables component-based reusable UI development and efficient updates through virtual DOM diffing.",
+    "answer": "I use React because its declarative, component-based model makes complex UIs predictable and composable: UI is a pure function of state (`UI = f(state)`), backed by unidirectional data flow. With modern hooks, concurrent transitions, TypeScript, and a mature ecosystem (React Query, React Hook Form, Testing Library), teams move fast without sacrificing maintainability.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -3209,7 +4761,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "React Core",
     "question": "What is Virtual DOM?",
-    "answer": "A lightweight in-memory representation of real DOM; React diffs it and updates only changed parts of the real DOM.",
+    "answer": "The Virtual DOM is React's lightweight in-memory tree of React elements representing the desired UI. When state changes, React runs reconciliation (Fiber diffing) on the virtual trees, computes the minimal set of DOM mutations, and commits them in batches. Combined with Fiber, React can also interrupt and prioritize urgent renders like typing over background updates.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -3224,7 +4776,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "React Core",
     "question": "Props vs State?",
-    "answer": "Props are read-only values passed by parent. State is mutable component data that can change over time and trigger re-renders.",
+    "answer": "`Props` are read-only inputs passed from parent to child components to configure behavior and maintain one-way data flow. `State` (`useState`/`useReducer`) is internal, mutable data owned by a component whose updates trigger a re-render. A common rule of thumb: if data can be derived from props or existing state during render, compute it inline instead of copying props into state.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -3239,7 +4791,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "React Core",
     "question": "Controlled vs uncontrolled components?",
-    "answer": "Controlled components use React state as source of truth, while uncontrolled rely on DOM refs. Enterprise forms usually prefer controlled approach.",
+    "answer": "Controlled components keep input state in React via `value` and `onChange`, giving instant validation, conditional disabling, and formatting on every render. Uncontrolled components let the DOM hold the value via `ref` (`defaultValue`), reducing re-renders on massive forms. In production I often use React Hook Form, which uses uncontrolled refs under the hood for performance with clean validation.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -3250,11 +4802,48 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "react-react-core-4c3a86c",
+    "topic": "React",
+    "category": "React Core",
+    "question": "What is conditional rendering?",
+    "answer": "Conditional rendering displays different UI based on state—e.g., loading skeletons, empty states, error banners, or role-gated controls—using early returns, ternaries (`cond ? A : B`), or boolean `&&`. One gotcha I watch for in reviews is `{count && <List />}` when `count` is `0`, which renders a literal `'0'`; using `count > 0 && ...` or a ternary avoids that.",
+    "difficulty": "Medium",
+    "tags": [
+      "React"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "prep-react-reconciliation-keys",
+    "topic": "React",
+    "category": "React Core",
+    "question": "How does React decide what to update, and why do keys matter?",
+    "answer": "React compares the new element tree with the previous one and updates only the parts that changed, and the `key` prop tells it which list item is which across renders. Using an array index as the key breaks when items are reordered, inserted or removed, because state and DOM nodes get attached to the wrong items, so a stable unique identifier should be used instead. Rendering a component is not the same as updating the DOM, because a component can re-render often while the DOM stays untouched.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "Reconciliation",
+      "Keys",
+      "Fiber"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "react-state-and-props-1szqpej",
     "topic": "React",
     "category": "State and Props",
     "question": "What is one-way data flow in React?",
-    "answer": "Data flows down via props from parents to children. Events/callbacks flow up to update state owned higher in the tree. This predictability makes UI easier to reason about than two-way binding everywhere.",
+    "answer": "One-way data flow means state is owned higher in the tree and passed *down* via props, while child components notify parents *up* via event callbacks. Unlike two-way data binding where any component can silently mutate shared models, unidirectional flow makes state changes easy to trace and debug when UI behaves unexpectedly.",
     "difficulty": "Medium",
     "tags": [
       "React"
@@ -3288,7 +4877,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State and Props",
     "question": "What is lifting state up?",
-    "answer": "Move shared state to the closest common parent so siblings can read and update it through props/callbacks. Keep state as low as possible, but high enough to share.",
+    "answer": "When two sibling components need to stay in sync, I lift their shared state up to the closest common parent and pass the value plus updater callbacks down as props. I keep state as local as possible so unrelated subtrees don't re-render, and only promote it to Context, Zustand, or Redux when drilling spans too many intermediate layers.",
     "difficulty": "Easy",
     "tags": [
       "React"
@@ -3305,7 +4894,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State and Props",
     "question": "What is the derived state anti-pattern?",
-    "answer": "Copying props into state and letting them drift out of sync. Prefer computing values during render from props/state, or reset state with a key when the identity truly changes.",
+    "answer": "The derived-state anti-pattern happens when you copy props into local `useState` (or sync them in `useEffect`), causing extra renders and stale bugs when the parent prop changes later. Instead, compute derived values directly during render (memoizing with `useMemo` only if expensive), or pass a changing `key` when you genuinely want to reset a child's state.",
     "difficulty": "Easy",
     "tags": [
       "React"
@@ -3322,7 +4911,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State and Props",
     "question": "Local state vs global state?",
-    "answer": "Local state (useState/useReducer) for UI that one component subtree owns. Global state when many distant parts need the same data/updates (auth, cart, server cache). Don't globalize everything by default.",
+    "answer": "Local state (`useState`/`useReducer`) belongs to a single component or tight subtree—such as modal visibility, active tab, or input text. Global state (Zustand, Redux Toolkit, or Context) is for truly cross-cutting client state like auth session, theme, or notifications—while remote API data belongs in a server-state cache like React Query.",
     "difficulty": "Medium",
     "tags": [
       "React"
@@ -3339,7 +4928,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State and Props",
     "question": "When is Context enough for state management?",
-    "answer": "Context fits low-frequency shared values: theme, locale, auth user, feature flags. Avoid putting high-frequency rapidly changing state in a wide Context without splitting — it re-renders all consumers.",
+    "answer": "Context works cleanly for dependency injection and low-frequency global values such as current user, theme, locale, or feature flags. I avoid putting high-frequency changing values (like live telemetry or keystrokes) into one monolithic Context because every consumer re-renders on any change—splitting state vs dispatch contexts or switching to Zustand selectors prevents that.",
     "difficulty": "Medium",
     "tags": [
       "React"
@@ -3356,7 +4945,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State and Props",
     "question": "What is useContext?",
-    "answer": "useContext reads the nearest matching Context.Provider value. It avoids prop drilling for shared data like theme, auth, or locale. Any consumer re-renders when that context value changes.",
+    "answer": "`useContext` subscribes a component to the nearest matching `Context.Provider` above it without prop drilling through intermediate components. Remember that any update to the Provider's `value` reference triggers a re-render in all consuming components, so memoize object values (`useMemo`) or separate changing state from stable dispatch callbacks.",
     "difficulty": "Easy",
     "tags": [
       "React",
@@ -3374,7 +4963,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State and Props",
     "question": "When should you avoid useContext?",
-    "answer": "Avoid for high-frequency updates shared by many consumers — every consumer re-renders on value change. Prefer Redux/Zustand or split contexts (state vs dispatch) for hot state.",
+    "answer": "I avoid `useContext` when data updates frequently (e.g., live sensor streams, mouse/form state) or holds many unrelated keys, because Context has no built-in selector support—every consumer re-renders even if it only reads one unchanged field. For frequent or sliced subscriptions, Zustand, Redux Toolkit selectors, or local state perform much better.",
     "difficulty": "Medium",
     "tags": [
       "React",
@@ -3392,7 +4981,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State Management",
     "question": "What is Redux?",
-    "answer": "Redux is a predictable state container: a single store holds state, actions describe changes, and pure reducers return the next state. Updates are immutable and traceable, which helps large apps and debugging.",
+    "answer": "Redux (used via Redux Toolkit today) is a predictable global state container built around a single store, dispatched actions, and pure reducers producing immutable updates. I reach for RTK when an app has complex cross-module client state, time-travel/DevTools traceability, or strict middleware workflows—while keeping fetched API data in RTK Query or React Query.",
     "difficulty": "Easy",
     "tags": [
       "Redux"
@@ -3409,7 +4998,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State Management",
     "question": "What are actions and reducers in Redux?",
-    "answer": "Actions are plain objects (usually with type and payload) describing what happened. Reducers are pure functions (state, action) => nextState. They must not mutate state or perform side effects.",
+    "answer": "Actions are plain `{ type, payload }` event objects describing *what happened* in the UI, and reducers are pure `(state, action) => newState` functions that compute the next state synchronously without side effects. With Redux Toolkit's `createSlice`, Immer lets us write clean mutating-looking code inside reducers while still producing safe immutable state updates.",
     "difficulty": "Medium",
     "tags": [
       "Redux"
@@ -3443,7 +5032,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State Management",
     "question": "What is Redux middleware?",
-    "answer": "Middleware sits between dispatch and reducers to handle cross-cutting concerns: async logic, logging, analytics, crash reporting. In RTK, thunk middleware is included by default for async actions.",
+    "answer": "Redux middleware wraps `dispatch` to intercept actions before they reach reducers—ideal for async side effects, logging, crash reporting, auth refresh, and analytics. Redux Toolkit's `configureStore` bundles `redux-thunk` out of the box for async `createAsyncThunk` flows and adds serializability/immutability checks in development.",
     "difficulty": "Easy",
     "tags": [
       "Redux"
@@ -3460,7 +5049,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State Management",
     "question": "What does configureStore do in Redux Toolkit?",
-    "answer": "configureStore creates the Redux store with good defaults: root reducer, thunk middleware, Redux DevTools, and immutability/serializability checks in development.",
+    "answer": "`configureStore` is Redux Toolkit's batteries-included store setup helper. It automatically combines slice reducers, adds thunk middleware, attaches Redux DevTools in dev, and enables development-time checks that catch accidental state mutations or non-serializable values. We can also append custom or RTK Query middleware via `getDefaultMiddleware().concat(...)`.",
     "difficulty": "Medium",
     "tags": [
       "Redux",
@@ -3478,7 +5067,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State Management",
     "question": "What is createSlice?",
-    "answer": "createSlice generates reducer logic and action creators from a name, initial state, and reducer map. It reduces boilerplate compared to hand-written action types and switch statements.",
+    "answer": "`createSlice` takes a slice name, initial state, and a map of reducer functions, automatically generating matching action creators and action type strings—eliminating classic Redux switch-case boilerplate. It uses Immer internally so updates like `state.items.push(...)` remain immutable, and pairs with `extraReducers` for async thunks.",
     "difficulty": "Easy",
     "tags": [
       "Redux",
@@ -3496,7 +5085,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State Management",
     "question": "What is createAsyncThunk?",
-    "answer": "createAsyncThunk standardizes async request lifecycles (pending/fulfilled/rejected). Handle those cases in extraReducers to store data, loading, and error state.",
+    "answer": "`createAsyncThunk` generates a thunk plus three lifecycle action types (`pending`, `fulfilled`, `rejected`) around an async promise call such as an API fetch. Inside the slice's `extraReducers`, we handle loading spinners, cached data, and `rejectWithValue` error messages cleanly—or for standard CRUD caching, I prefer RTK Query or React Query.",
     "difficulty": "Easy",
     "tags": [
       "Redux",
@@ -3514,7 +5103,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State Management",
     "question": "What is normalized state in Redux?",
-    "answer": "Store entities in a dictionary by id (plus id arrays) instead of deeply nested trees. Normalization makes updates O(1) by id, avoids duplication, and pairs well with selectors.",
+    "answer": "Normalized state stores entities in flat lookup tables keyed by ID (`ids: []`, `entities: { [id]: item }`) rather than deeply nested arrays—just like relational DB tables. Updates become `O(1)` without duplicating records across views, and Redux Toolkit's `createEntityAdapter` generates normalized CRUD reducers and selectors out of the box.",
     "difficulty": "Easy",
     "tags": [
       "Redux"
@@ -3549,7 +5138,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "State Management",
     "question": "What are selectors and why use them?",
-    "answer": "Selectors read and derive data from the store. Memoized selectors (Reselect / RTK) avoid recomputing and help components subscribe to minimal state slices so unrelated updates don't re-render them.",
+    "answer": "Selectors are functions that extract or compute derived slices from store state (`useSelector(selectTotal)`). Memoized selectors built with `createSelector` (Reselect) cache results based on input slices—so unrelated state changes neither re-run expensive filtering/sorting nor cause unnecessary React component re-renders.",
     "difficulty": "Medium",
     "tags": [
       "Redux"
@@ -3579,11 +5168,71 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-react-large-app-state",
+    "topic": "React",
+    "category": "State Management",
+    "question": "How do you manage state in a large React application?",
+    "answer": "I keep state as local as possible and separate its kinds. Server data is handled by React Query, which gives caching, deduplication, refetching and loading states. UI state that is shared across a few components uses context or a small store such as Zustand, and complex global state uses Redux Toolkit with selectors so that components subscribe only to the data they need. Form state uses a form library such as React Hook Form. This separation removes most of the manual effects and keeps re-renders under control.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "React Query",
+      "Zustand",
+      "Redux Toolkit"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-react-context-vs-server-data",
+    "topic": "React",
+    "category": "State Management",
+    "question": "What are the problems with Context, and how do you manage server data?",
+    "answer": "A context re-renders every consumer whenever its value changes, so putting fast-changing state into one large context causes wide re-renders, and the remedies are splitting contexts or using a store with selectors. Data that comes from the server should be handled with React Query or SWR, which provide caching, request deduplication, background refetching, retries and loading states. That removes most manual effects and keeps the client state small.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "Context",
+      "React Query",
+      "Server State"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-react-big-form-rerender",
+    "topic": "React",
+    "category": "State Management",
+    "question": "A big form re-renders on every keystroke, and distant components need the same data. How do you manage state?",
+    "answer": "I would keep state as close as possible to where it is used. For the form, I would use React Hook Form, which relies on uncontrolled inputs, so typing does not re-render the whole form. For shared data, I would lift state up when components are close together, use Context for values that rarely change, such as the theme or the current user, and use a store such as Redux Toolkit or Zustand for shared state that changes often, with selectors so each component subscribes only to the data it needs. Data that comes from the server would go through React Query, which handles caching, refetching and loading states.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "React Hook Form",
+      "Zustand",
+      "Re-renders"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "react-hooks-and-optimization-32ch9o",
     "topic": "React",
     "category": "Hooks Fundamentals",
     "question": "What are React Hooks?",
-    "answer": "Hooks let function components use state and React features without classes. Common ones: useState, useEffect, useContext, useRef, useMemo, useCallback, useReducer.",
+    "answer": "Hooks let function components manage state (`useState`, `useReducer`), synchronize with external systems (`useEffect`), hold mutable refs (`useRef`), consume context (`useContext`), and optimize expensive renders (`useMemo`, `useCallback`, `useTransition`). Their biggest advantage is composing and sharing stateful behavior cleanly through custom Hooks without wrapper hell.",
     "difficulty": "Easy",
     "tags": [
       "React",
@@ -3601,7 +5250,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Hooks Fundamentals",
     "question": "What are the Rules of Hooks?",
-    "answer": "1) Only call Hooks at the top level — not inside loops, conditions, or nested functions.\n2) Only call Hooks from React function components or custom Hooks.\nThis keeps Hook order consistent across renders.",
+    "answer": "React enforces two Rules of Hooks: only call Hooks at the top level of a component (never inside loops, conditions, or nested functions), and only call them from React function components or custom Hooks. React relies on call order across renders to match each Hook to its internal Fiber state slot—conditional calls shift that order and corrupt state.",
     "difficulty": "Easy",
     "tags": [
       "React",
@@ -3619,7 +5268,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Hooks Fundamentals",
     "question": "Can you call Hooks conditionally?",
-    "answer": "No. Hooks must be called in the same order every render. Putting them inside if/loops breaks that order and causes bugs. Put conditions inside the Hook body or effect instead of around the Hook call.",
+    "answer": "No—calling a Hook inside an `if` or loop changes the number or order of Hooks between renders, which breaks React's positional Hook list and throws runtime errors. Instead, keep the Hook call unconditional at the top level and put the `if` condition inside the Hook callback (for example, `useEffect(() => { if (!enabled) return; ... }, [enabled])`).",
     "difficulty": "Medium",
     "tags": [
       "React",
@@ -3637,7 +5286,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Hooks Fundamentals",
     "question": "Why useState?",
-    "answer": "useState lets a function component hold local UI state. Calling the setter queues a re-render with the new value. Use a functional updater (prev => next) when the new state depends on the previous state.",
+    "answer": "`useState` gives function components persistent local state across renders and schedules a re-render whenever the setter is called with a new value (checked with `Object.is`). When the next state depends on the previous state—like incrementing or toggling inside async handlers—I pass an updater callback `setCount(c => c + 1)` to avoid stale state from batched updates.",
     "difficulty": "Easy",
     "tags": [
       "React",
@@ -3655,7 +5304,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Hooks Fundamentals",
     "question": "useState lazy initial state — when and why?",
-    "answer": "Pass a function to useState when the initial value is expensive to compute (e.g. reading/parsing localStorage). React runs that function only on the first render, not on every re-render.",
+    "answer": "If you pass a function `useState(() => parseSavedFilter())` instead of a direct value, React runs that initializer only once on initial mount rather than re-computing it on every re-render. I use lazy initialization whenever starting state requires reading `localStorage`, parsing JSON, or building a large initial map.",
     "difficulty": "Medium",
     "tags": [
       "React",
@@ -3691,7 +5340,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Hooks Fundamentals",
     "question": "Difference between useState and useReducer?",
-    "answer": "useState fits simple independent values. useReducer fits complex state, multiple related updates, or when next state depends on previous state with clear action types — similar to Redux in a component.",
+    "answer": "`useState` is cleaner for simple independent values like toggles or input strings. `useReducer` is better when multiple fields change together in coordinated transitions, when next state depends heavily on previous state, or when passing a stable `dispatch` down through context or callbacks. Both schedule re-renders the same way, and `useReducer` keeps complex state transitions easy to unit test.",
     "difficulty": "Medium",
     "tags": [
       "React",
@@ -3727,7 +5376,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Hooks Fundamentals",
     "question": "What is useId used for?",
-    "answer": "useId generates a unique stable ID for accessibility attributes (label/input htmlFor) that stays consistent across server and client renders. Not for list keys.",
+    "answer": "`useId` generates a unique, deterministic ID that stays identical between server-side rendering and client hydration, avoiding hydration mismatch warnings. I use it for pairing accessible `<label htmlFor={id}>` and `<input id={id}>` or `aria-describedby` attributes—never as a list `key` (keys should come from item data).",
     "difficulty": "Easy",
     "tags": [
       "React",
@@ -3745,7 +5394,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Hooks Fundamentals",
     "question": "What is useImperativeHandle?",
-    "answer": "Customizes the instance value exposed to a parent via ref when using forwardRef. Use sparingly — prefer normal props/callbacks over imperative child APIs.",
+    "answer": "`useImperativeHandle` customizes what value a child component exposes to a parent `ref` instead of handing over the raw DOM node—such as exposing only `.focus()` or `.reset()`. I use it sparingly for imperative UI widgets (audio players, custom modals, focus traps), preferring declarative props and callbacks everywhere else.",
     "difficulty": "Easy",
     "tags": [
       "React",
@@ -3778,7 +5427,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Effects",
     "question": "What is the useEffect dependency array?",
-    "answer": "[] → run once after mount (and cleanup on unmount).\n[a, b] → run after mount and whenever a or b change.\nNo array → run after every render (usually a bug).\nAlways include values used inside the effect.",
+    "answer": "The dependency array tells React when to re-run an effect: `[]` runs once after mount (plus cleanup on unmount), `[a, b]` runs on mount and whenever `a` or `b` changes by `Object.is`, and omitting the array runs on every render. Every reactive value read inside the effect must be listed (enforced by `exhaustive-deps`) to prevent stale closures.",
     "difficulty": "Easy",
     "tags": [
       "React",
@@ -3796,7 +5445,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Effects",
     "question": "What happens if you omit a dependency in useEffect?",
-    "answer": "The effect can read a stale value from an older render. Exhaustive-deps ESLint catches this. Fix by adding the dependency, memoizing the value, or restructuring the effect.",
+    "answer": "Omitting a dependency creates a stale closure: the effect continues reading the old prop or state snapshot from the render when it last ran, causing subtle wrong-ID fetches or outdated calculations. Instead of suppressing `exhaustive-deps`, include the dependency, move logic to an event handler, use a functional state update (`prev => ...`), or read latest callbacks via React 19 `useEffectEvent`.",
     "difficulty": "Medium",
     "tags": [
       "React",
@@ -3832,7 +5481,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Effects",
     "question": "How do you avoid infinite loops in useEffect?",
-    "answer": "Use correct dependency arrays and avoid unnecessary state updates inside effects.",
+    "answer": "Infinite `useEffect` loops happen when an effect updates a state variable that's also in its dependency array (or creates a new object/array dependency on every render). I prevent them by guarding state updates (`if (next === prev) return`), memoizing or moving non-primitive dependencies inside the effect, and computing derived values directly during render instead of in an effect.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -3847,7 +5496,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Effects",
     "question": "Why does setState in useEffect without deps cause an infinite loop?",
-    "answer": "Effect runs → setState → re-render → effect runs again. Fix with [] or proper dependencies, and avoid updating state to the same derived value unnecessarily.",
+    "answer": "Without a dependency array, the effect runs after *every* render; calling `setState` inside it triggers a re-render, which immediately runs the effect again in an endless loop. Fix it by adding the proper dependency array (`[]` or specific reactive inputs)—or better yet, check if the update belongs in an event handler or derived during render without an effect.",
     "difficulty": "Medium",
     "tags": [
       "React",
@@ -3919,7 +5568,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Refs",
     "question": "Difference between useRef and useState?",
-    "answer": "useState updates trigger a re-render. useRef.current changes do not. Use useRef for DOM nodes, timers, previous values, or mutable flags. Use useState for UI state.",
+    "answer": "`useState` is for render state: updating it schedules a re-render and keeps UI synchronized. `useRef` returns a mutable `{ current }` container that persists across renders without triggering re-renders when `.current` changes. I use `useRef` for DOM elements, timer/WebSocket handles, `AbortController`s, and mutable flags needed in callbacks without causing extra renders.",
     "difficulty": "Medium",
     "tags": [
       "React",
@@ -3937,7 +5586,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Refs",
     "question": "How do you store a previous value with useRef?",
-    "answer": "Keep a ref and update ref.current inside useEffect after render. During render, read ref.current to get the value from the previous render. This is a common pattern for comparing previous and current props/state.",
+    "answer": "Hold `const prevRef = useRef(value)` and assign `prevRef.current = value` inside a `useEffect(() => { prevRef.current = value; }, [value])`. Because `useEffect` runs *after* render commits, reading `prevRef.current` during render gives the previous render's value. Note: for most state comparisons, derived state or comparing inside an event handler is even cleaner.",
     "difficulty": "Medium",
     "tags": [
       "React",
@@ -3955,7 +5604,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Refs",
     "question": "What is the difference between creating a ref with useRef(null) and createRef()?",
-    "answer": "useRef keeps the same ref object across re-renders in function components. createRef() creates a new ref every render — fine in class components, wrong for persisting values in function components.",
+    "answer": "`useRef(initial)` creates the ref object once on mount and returns the exact same mutable reference across every render. `createRef()` allocates a brand-new `{ current: null }` object on every function-component render, wiping stored timers/values and breaking memoized props—it only works reliably in class component properties.",
     "difficulty": "Medium",
     "tags": [
       "React",
@@ -3973,7 +5622,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Custom Hooks",
     "question": "What is a custom Hook?",
-    "answer": "A function starting with use that calls other Hooks. It reuses stateful logic across components without changing the component tree (unlike HOCs/render props).",
+    "answer": "A custom Hook is a function prefixed with `use` (e.g., `useDebounce`, `useFetch`, `useWebSocket`) that composes built-in Hooks (`useState`, `useEffect`, `useRef`) to encapsulate reusable stateful behavior. Each component calling it gets its own isolated state, letting us share logic like data fetching or subscriptions cleanly without HOC wrapper hell.",
     "difficulty": "Easy",
     "tags": [
       "React",
@@ -3991,7 +5640,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Custom Hooks",
     "question": "Write a custom useToggle hook.",
-    "answer": "A useToggle hook wraps boolean state with a toggle helper (and often a setter). Internally it uses useState and returns [value, toggle]. Optional: accept an initial value and expose setTrue/setFalse for convenience.",
+    "answer": "I implement `useToggle(initial = false)` using `const [value, setValue] = useState(initial)` and a memoized `useCallback(() => setValue((v) => !v), [])`, returning `[value, toggle, setValue] as const`. Returning a tuple with `as const` preserves exact positional types in TypeScript and keeps `toggle` referentially stable for `React.memo` children.",
     "difficulty": "Hard",
     "tags": [
       "React",
@@ -4009,7 +5658,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Custom Hooks",
     "question": "Write a custom useLocalStorage hook.",
-    "answer": "A useLocalStorage hook initializes state from localStorage (lazy init), keeps React state in sync, and writes back to localStorage in useEffect when the value or key changes. It returns [value, setValue] like useState.",
+    "answer": "I pass a lazy initializer `useState(() => ...)` that safely parses `localStorage.getItem(key)` inside `try/catch` (handling SSR `typeof window === 'undefined'` and malformed JSON), and sync `localStorage.setItem(key, JSON.stringify(value))` inside `useEffect([key, value])`. In multi-tab apps I also listen to the `storage` event so open tabs stay synchronized.",
     "difficulty": "Hard",
     "tags": [
       "React",
@@ -4045,7 +5694,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Custom Hooks",
     "question": "How do you share logic between class and function components?",
-    "answer": "Prefer extracting a custom Hook and using function components. For legacy classes, you can't use Hooks directly — wrap with a function child or migrate the component.",
+    "answer": "Today I keep all new UI in function components and share stateful logic with custom Hooks. If an app still has legacy class components that need logic from a custom Hook, I either migrate the small class component to a function component, or expose the custom Hook through a tiny render-prop / wrapper component around the class.",
     "difficulty": "Medium",
     "tags": [
       "React",
@@ -4063,7 +5712,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Optimization",
     "question": "Why useMemo?",
-    "answer": "useMemo caches an expensive computed value and recomputes it only when dependencies change. Use it for costly derived data (sorting, filtering, heavy transforms), not for cheap calculations.",
+    "answer": "`useMemo` caches the result of an expensive computation (like filtering/sorting thousands of rows or deriving chart series) and recalculates only when dependencies change. It also stabilizes object/array references passed to `React.memo` children or effect dependencies—though I don't wrap trivial expressions everywhere because dependency checks have overhead.",
     "difficulty": "Easy",
     "tags": [
       "React",
@@ -4099,7 +5748,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Optimization",
     "question": "useMemo vs useCallback?",
-    "answer": "useMemo memoizes computed values; useCallback memoizes function references to reduce unnecessary child re-renders.",
+    "answer": "`useMemo(() => compute(), deps)` caches the **return value** of a function, whereas `useCallback(fn, deps)` caches the **function reference itself** (equivalent to `useMemo(() => fn, deps)`). Use `useMemo` for expensive derived data or stable objects, and `useCallback` when passing callbacks to `React.memo` children or effect dependency arrays.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -4132,7 +5781,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "React",
     "category": "Optimization",
     "question": "What is React.memo?",
-    "answer": "React.memo is a higher-order component that skips re-rendering a component when its props are shallowly equal. Pair it with stable props and useCallback when needed.",
+    "answer": "`React.memo` wraps a component so React skips re-rendering it when its parent renders, provided all props pass a shallow equality check (`Object.is`). It only helps when the child is genuinely expensive to render *and* its parent passes stable props—which is why inline object literals or unmemoized callbacks often silently defeat `React.memo`.",
     "difficulty": "Easy",
     "tags": [
       "React"
@@ -4177,6 +5826,67 @@ window.QUESTIONS_V2_DATA = [
       "https://support.google.com/webmasters/answer/9205520?hl=en"
     ],
     "source": "interview-crash-course",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-react-live-dashboard-thousands",
+    "topic": "React",
+    "category": "Optimization",
+    "question": "How would you build the frontend of a live building dashboard with thousands of data points?",
+    "answer": "Data arrives through a WebSocket or Server-Sent Events hook that handles authentication, reconnection with backoff and subscription to the relevant building. Incoming messages are buffered and applied in batches, for example a few times a second, so that a high-frequency stream does not re-render the page for every message. Large tables are virtualised and charts downsample the data to the pixel width, using canvas-based chart libraries for many points, and heavy transformations can run in a Web Worker. The initial state comes from a REST or gRPC-backed API and live updates are merged on top, and stale data is clearly marked if the connection drops.",
+    "difficulty": "Hard",
+    "tags": [
+      "React",
+      "WebSockets",
+      "Virtualization",
+      "Canvas",
+      "Web Workers"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-react-10k-rows-table",
+    "topic": "React",
+    "category": "Optimization",
+    "question": "A React table with 10,000 rows is slow. What do you do?",
+    "answer": "A slow table with ten thousand rows is usually a rendering problem, so I would reduce what React has to draw. First, I would virtualise the list with a library such as react-window or TanStack Virtual, so that only about thirty rows exist in the page at any time. Second, I would paginate and filter on the server, so that the browser never receives ten thousand rows. Third, I would wrap the row component in `React.memo` with stable props, use `useMemo` for sorting and filtering, and debounce the search input. Before changing anything, I would confirm the cause with the React Profiler, because a slow API call is sometimes the real problem.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "Virtualization",
+      "TanStack Virtual",
+      "Pagination"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-react-when-ssr",
+    "topic": "React",
+    "category": "Tooling and Delivery",
+    "question": "When would you use server-side rendering?",
+    "answer": "Server-side rendering sends ready HTML, which improves the first paint and helps search engines for public pages, whereas a client-rendered app is simpler for authenticated dashboards where indexing does not matter. Static generation suits content that rarely changes, and incremental regeneration refreshes it in the background. With Next.js, I choose the rendering mode for each page according to how fresh the data must be and whether the page must be indexed.",
+    "difficulty": "Medium",
+    "tags": [
+      "SSR",
+      "Next.js",
+      "SEO",
+      "React"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -4524,6 +6234,26 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-react-review-pitfalls",
+    "topic": "React",
+    "category": "React Patterns and Errors",
+    "question": "Which React pitfalls do you watch for in reviews?",
+    "answer": "I look for effects with missing dependencies that create stale closures, effects without cleanup for timers, subscriptions and requests, fetches that can finish out of order and overwrite newer data, index keys on lists that change, state derived from props that should be computed during rendering, and large context values that re-render every consumer. Many effects can be replaced by event handlers, derived values or a data-fetching library, and replacing them removes whole classes of bugs.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "Code Review",
+      "useEffect",
+      "Keys"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "next-js-next-js-basics-1xlyg1y",
     "topic": "Next js",
     "category": "Next js Basics",
@@ -4600,6 +6330,74 @@ window.QUESTIONS_V2_DATA = [
     "source": "",
     "createdAt": "",
     "updatedAt": ""
+  },
+  {
+    "id": "next-js-next-js-basics-d9c3341",
+    "topic": "Next js",
+    "category": "Next js Basics",
+    "question": "What is ISR in Next.js?",
+    "answer": "ISR (Incremental Static Regeneration) lets you update statically generated pages *after* deployment without rebuilding the whole site. Using `revalidate` (time-based) or `revalidatePath`/`revalidateTag` (on-demand webhook invalidation), Next.js serves the fast cached page immediately and regenerates stale pages asynchronously in the background.",
+    "difficulty": "Medium",
+    "tags": [
+      "Next js"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "next-js-next-js-basics-f783052",
+    "topic": "Next js",
+    "category": "Next js Basics",
+    "question": "What is next/image used for?",
+    "answer": "`next/image` is Next.js's built-in image optimization component: it automatically resizes images per device viewport, serves modern formats like WebP/AVIF, enforces explicit `width`/`height` (preventing CLS layout shifts), and lazy-loads off-screen images. For above-the-fold hero images, setting `priority` preloads them to boost LCP.",
+    "difficulty": "Medium",
+    "tags": [
+      "Next js"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "next-js-next-js-basics-858dcd9",
+    "topic": "Next js",
+    "category": "Next js Basics",
+    "question": "What are API routes in Next.js?",
+    "answer": "In Next.js, API Routes (`pages/api/*` in Page Router) and Route Handlers (`app/api/.../route.ts` in App Router) let you expose server-side HTTP endpoints right inside your Next.js app. I use them for lightweight BFF proxies, OAuth callbacks, webhooks, and hiding API keys—leaving heavy domain microservices or long-running jobs in a dedicated backend like NestJS.",
+    "difficulty": "Medium",
+    "tags": [
+      "Next js"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "next-js-next-js-basics-4537432",
+    "topic": "Next js",
+    "category": "Next js Basics",
+    "question": "What is middleware in Next.js?",
+    "answer": "Next.js Middleware (`middleware.ts`, renamed `proxy.ts` in Next 16) runs before cached routes and page handlers resolve—making it ideal for fast auth/session gating, tenant subdomain rewrites, A/B testing, and localization redirects. Keep middleware lightweight (fast token/cookie checks, no heavy DB queries) since it executes on every matched request.",
+    "difficulty": "Medium",
+    "tags": [
+      "Next js"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
   },
   {
     "id": "mod-app-router-and-caching-01",
@@ -5353,6 +7151,26 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-react-design-system-structure",
+    "topic": "Frontend and UI",
+    "category": "Architecture and Design Systems",
+    "question": "How do you structure components and a design system?",
+    "answer": "I build small, composable components with clear props, separate presentational components from data-fetching containers or hooks, and keep a shared component library with documented variants in Storybook. Accessibility is part of the definition of done, with semantic HTML, keyboard support and sufficient contrast. Design tokens for colours, spacing and typography are shared with UX, so the product stays consistent and designers and developers use the same vocabulary.",
+    "difficulty": "Medium",
+    "tags": [
+      "Design System",
+      "Storybook",
+      "Accessibility",
+      "React"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "jd-frontend-testing-01",
     "topic": "Frontend and UI",
     "category": "Frontend Testing",
@@ -5396,6 +7214,46 @@ window.QUESTIONS_V2_DATA = [
     "code": "",
     "references": [],
     "source": "official docs, MDN, W3C, web.dev and senior frontend interview guides, verified Dec 2026",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-test-new-feature-e2e",
+    "topic": "Frontend and UI",
+    "category": "Frontend Testing",
+    "question": "How do you test a new full-stack feature end to end?",
+    "answer": "I would follow the test pyramid. There would be many fast unit tests with Jest for the business logic, integration tests for the API with a real database using Supertest and PostgreSQL in Docker or Testcontainers, a few Cypress end-to-end tests for critical flows such as login and checkout, and contract tests between services. Everything runs on every pull request, with a coverage threshold on new code, and I would test the risky paths first, which are money, permissions and data changes.",
+    "difficulty": "Medium",
+    "tags": [
+      "Testing",
+      "E2E",
+      "Playwright",
+      "Unit Tests"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-flaky-cypress-tests",
+    "topic": "Frontend and UI",
+    "category": "Frontend Testing",
+    "question": "Cypress end-to-end tests are flaky. How do you diagnose and fix them?",
+    "answer": "Flakiness usually comes from fixed waits, shared test data, network timing or animations. I would wait on conditions instead of on time, by using `cy.intercept` together with `cy.wait` on an alias, use stable `data-testid` selectors, give each test its own seeded data so that tests are independent, and disable animations in test mode. I would use retries only as a last resort, and I would quarantine and fix a flaky test quickly, so that the team keeps trusting the suite.",
+    "difficulty": "Medium",
+    "tags": [
+      "Cypress",
+      "Playwright",
+      "Flaky Tests",
+      "E2E"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -5537,11 +7395,31 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-scn-ui-slow-failed-api",
+    "topic": "Frontend and UI",
+    "category": "REST API Integration",
+    "question": "An API call fails or is slow. How should the UI behave?",
+    "answer": "I treat loading, error and empty as first-class states of every screen. I would fetch data with React Query, retry only transient failures such as network errors and server errors, and show an inline error message with a retry button. Each page would be wrapped in an Error Boundary, so that one crash does not blank the whole application. A 401 response would redirect the user to the login page, a 403 response would show a permission message, and errors would be sent to a monitoring tool such as Sentry together with the request ID, so that the backend team can trace them.",
+    "difficulty": "Medium",
+    "tags": [
+      "React Query",
+      "AbortController",
+      "Error Handling",
+      "UI States"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "sql-database-selection-yz74l2",
     "topic": "SQL",
     "category": "Database Selection",
     "question": "When do you choose PostgreSQL?",
-    "answer": "Choose PostgreSQL when transactions, consistency, relational modeling, joins, and reporting are critical.",
+    "answer": "PostgreSQL is my default relational database whenever ACID transactions, strict referential integrity, complex joins, or analytical reporting matter. Beyond core SQL, features like `jsonb` with GIN indexes, Row-Level Security for multi-tenancy, declarative time-series partitioning, `pg_stat_statements`, and extensions like TimescaleDB or `pgvector` let one reliable DB cover most workloads.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -5556,7 +7434,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Database Selection",
     "question": "Normalization vs denormalization?",
-    "answer": "Normalize to reduce redundancy and protect consistency. Denormalize selectively for read performance (precomputed joins/counts) accepting update complexity. Start normalized; denormalize with measured need.",
+    "answer": "Normalization eliminates redundant data across linked tables so updates happen in one place without anomalies—my default starting point. Denormalization intentionally duplicates data or stores precomputed rollups (like an order's item count or dashboard aggregates) to eliminate expensive joins on hot read paths, trading storage and sync complexity for faster reads.",
     "difficulty": "Medium",
     "tags": [
       "SQL"
@@ -5569,11 +7447,51 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-db-mysql-innodb-vs-postgres",
+    "topic": "SQL",
+    "category": "Database Selection",
+    "question": "How does MySQL's InnoDB differ from PostgreSQL in ways that matter?",
+    "answer": "InnoDB stores table rows in the order of the primary key, which is called a clustered index, so lookups by primary key are fast, and secondary indexes store the primary key value. Large random primary keys such as UUID version 4 therefore cause page splits and slower inserts, and sequential or time-ordered identifiers such as UUID version 7 work better. The default isolation level is repeatable read, with next-key locks that can lock gaps and cause surprising waits, while PostgreSQL defaults to read committed. MySQL 8 supports window functions and common table expressions, but PostgreSQL has richer data types, stronger JSONB indexing and more extensions. In both systems, `EXPLAIN` shows the query plan, and a composite index must match the order of the columns used for filtering and sorting.",
+    "difficulty": "Medium",
+    "tags": [
+      "MySQL",
+      "InnoDB",
+      "PostgreSQL",
+      "MVCC"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-ecommerce-pick-databases",
+    "topic": "SQL",
+    "category": "Database Selection",
+    "question": "Pick databases for an e-commerce system with products, orders, and search.",
+    "answer": "Orders, payments and inventory are relational and need transactions, so I would use PostgreSQL for them. A product catalogue with varying attributes can live in MongoDB or in PostgreSQL JSONB. Full-text and faceted search belongs in Elasticsearch or OpenSearch, fed from the main database, and Redis handles caching, sessions and rate-limit counters. The principle is to keep one source of truth for each kind of data and to treat the other stores as derived copies.",
+    "difficulty": "Medium",
+    "tags": [
+      "PostgreSQL",
+      "Elasticsearch",
+      "Redis",
+      "E-commerce"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "sql-query-optimization-1cq7wuz",
     "topic": "SQL",
     "category": "Query Optimization",
     "question": "How do you optimize slow SQL queries?",
-    "answer": "Identify slow query, inspect EXPLAIN ANALYZE, verify indexes, reduce unnecessary joins, fetch only needed columns, paginate, and re-measure.",
+    "answer": "I start with `pg_stat_statements` or slow-query logs to find high-impact queries, then run `EXPLAIN (ANALYZE, BUFFERS)` to spot sequential scans, bad row estimates, or disk spills. Fixes include composite or covering indexes matching `WHERE` + `ORDER BY`, selecting only needed columns, fixing N+1 loops, cursor pagination, running `ANALYZE`, and verifying gains with metrics.",
     "difficulty": "Hard",
     "tags": [],
     "companies": [],
@@ -5588,7 +7506,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Query Optimization",
     "question": "What does EXPLAIN ANALYZE help with?",
-    "answer": "It reveals actual execution plan and timings, helping detect scans, expensive joins, and bottlenecks.",
+    "answer": "While plain `EXPLAIN` only shows the planner's *estimate*, `EXPLAIN (ANALYZE, BUFFERS)` actually executes the query and shows real row counts, execution times per node, index vs sequential scans, and buffer/disk reads. Comparing estimated vs actual rows immediately exposes stale table statistics (`ANALYZE`) or costly nested-loop joins.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -5603,7 +7521,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Query Optimization",
     "question": "Why not index every column?",
-    "answer": "Indexes improve reads but increase storage and slow write operations such as INSERT/UPDATE/DELETE.",
+    "answer": "Every extra index must be updated and logged on `INSERT`, `UPDATE`, and `DELETE`, which slows down write throughput and bloats disk/memory (`shared_buffers`). Low-selectivity columns (like boolean flags) rarely get chosen by the planner anyway, so I index selectively based on real query patterns—combining filters into well-ordered composite or partial indexes.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -5618,7 +7536,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Query Optimization",
     "question": "What is a composite index and how do you order columns?",
-    "answer": "Composite index covers multiple columns queried together. Order should prioritize most selective and most frequently filtered columns.",
+    "answer": "A composite index indexes multiple columns together (`CREATE INDEX ON orders (tenant_id, status, created_at DESC)`), letting Postgres satisfy multi-column filters and sorting via one B-tree. Following the leftmost-prefix rule, I order equality columns first (`tenant_id`, `status`)—especially high-selectivity filters—followed by range or `ORDER BY` columns (`created_at`).",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -5650,7 +7568,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Query Optimization",
     "question": "What is a covering index?",
-    "answer": "A covering index includes all columns needed by a query so PostgreSQL can satisfy it from the index alone (index-only scan), avoiding heap fetches. Useful for hot read paths — but wider indexes cost more on writes.",
+    "answer": "A covering index includes every column a query filters and selects—in PostgreSQL via `CREATE INDEX ... ON orders(user_id) INCLUDE (status, total)`—so the engine can serve an index-only scan without random heap table fetches. That dramatically speeds up hot read paths when the visibility map is clean (via regular `VACUUM`), though wider index tuples increase storage and write/update overhead.",
     "difficulty": "Easy",
     "tags": [
       "SQL"
@@ -5667,7 +7585,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Query Optimization",
     "question": "When might the database ignore an index?",
-    "answer": "Low selectivity (many rows match), outdated statistics, functions on indexed columns that prevent matching, or when a sequential scan is estimated cheaper for large portions of the table. Use EXPLAIN ANALYZE to verify.",
+    "answer": "PostgreSQL skips an index when sequential scanning is cheaper than random heap I/O—such as very small tables, low selectivity matching a large percentage of rows, stale `ANALYZE` statistics, non-sargable predicates wrapping indexed columns in functions (`LOWER(email)` without an expression index), or implicit type mismatches. Always check `EXPLAIN (ANALYZE, BUFFERS)` to compare estimated vs actual row counts.",
     "difficulty": "Medium",
     "tags": [
       "SQL"
@@ -5684,7 +7602,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Query Optimization",
     "question": "What is the N+1 query problem?",
-    "answer": "Fetching a list then running one query per item (N+1 total). Fix with JOINs, IN/ANY batches, or DataLoader-style batching. Detect via logging/APM showing repeated similar queries.",
+    "answer": "The N+1 problem happens when code runs 1 query to fetch N parent records (e.g., 50 orders) and then executes N separate queries inside a loop to fetch each parent's child records—turning 1 round trip into 51. I catch it via query logging/APM and fix it using SQL `JOIN`s, `WHERE id = ANY($1)` batching, or DataLoader/ORM eager loading.",
     "difficulty": "Easy",
     "tags": [
       "SQL"
@@ -5722,6 +7640,86 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-pg-jsonb-gin-index",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "question": "When do you use `jsonb`, and how do you index it?",
+    "answer": "I use `jsonb` for attributes that vary between records or come from external systems, such as vendor-specific device properties, and I keep core fields that I filter, join or constrain as normal columns. A GIN index supports containment and key-existence queries on `jsonb`, and an expression index can target a specific key that is queried often. The trade-offs are weaker constraints and harder-to-read queries, so I do not turn a relational model into a bag of JSON.",
+    "difficulty": "Medium",
+    "tags": [
+      "PostgreSQL",
+      "jsonb",
+      "GIN Index"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-pg-scale-connections-reads",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "question": "How do you scale PostgreSQL connections and reads?",
+    "answer": "Each connection is a server process, so applications use a pool and a pooler such as PgBouncer in front of the database when there are many service instances. Read-heavy reporting goes to read replicas, bearing in mind replication lag, large tables are partitioned, and caching in Redis removes repeated reads. On Azure, a managed service such as Azure Database for PostgreSQL flexible server provides backups, high availability and read replicas, which reduces the operational work.",
+    "difficulty": "Medium",
+    "tags": [
+      "PostgreSQL",
+      "PgBouncer",
+      "Read Replicas",
+      "Connection Pooling"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-pg-index-types-ignored",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "question": "Which index types do you know, and why might an index not be used?",
+    "answer": "A B-tree index is the default and supports equality, ranges and sorting. GIN indexes suit JSONB, arrays and full-text search. A partial index covers only the rows that match a condition, such as active orders, which keeps it small, and a covering index with `INCLUDE` columns allows index-only scans. In a composite index the column order matters, with equality columns first and then the range or sort column. An index may be ignored if the query wraps the column in a function, uses a leading wildcard in `LIKE`, compares mismatched types, or returns so much of the table that the planner decides a sequential scan is cheaper.",
+    "difficulty": "Medium",
+    "tags": [
+      "PostgreSQL",
+      "B-tree",
+      "GIN",
+      "BRIN",
+      "Query Planner"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-sql-50ms-to-8s",
+    "topic": "SQL",
+    "category": "Query Optimization",
+    "question": "A query that took 50 ms now takes 8 seconds. How do you diagnose and fix it?",
+    "answer": "First, I would find the query using the slow query log or an APM trace. Then I would run `EXPLAIN (ANALYZE, BUFFERS)` and look for sequential scans on large tables, wrong row estimates, sorts that spill to disk, and nested loops over many rows. Typical fixes are adding or correcting an index, using a composite index that matches the filter and then the sort order, selecting only the columns that are needed, paginating, rewriting a join or subquery, and refreshing statistics with `ANALYZE`. I would also ask what changed, such as data growth, a new release or a dropped index, and finally I would re-measure and add the query to monitoring.",
+    "difficulty": "Hard",
+    "tags": [
+      "PostgreSQL",
+      "EXPLAIN ANALYZE",
+      "Slow Query",
+      "Indexing"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "TENSAI-022",
     "topic": "SQL",
     "category": "Schema and Tenancy",
@@ -5746,11 +7744,91 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-pg-model-buildings-points-tenants",
+    "topic": "SQL",
+    "category": "Schema and Tenancy",
+    "question": "How would you model buildings, equipment, points and tenants in PostgreSQL?",
+    "answer": "I would use normalised tables with foreign keys: tenants, buildings that belong to a tenant, spaces within buildings, equipment within spaces, and points, which are the individual sensors and setpoints of a piece of equipment. Every table carries the tenant identifier so that isolation is simple to enforce and index. Readings, which are far more numerous, go into a separate time-partitioned table keyed by point and timestamp. I would use surrogate keys, unique constraints on natural identifiers, check constraints for valid values, and `jsonb` only for genuinely variable attributes, such as vendor-specific properties.",
+    "difficulty": "Hard",
+    "tags": [
+      "PostgreSQL",
+      "Data Modeling",
+      "Multi-Tenant",
+      "IoT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-pg-timeseries-partitioning",
+    "topic": "SQL",
+    "category": "Schema and Tenancy",
+    "question": "How do you store and query large volumes of time-series data in PostgreSQL?",
+    "answer": "I would use declarative partitioning by time, so that queries scan only relevant partitions and old data is removed by dropping a partition, which is much cheaper than deleting rows. A BRIN index suits very large append-only tables ordered by time, and a B-tree index on the point and timestamp serves lookups. Aggregates for dashboards are precomputed into rollup tables or materialised views, with retention and downsampling policies, and the TimescaleDB extension adds hypertables, compression and continuous aggregates if the platform allows it.\n\n```sql\nCREATE TABLE readings (\n  tenant_id uuid NOT NULL,\n  point_id  bigint NOT NULL,\n  ts        timestamptz NOT NULL,\n  value     double precision NOT NULL,\n  PRIMARY KEY (point_id, ts)\n) PARTITION BY RANGE (ts);\n\nCREATE TABLE readings_2026_12 PARTITION OF readings\n  FOR VALUES FROM ('2026-12-01') TO ('2027-01-01');\n```",
+    "difficulty": "Hard",
+    "tags": [
+      "PostgreSQL",
+      "Partitioning",
+      "BRIN",
+      "TimescaleDB"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-pg-row-level-security",
+    "topic": "SQL",
+    "category": "Schema and Tenancy",
+    "question": "How do you enforce tenant isolation in PostgreSQL?",
+    "answer": "Besides filtering by tenant in the application, I can use row-level security, which makes the database itself refuse to return rows from another tenant. A policy compares each row's tenant identifier with a setting that the application sets for the current transaction, and `FORCE ROW LEVEL SECURITY` makes the policy apply to the table owner too. With connection pooling, the setting must be applied with `SET LOCAL` inside a transaction, so that it cannot leak to another request. This gives defence in depth, so that one missing filter in code does not expose another tenant's data.\n\n```sql\nALTER TABLE equipment ENABLE ROW LEVEL SECURITY;\nALTER TABLE equipment FORCE ROW LEVEL SECURITY;\n\nCREATE POLICY tenant_isolation ON equipment\n  USING (tenant_id = current_setting('app.tenant_id')::uuid);\n\n-- per request, inside a transaction:\nSET LOCAL app.tenant_id = '2b1c7c58-0a5e-4d7a-9a52-3e1f3b1d9c11';\n```",
+    "difficulty": "Hard",
+    "tags": [
+      "PostgreSQL",
+      "Row-Level Security",
+      "Multi-Tenant",
+      "SET LOCAL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-pg-zero-downtime-migrations",
+    "topic": "SQL",
+    "category": "Schema and Tenancy",
+    "question": "How do you change a schema without downtime?",
+    "answer": "I use the expand and contract approach: add the new column or table in a way that the old code ignores, deploy code that writes to both structures, backfill existing rows in small batches, switch reads to the new structure, and remove the old one in a later release. In PostgreSQL, indexes are created with `CREATE INDEX CONCURRENTLY`, and large table rewrites are avoided. Migrations are versioned, run by the pipeline, tested on a copy of production data, and each has a rollback plan.",
+    "difficulty": "Hard",
+    "tags": [
+      "PostgreSQL",
+      "Zero-Downtime Migration",
+      "Expand and Contract",
+      "CONCURRENTLY"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "sql-transactions-and-sql-1c5konp",
     "topic": "SQL",
     "category": "Transactions and SQL",
     "question": "INNER JOIN vs LEFT JOIN vs RIGHT JOIN vs FULL JOIN?",
-    "answer": "INNER: only matching rows. LEFT: all left rows + matches (nulls on right if missing). RIGHT: mirror of left. FULL: all rows from both sides with nulls where no match. Most apps use INNER and LEFT.",
+    "answer": "`INNER JOIN` returns only rows with matches on both sides; `LEFT JOIN` keeps all left-table rows with `NULL`s where the right table has no match (best for finding optional or missing relations); `RIGHT JOIN` is its mirror (rarely used); and `FULL JOIN` keeps unmatched rows from both sides. In production I stick to `INNER` and `LEFT JOIN` for clarity and make sure join keys are indexed.",
     "difficulty": "Medium",
     "tags": [
       "SQL"
@@ -5767,7 +7845,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Transactions and SQL",
     "question": "NOT EXISTS vs LEFT JOIN ... IS NULL?",
-    "answer": "Both find rows without a match. NOT EXISTS often reads clearly for anti-joins and can short-circuit. LEFT JOIN IS NULL can work well too — compare plans; avoid SELECT DISTINCT anti-join patterns that hide intent.",
+    "answer": "Both find rows without a matching record in another table—for example, customers with zero orders. `NOT EXISTS` is usually clearer in intent, handles `NULL`s safely (unlike `NOT IN`, which fails silently if any subquery row is `NULL`), and short-circuits on the first match. `LEFT JOIN ... WHERE right.id IS NULL` often compiles to a similar hash/merge anti-join—always check `EXPLAIN` if performance matters.",
     "difficulty": "Medium",
     "tags": [
       "SQL"
@@ -5784,7 +7862,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Transactions and SQL",
     "question": "How does NULL work in SQL?",
-    "answer": "NULL means unknown. Comparisons with NULL yield unknown (not true), so use IS NULL / IS NOT NULL. Aggregates ignore NULLs; UNIQUE allows multiple NULLs in PostgreSQL. Three-valued logic surprises cause many bugs.",
+    "answer": "`NULL` represents an unknown or missing value, so SQL uses three-valued logic (`TRUE`, `FALSE`, `UNKNOWN`): `col = NULL` and `col != NULL` both evaluate to unknown, so you must use `IS NULL` / `IS NOT NULL`. Common gotchas include `NOT IN (subquery)` returning zero rows if a single `NULL` appears in the subquery, and `COUNT(*)` counting `NULL` rows while `COUNT(col)` skips them.",
     "difficulty": "Medium",
     "tags": [
       "SQL"
@@ -5801,7 +7879,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Transactions and SQL",
     "question": "RANK vs DENSE_RANK vs ROW_NUMBER?",
-    "answer": "ROW_NUMBER: unique sequential numbers, ties broken arbitrarily. RANK: ties share a rank, then gaps. DENSE_RANK: ties share a rank, no gaps. Use for top-N, percentiles, and deduping.",
+    "answer": "These window functions assign rankings per `PARTITION BY` group: `ROW_NUMBER()` gives strictly unique `1, 2, 3, 4` even on ties; `RANK()` gives ties the same number and skips (`1, 2, 2, 4`); and `DENSE_RANK()` leaves no gaps (`1, 2, 2, 3`). I use `ROW_NUMBER()` for deduplication or latest-per-group queries, and `DENSE_RANK()` for top-N salaries/scores including ties.",
     "difficulty": "Medium",
     "tags": [
       "SQL"
@@ -5818,7 +7896,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Transactions and SQL",
     "question": "What is a CTE?",
-    "answer": "A Common Table Expression (WITH ...) names a temporary result for readability and reuse in one query. Recursive CTEs walk hierarchies (org charts, trees). Prefer CTEs for clarity; check plans if performance-critical.",
+    "answer": "A CTE (`WITH name AS (...)`) defines a named temporary result set inside a single SQL statement, breaking complex multi-step aggregations or window filters into readable top-down blocks. Recursive CTEs (`WITH RECURSIVE`) also traverse hierarchical trees like org charts or building/space hierarchies—though for huge tables I still verify the execution plan with `EXPLAIN ANALYZE`.",
     "difficulty": "Easy",
     "tags": [
       "SQL"
@@ -5835,7 +7913,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Transactions and SQL",
     "question": "What is a transaction?",
-    "answer": "A transaction groups operations as a single unit where all succeed or all fail/rollback.",
+    "answer": "A transaction groups multiple SQL statements into a single atomic unit (`BEGIN ... COMMIT / ROLLBACK`) so either every change persists or none does—essential for money transfers, order-plus-inventory deductions, or outbox writes. Keep transactions as short as possible and avoid making slow external HTTP calls inside an open transaction so locks and DB connections aren't held hostage.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -5850,7 +7928,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Transactions and SQL",
     "question": "Explain ACID.",
-    "answer": "Atomicity, Consistency, Isolation, Durability.",
+    "answer": "ACID guarantees reliable database transactions: **Atomicity** means all-or-nothing (`COMMIT` or `ROLLBACK`); **Consistency** keeps constraints, foreign keys, and invariants valid; **Isolation** prevents concurrent transactions from corrupting each other's intermediate state (via MVCC/locks); and **Durability** ensures committed writes survive crashes via write-ahead logs (WAL).",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -5882,7 +7960,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Transactions and SQL",
     "question": "What is deadlock?",
-    "answer": "A deadlock occurs when transactions wait indefinitely due to cyclic lock dependencies.",
+    "answer": "A deadlock occurs when Transaction A holds Lock 1 and waits for Lock 2 while Transaction B holds Lock 2 and waits for Lock 1, forming a wait cycle. PostgreSQL detects deadlocks automatically and aborts one victim transaction to break the wait. I prevent them by locking rows in a deterministic sorted order (e.g., `ORDER BY id`), keeping transactions short, and retrying serialization/deadlock errors safely.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -5897,7 +7975,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Transactions and SQL",
     "question": "How does UPSERT / ON CONFLICT work?",
-    "answer": "INSERT ... ON CONFLICT updates or ignores when a unique constraint clashes. Use it for idempotent writes. Always define the conflict target (constraint/columns) and what to update.",
+    "answer": "PostgreSQL's `INSERT INTO table (...) VALUES (...) ON CONFLICT (unique_col) DO UPDATE SET ...` (or `DO NOTHING`) atomically inserts or updates in a single race-free statement without a separate `SELECT`-then-`INSERT`. I rely on it heavily for idempotent Kafka consumers, webhooks, and counters—always ensuring a matching `UNIQUE` constraint exists on the conflict target.",
     "difficulty": "Medium",
     "tags": [
       "SQL"
@@ -5931,7 +8009,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "SQL",
     "category": "Transactions and SQL",
     "question": "How do you paginate large SQL datasets?",
-    "answer": "Use LIMIT/OFFSET for simpler cases and cursor-based pagination for large datasets with better consistency and performance.",
+    "answer": "For small admin UIs, `LIMIT/OFFSET` works, though deep offsets degrade as Postgres scans and discards skipped rows and shifts items if new rows arrive. For large datasets or infinite scroll I use keyset (cursor) pagination (`WHERE (created_at, id) < ($1, $2) ORDER BY created_at DESC, id DESC LIMIT 25`), which stays fast in `O(log n)` using a composite index.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -5942,11 +8020,71 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-pg-transactions-isolation-deadlocks",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "question": "How do transactions, isolation levels and locking work, and how do you avoid deadlocks?",
+    "answer": "PostgreSQL uses multi-version concurrency control, so readers do not block writers. The default isolation level, read committed, gives each statement a fresh snapshot, repeatable read gives one snapshot for the whole transaction, and serializable adds detection of dangerous patterns and may abort a transaction that the application must retry. For concurrent updates, I use atomic conditional updates, `SELECT ... FOR UPDATE` or optimistic locking with a version column. I avoid deadlocks by locking rows in a consistent order and keeping transactions short.",
+    "difficulty": "Hard",
+    "tags": [
+      "PostgreSQL",
+      "MVCC",
+      "Isolation Levels",
+      "Deadlocks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-pg-mvcc-vacuum",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "question": "How does PostgreSQL handle concurrency, and what is VACUUM for?",
+    "answer": "PostgreSQL uses multi-version concurrency control, so readers do not block writers. An update creates a new version of the row and marks the old version as dead for later transactions, and each transaction sees a consistent snapshot. Dead versions pile up until VACUUM, which autovacuum runs automatically, reclaims them, so a table with heavy updates and a lagging autovacuum becomes bloated and slow. Long-running transactions hold back that cleanup, which is why they should be avoided.",
+    "difficulty": "Hard",
+    "tags": [
+      "PostgreSQL",
+      "MVCC",
+      "VACUUM",
+      "Autovacuum"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-two-customers-last-item",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "question": "Two customers buy the last item at the exact same moment. How do you prevent overselling?",
+    "answer": "The check and the update must be one atomic operation. In SQL I would run `UPDATE products SET stock = stock - 1 WHERE id = $1 AND stock > 0` and check that exactly one row was affected, or use `SELECT ... FOR UPDATE` inside a transaction, or use optimistic locking with a `version` column and retry on a conflict. In MongoDB I would use `findOneAndUpdate` with a condition that the stock is greater than zero and an `$inc` of minus one. I would never read the stock in code and write it back, because two requests can read the same value, and I would add an idempotency key so that a retried request does not buy twice.",
+    "difficulty": "Hard",
+    "tags": [
+      "Concurrency",
+      "Row Locking",
+      "Optimistic Locking",
+      "PostgreSQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "mongodb-database-selection-1vhpk9q",
     "topic": "MongoDB",
     "category": "Database Selection",
     "question": "When do you choose MongoDB?",
-    "answer": "Choose MongoDB when schema flexibility, hierarchical documents, and rapid model evolution are key requirements.",
+    "answer": "I choose MongoDB when records are naturally self-contained hierarchical documents, schemas vary per item type (like dynamic CMS blocks or heterogeneous catalog specs), or high write throughput benefits from horizontal sharding. For strongly relational domains—orders, billing, inventory, or complex ad-hoc joins—I prefer PostgreSQL.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -5961,7 +8099,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "MongoDB",
     "category": "Database Selection",
     "question": "PostgreSQL vs MongoDB?",
-    "answer": "PostgreSQL is relational and ACID-strong; MongoDB is document-oriented and schema-flexible. Choice depends on business and access patterns.",
+    "answer": "PostgreSQL excels at structured relational schemas, ACID multi-table transactions, strict constraints, and complex reporting joins—plus `jsonb` covers semi-structured attributes surprisingly well. MongoDB fits document-centric models with varying shapes, single-document atomic writes, and built-in sharding. Unless we have a clear document-model need, Postgres is my safer default.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -5972,11 +8110,31 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-mongo-schema-indexes-sharding",
+    "topic": "MongoDB",
+    "category": "Database Selection",
+    "question": "How do you design MongoDB schemas, indexes and shard keys?",
+    "answer": "I embed data that is read together and has a bounded size, such as order items inside an order, and I reference data that is large, shared or changes independently. For compound indexes I follow the equality, sort, range guideline, which puts equality fields first, then sort fields, then range fields. Multi-document transactions exist but need a replica set and add overhead, so a schema that keeps related data in one document usually avoids them. For sharding, I choose a key with high cardinality and an even distribution that appears in most queries, because a poor shard key creates hot shards.",
+    "difficulty": "Medium",
+    "tags": [
+      "MongoDB",
+      "Indexes",
+      "Sharding",
+      "Schema Design"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "docker-docker-basics-1b6yt7l",
     "topic": "Docker",
     "category": "Docker Basics",
     "question": "Why Docker?",
-    "answer": "Docker packages app and dependencies into portable containers, ensuring consistent behavior across environments.",
+    "answer": "Docker packages an application together with its exact runtime, libraries, and OS dependencies into an immutable, portable container image—eliminating 'works on my machine' drift across dev, CI, and Kubernetes. Combined with multi-stage builds and healthchecks, we get reproducible deployments, fast scaling, and clean rollbacks by image tag.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -5991,7 +8149,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Docker",
     "category": "Docker Basics",
     "question": "Image vs Container?",
-    "answer": "Image is immutable blueprint. Container is a running instance of that image.",
+    "answer": "A Docker **image** is an immutable, read-only template built from layered filesystem snapshots (Node runtime, compiled code, entrypoint). A **container** is a live, isolated running process instantiated from that image with its own writable layer, environment variables, and network/volume mounts—just like a class vs an object instance, so many containers can run from one image.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -6006,7 +8164,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Docker",
     "category": "Docker Basics",
     "question": "What goes in a Dockerfile?",
-    "answer": "Base image, dependency install, source copy, build steps, runtime command and often a non-root user. Keep layers lean and use multi-stage builds for smaller production images.",
+    "answer": "A production `Dockerfile` typically starts from a pinned slim/distroless base image, copies `package*.json` first and runs `npm ci` for layer caching, builds in a builder stage, copies only runtime artifacts into a clean second stage, runs as a non-root user (`USER node`), exposes a healthcheck, and uses exec-form `CMD` so `SIGTERM` reaches Node directly.",
     "difficulty": "Medium",
     "tags": [
       "Docker"
@@ -6023,7 +8181,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Docker",
     "category": "Docker Basics",
     "question": "CMD vs ENTRYPOINT?",
-    "answer": "CMD provides default command and is easier to override. ENTRYPOINT defines main executable and is less commonly overridden.",
+    "answer": "`ENTRYPOINT` defines the fixed main executable a container always runs, whereas `CMD` supplies default arguments to `ENTRYPOINT` (or a default command) that `docker run ... <args>` can easily override. Using `ENTRYPOINT [\"node\", \"dist/main.js\"]` or `CMD [\"node\", \"dist/main.js\"]` in JSON exec form ensures OS signals like `SIGTERM` reach the process directly instead of getting swallowed by `/bin/sh`.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -6055,7 +8213,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Docker",
     "category": "Docker Basics",
     "question": "Why multi-stage builds?",
-    "answer": "They reduce image size and attack surface by excluding build-time dependencies from final runtime image.",
+    "answer": "Multi-stage builds use one heavy stage (TypeScript compiler, devDependencies, build tools) to compile artifacts and copy *only* the built `dist/` and production dependencies into a slim final runtime image. That routinely shrinks Node.js images from ~1 GB down to ~150 MB, speeding up pulls and removing compilers/build tools from the production attack surface.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -6070,7 +8228,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Docker",
     "category": "Docker Basics",
     "question": "Why use .dockerignore?",
-    "answer": ".dockerignore excludes files from the build context (node_modules, .git, secrets, local env files). Smaller context means faster builds and less risk of leaking local files into the image.",
+    "answer": "`.dockerignore` prevents local files like `node_modules`, `.git`, build outputs, logs, and `.env` secrets from being sent to the Docker daemon during `docker build`. Excluding those folders dramatically speeds up build-context upload, improves layer cache hits, and ensures local credentials never leak into image layers.",
     "difficulty": "Easy",
     "tags": [
       "Docker"
@@ -6087,7 +8245,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Docker",
     "category": "Docker Basics",
     "question": "What are Volumes and Docker Compose?",
-    "answer": "Volumes persist data beyond container lifecycle. Compose defines multi-container apps (app, DB, Redis, etc.) in one file for local/dev environments.",
+    "answer": "Docker **Volumes** are managed persistent storage mounted into containers so database or upload data survives container restarts and recreations. **Docker Compose** defines and wires a multi-container stack (API, PostgreSQL, Redis, worker) in one `compose.yml` file with shared networking and healthchecks—my go-to for consistent local development and integration tests.",
     "difficulty": "Easy",
     "tags": [
       "Docker"
@@ -6104,7 +8262,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Docker",
     "category": "Docker Basics",
     "question": "Bind mount vs volume?",
-    "answer": "Bind mounts map a host path into the container — good for local development. Volumes are managed by Docker, portable across hosts, and preferred for persistent production data.",
+    "answer": "A **bind mount** maps a specific host directory directly into the container—ideal in local development so code edits reflect immediately inside the container. A **Docker volume** lives in Docker-managed storage, works portably across OSes with better I/O performance on Windows/macOS, and is preferred for persistent database files.",
     "difficulty": "Medium",
     "tags": [
       "Docker"
@@ -6121,7 +8279,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Docker",
     "category": "Docker Basics",
     "question": "What is Docker networking / bridge network?",
-    "answer": "By default containers on the same bridge network can reach each other by container/service name. Publish ports to the host only when external access is needed. Compose creates a project network automatically.",
+    "answer": "A user-defined bridge network gives containers isolated virtual networking with built-in Docker DNS, so your API container can connect directly to `postgres:5432` or `redis:6379` by service name instead of fragile IP addresses. Only ports published with `-p` or `ports:` are exposed to the host, keeping internal databases off the public interface.",
     "difficulty": "Medium",
     "tags": [
       "Docker"
@@ -6138,7 +8296,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Docker",
     "category": "Docker Basics",
     "question": "What are Docker healthchecks?",
-    "answer": "A HEALTHCHECK instruction or Compose healthcheck runs a command inside the container to mark it healthy/unhealthy. Orchestrators can restart or stop routing to unhealthy containers.",
+    "answer": "A `HEALTHCHECK` instruction (or Compose `healthcheck`) periodically runs a fast command or HTTP probe inside the container (e.g., checking `/ready`) so Docker knows whether the process is genuinely serving, not merely alive. Dependent services (`depends_on: condition: service_healthy`) and orchestrators wait for healthy status before routing traffic or restarting stuck containers.",
     "difficulty": "Easy",
     "tags": [
       "Docker"
@@ -6155,7 +8313,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "Docker",
     "category": "Docker Basics",
     "question": "What are container restart policies?",
-    "answer": "Restart policies (no, on-failure, always, unless-stopped) control whether Docker restarts a container after exit. In Kubernetes, restarts are handled by the kubelet/controllers instead.",
+    "answer": "Docker restart policies (`no`, `on-failure[:max-retries]`, `always`, `unless-stopped`) tell the Docker daemon when to automatically restart an exited container—for instance `unless-stopped` brings services back after crashes or host reboots in Compose. In Kubernetes, container restarts are instead controlled by Pod `restartPolicy` alongside Deployment/ReplicaSet controllers and backoff.",
     "difficulty": "Easy",
     "tags": [
       "Docker"
@@ -6164,6 +8322,26 @@ window.QUESTIONS_V2_DATA = [
     "code": "",
     "references": [],
     "source": "dataset-expansion",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-docker-nodejs-best-practices",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "question": "What are your Docker best practices for Node.js services?",
+    "answer": "I use multi-stage builds, so that build tools stay out of the final image, a slim base image with a pinned version, `npm ci` for reproducible installs, copying the dependency files first so that Docker caches that layer, a non-root user, a `.dockerignore` file, and no secrets in the image. The container runs `node` directly so that termination signals reach the process, exposes a health endpoint, and images are scanned in the pipeline and rebuilt regularly to pick up security fixes.",
+    "difficulty": "Medium",
+    "tags": [
+      "Docker",
+      "Node.js",
+      "Multi-stage",
+      "Non-root"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -6247,7 +8425,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "Kubernetes Core",
     "question": "Why Kubernetes?",
-    "answer": "Kubernetes automates deployment, scaling, self-healing, and management of containerized workloads.",
+    "answer": "Kubernetes gives teams a declarative control plane to run containerized microservices reliably at scale: automated bin-packing across nodes, self-healing restarts, rolling zero-downtime deployments, service discovery, ConfigMaps/Secrets, and autoscaling (HPA). I adopt it when managing multiple services and scaling environments, avoiding it for a single small app where a managed PaaS is simpler.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -6262,7 +8440,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "Kubernetes Core",
     "question": "What is a Pod?",
-    "answer": "Pod is the smallest deployable Kubernetes unit and usually contains one or more tightly coupled containers.",
+    "answer": "A Pod is the smallest deployable unit in Kubernetes—an execution wrapper around one (or tightly coupled sidecar) containers that share the same network namespace (`localhost`), IP address, and mounted volumes. Because Pods are ephemeral and get new IPs when rescheduled, we manage them via Deployments and expose them behind stable Services.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -6277,7 +8455,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "Kubernetes Core",
     "question": "Deployment vs ReplicaSet?",
-    "answer": "ReplicaSet maintains desired pod count. Deployment manages ReplicaSets and supports rollout/rollback strategies.",
+    "answer": "A **ReplicaSet** maintains a fixed number of identical Pod replicas for a single Pod template version. A **Deployment** sits one level higher, declaratively managing ReplicaSets to orchestrate rolling updates, maxSurge/maxUnavailable limits, revision history, and instant `kubectl rollout undo` rollbacks. In day-to-day work we always define Deployments rather than bare ReplicaSets.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -6292,7 +8470,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "Kubernetes Core",
     "question": "Explain Pod, Deployment and Service in Kubernetes.",
-    "answer": "Pod is the smallest deployable unit (one or more containers). Deployment manages desired replicas and rolling updates. Service gives Pods a stable network endpoint despite Pod IP changes.",
+    "answer": "A **Pod** runs the container instance; a **Deployment** ensures the desired number of healthy Pod replicas stay running and handles zero-downtime rolling updates; and a **Service** provides a stable virtual IP, DNS name, and load balancer across matching Pods via label selectors even as Pods scale or get replaced.",
     "difficulty": "Medium",
     "tags": [
       "Kubernetes"
@@ -6309,7 +8487,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "Kubernetes Core",
     "question": "What are Kubernetes Service types?",
-    "answer": "ClusterIP: internal cluster-only access (default). NodePort: exposes a port on each node. LoadBalancer: provisions an external cloud load balancer. Prefer ClusterIP + Ingress for HTTP services.",
+    "answer": "**ClusterIP** (default) exposes a Service only inside the cluster for internal service-to-service traffic. **NodePort** opens a static port on every worker node's IP. **LoadBalancer** provisions an external cloud load balancer with a public IP. For HTTP APIs I expose Services as `ClusterIP` and route external TLS traffic through an **Ingress** controller.",
     "difficulty": "Easy",
     "tags": [
       "Kubernetes"
@@ -6326,7 +8504,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "Kubernetes Core",
     "question": "ConfigMap vs Secret?",
-    "answer": "ConfigMap stores non-sensitive settings; Secret stores sensitive values like credentials, tokens, and API keys. Secrets are only base64-encoded by default, so protect them with RBAC and encryption at rest.",
+    "answer": "A **ConfigMap** holds non-sensitive runtime settings (URLs, feature flags, ports), while a **Secret** holds sensitive values like DB passwords, TLS certs, and API keys. Crucially, Kubernetes Secrets are only Base64-encoded by default—not encrypted—so in production I store secrets in Azure Key Vault / AWS Secrets Manager and sync them via Workload Identity + CSI/External Secrets with strict RBAC.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -6392,7 +8570,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "Kubernetes Core",
     "question": "What is HPA?",
-    "answer": "Horizontal Pod Autoscaler scales Deployment replicas based on metrics like CPU, memory, or custom metrics. It reacts to load so you don't manually resize for traffic spikes.",
+    "answer": "The Horizontal Pod Autoscaler (HPA) periodically reads Pod CPU, memory, or custom metrics (like queue lag or requests/sec) and automatically scales Deployment replicas between `minReplicas` and `maxReplicas`. For HPA to work safely, every Pod needs accurate CPU/memory `requests`, readiness probes, and fast startup times so new pods absorb load quickly.",
     "difficulty": "Easy",
     "tags": [
       "Kubernetes"
@@ -6426,7 +8604,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "Kubernetes Core",
     "question": "Jobs vs CronJobs?",
-    "answer": "A Job runs Pods to completion (batch work). A CronJob schedules Jobs on a timetable (reports, cleanup). Neither replaces long-running Deployments for always-on services.",
+    "answer": "A **Job** creates one or more Pods and ensures they run to successful completion—ideal for one-off DB migrations or batch backfills. A **CronJob** spawns Jobs on a cron schedule (like nightly cleanups or reports). Neither replaces a `Deployment` for long-running web APIs, and both should set `backoffLimit`, deadlines, and `concurrencyPolicy`.",
     "difficulty": "Medium",
     "tags": [
       "Kubernetes"
@@ -6622,6 +8800,27 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-k8s-developer-essentials",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "question": "Which Kubernetes concepts must a developer know well?",
+    "answer": "A Deployment keeps the desired number of pods running and performs rolling updates, a Service gives pods a stable address, and an Ingress routes external traffic. ConfigMaps and Secrets provide configuration, readiness probes decide which pods receive traffic, liveness probes restart stuck containers, and startup probes protect slow starters. Resource requests and limits keep workloads predictable, a Horizontal Pod Autoscaler adds replicas under load, a PodDisruptionBudget protects availability during maintenance, and namespaces with RBAC separate teams and environments.",
+    "difficulty": "Medium",
+    "tags": [
+      "Kubernetes",
+      "Probes",
+      "HPA",
+      "PDB",
+      "RBAC"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "devops-int-helm-01",
     "topic": "DevOps",
     "category": "Helm",
@@ -6746,7 +8945,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "CI CD",
     "question": "What is CI/CD?",
-    "answer": "CI automates build/test/integration on code changes. CD automates delivery/deployment to target environments.",
+    "answer": "**CI (Continuous Integration)** automatically runs linting, type checking, unit/integration tests, and security scans on every pull request so main stays deployable. **CD (Continuous Delivery/Deployment)** builds immutable versioned images, promotes the exact tested artifact through dev/staging/production with automated health gates, and supports safe rollouts (rolling, canary) plus fast rollbacks.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -6761,7 +8960,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "CI CD",
     "question": "What does a typical pipeline include?",
-    "answer": "Code push -> build -> tests -> quality checks -> image build -> registry push -> deploy -> validation and monitoring.",
+    "answer": "A solid pipeline runs PR checks first—dependency cache, lint, typecheck, unit/integration tests, secret & SAST/dependency scans—failing fast in minutes. On merge to `main`, it builds and scans a Docker image tagged by commit SHA, pushes to a registry, runs DB migrations/expand steps safely, deploys via Helm/GitOps with smoke tests, and alerts or rolls back on errors.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -6776,7 +8975,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "CI CD",
     "question": "What is a deployment pipeline health check?",
-    "answer": "After deploy, automated checks verify the release: smoke tests, readiness probes, error-rate/latency monitors, and sometimes synthetic transactions. Failed checks trigger rollback or block full traffic shift.",
+    "answer": "A deployment pipeline health check runs right after a rollout to verify the new version actually works before declaring success or shifting 100% traffic: Kubernetes readiness probes passing, automated HTTP smoke tests on critical endpoints, and watching error rate (`5xx`) and p95 latency vs baseline. If checks fail, the pipeline halts promotion and triggers an automatic rollback.",
     "difficulty": "Medium",
     "tags": [
       "CI/CD"
@@ -6810,7 +9009,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "CI CD",
     "question": "What is infrastructure as code?",
-    "answer": "IaC defines infra (servers, networks, k8s, cloud resources) in versioned config (Terraform, CloudFormation, Pulumi). Enables repeatable environments, reviews, and audit trails instead of click-ops.",
+    "answer": "Infrastructure as Code (IaC) defines servers, VPCs, AKS/EKS clusters, managed databases, and IAM permissions in version-controlled declarative files (Terraform, Bicep, Pulumi) rather than manual cloud-console clicks. That gives us peer-reviewed `plan` diffs before applying, reproducible staging/prod parity, drift detection, and clean auditability.",
     "difficulty": "Easy",
     "tags": [
       "DevOps"
@@ -6913,6 +9112,143 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "devops-ci-cd-84f195d",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "question": "What is rolling update?",
+    "answer": "A rolling update gradually replaces old Pod instances with new ones in controlled batches (`maxUnavailable: 0`, `maxSurge: 1` for zero downtime), waiting for each new Pod's readiness probe to pass before draining old connections. Paired with graceful `SIGTERM` handling and backward-compatible DB migrations, users experience zero interruption.",
+    "difficulty": "Medium",
+    "tags": [
+      "DevOps"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "prep-cicd-react-nestjs-aks-pipeline",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "question": "Describe a CI/CD pipeline for React and NestJS microservices running on Kubernetes.",
+    "answer": "On every pull request, the pipeline installs dependencies with a cache, runs the linter, the type check, unit tests with coverage on new code, integration tests, dependency and secret scans, and a build. On merge to the main branch, it builds a Docker image for each changed service, tags it with the commit SHA, scans it, pushes it to Azure Container Registry, and deploys automatically to a development environment with Helm, followed by smoke tests. The same image is promoted to staging and then to production behind an approval, with a rolling or canary release and automatic rollback if health checks fail. Secrets come from Key Vault, and the team is notified when a stage fails.",
+    "difficulty": "Medium",
+    "tags": [
+      "CI/CD",
+      "React",
+      "NestJS",
+      "AKS",
+      "Helm"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-test-microservices-strategy",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "question": "What is your testing strategy for a microservices platform?",
+    "answer": "I follow the test pyramid. There are many fast unit tests for business logic, integration tests for each service against real dependencies such as PostgreSQL in Docker or Testcontainers, contract tests between services, for example with Pact or protobuf compatibility checks, so that one team cannot silently break another, and a small number of end-to-end tests for critical journeys. I add load tests with a tool such as k6 for key endpoints, and security tests in the pipeline. Tests must be fast and reliable, flaky tests are fixed or quarantined, and coverage is judged on risky behaviour, not on the percentage alone.",
+    "difficulty": "Medium",
+    "tags": [
+      "Testing Strategy",
+      "Contract Testing",
+      "Testcontainers",
+      "k6"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-k8s-zero-downtime-rollback",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "question": "How do you achieve zero-downtime deployments and quick rollbacks?",
+    "answer": "I use rolling updates with `maxUnavailable` set to zero, readiness probes so that traffic reaches only ready pods, graceful shutdown in the application so that in-flight requests finish, a short `preStop` delay so that the load balancer removes the pod first, and at least two replicas with a PodDisruptionBudget. Database changes follow the expand and contract approach so that the old and new versions work with the same schema. For risky changes I use canary or blue-green releases and feature flags, and a rollback is one command, such as `kubectl rollout undo` or `helm rollback`.",
+    "difficulty": "Medium",
+    "tags": [
+      "Zero-Downtime",
+      "Rolling Update",
+      "preStop",
+      "Rollback"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-cicd-branching-release-strategy",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "question": "What branching and release strategy do you prefer?",
+    "answer": "I prefer trunk-based development with short-lived branches, small pull requests, and feature flags to merge unfinished work safely, because long-lived branches create painful merges and delay feedback. Each merge to the main branch is deployable, releases are versioned and tagged, and a release train or scheduled promotion can coordinate teams in different locations. Hotfixes follow the same pipeline, with a fast path for urgent security fixes.",
+    "difficulty": "Medium",
+    "tags": [
+      "Trunk-Based",
+      "Feature Flags",
+      "Release Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-delivery-fast-without-breaking",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "question": "How do you deliver fast without breaking quality?",
+    "answer": "Fast delivery comes from small, frequent changes and strong safety nets. That means small pull requests that are reviewed quickly, a pipeline that finishes in about ten minutes, feature flags that let code be released before it is enabled, gradual rollouts such as canary releases, automated rollback, and monitoring that shows within minutes whether a release hurts users. Automated tests and observability are what make speed safe, which is why the job description lists them together.",
+    "difficulty": "Medium",
+    "tags": [
+      "CI/CD",
+      "Feature Flags",
+      "Canary",
+      "DORA"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-bug-missed-by-tests",
+    "topic": "DevOps",
+    "category": "CI CD",
+    "question": "A bug reaches production that the test suite did not catch. What do you do?",
+    "answer": "I would mitigate first by rolling back or switching off a feature flag. Then I would reproduce the bug and write a failing test that captures it before fixing it, so that the fix is proven and the bug cannot return. I would also ask why the bug was missed, whether because of a missing level of testing, test data that was too clean, or an environment difference, and close that gap instead of fixing only the single case.",
+    "difficulty": "Medium",
+    "tags": [
+      "Post-Mortem",
+      "Regression Test",
+      "Feature Flags",
+      "Quality"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "devops-nginx-188o299",
     "topic": "DevOps",
     "category": "Nginx",
@@ -6969,7 +9305,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "Nginx",
     "question": "Explain upstream in Nginx.",
-    "answer": "An upstream block defines a pool of backend servers. location/proxy_pass points to that upstream so Nginx can load-balance and fail over across those servers.",
+    "answer": "An `upstream` block in Nginx defines a named group of backend server endpoints—for example `upstream api_pool { server 10.0.1.10:3000; server 10.0.1.11:3000; }`—which `proxy_pass http://api_pool;` targets. It lets Nginx configure load-balancing strategies (`least_conn`, `round_robin`), passive health checks (`max_fails`/`fail_timeout`), and HTTP keep-alive connection pooling to backends.",
     "difficulty": "Easy",
     "tags": [
       "Nginx"
@@ -7038,7 +9374,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "Nginx",
     "question": "How do you configure rate limiting in Nginx?",
-    "answer": "Use limit_req_zone (shared memory zone keyed by IP or variable) and limit_req in a location. Returns 503/429 when exceeded. Good first line of defense at the edge before app-level rate limits.",
+    "answer": "In Nginx I define `limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;` in the `http` block and attach `limit_req zone=api burst=20 nodelay;` inside target `location` blocks, plus `limit_req_status 429;` so clients get proper rate-limit status codes. It provides a fast C-level shield at the edge before requests ever hit Node.js event loops.",
     "difficulty": "Medium",
     "tags": [
       "Nginx"
@@ -7090,7 +9426,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "ETL Pipelines",
     "question": "What is an ETL pipeline?",
-    "answer": "ETL means Extract, Transform, Load: pull data from sources, clean/reshape it, then load into a destination (warehouse/lake/DB). Used for analytics, reporting, migrations, and feeding downstream systems.",
+    "answer": "An ETL (Extract, Transform, Load) pipeline ingests raw data from operational sources (databases, SaaS APIs like ServiceNow, event streams), validates/cleanses and reshapes it (deduplication, joins, aggregations), and loads it into a target analytics store or search index. In production, pipelines need idempotent writes, incremental watermarks/checkpoints, dead-letter handling, and freshness monitoring.",
     "difficulty": "Easy",
     "tags": [
       "ETL",
@@ -7125,7 +9461,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "ETL Pipelines",
     "question": "What are the stages of an ETL pipeline?",
-    "answer": "Extract from sources (DB, APIs, files, streams) → validate/cleanse → transform (join, aggregate, map types) → load to target → monitor/alert. Add idempotency and checkpointing for re-runs.",
+    "answer": "An ETL pipeline progresses through four stages: **Extract** (pulling incremental deltas via timestamps or CDC), **Validate & Clean** (schema checks, null/duplicate handling), **Transform** (normalizing fields, enriching, aggregating), and **Load** (idempotent upserts or partition swaps into the target store), wrapped in orchestration, alerting, and dead-letter queues for failed records.",
     "difficulty": "Medium",
     "tags": [
       "ETL"
@@ -7159,7 +9495,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "ETL Pipelines",
     "question": "How do you make ETL jobs idempotent?",
-    "answer": "Design so re-running the same job doesn't duplicate or corrupt data: upserts/merge by business keys, partition overwrite, checkpoint offsets, and deterministic transforms. Critical for retries after failures.",
+    "answer": "Idempotency means re-running a failed or retried ETL job for the same window produces the exact same target state without duplicate rows. I enforce it using deterministic record IDs with `UPSERT`/`ON CONFLICT` merges, atomic partition overwrites by date, persistent watermark checkpoints updated only after load succeeds, and deduplicating source batches.",
     "difficulty": "Hard",
     "tags": [
       "ETL"
@@ -7176,7 +9512,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "ETL Pipelines",
     "question": "What is data pipeline orchestration?",
-    "answer": "Orchestrators (Airflow, Prefect, Dagster, Step Functions) schedule jobs, manage dependencies (DAGs), retries, and alerting. They coordinate extract/transform/load tasks rather than embedding all logic in cron scripts.",
+    "answer": "Data pipeline orchestration coordinates multi-step workflows (Airflow, Prefect, Dagster, or Step Functions) as Directed Acyclic Graphs (DAGs) rather than brittle independent cron scripts. The orchestrator manages task dependencies, backfills, exponential retries, concurrency limits, SLA alerts, and run logs so failures pause downstream steps cleanly instead of publishing partial data.",
     "difficulty": "Easy",
     "tags": [
       "ETL"
@@ -7210,7 +9546,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "DevOps",
     "category": "ETL Pipelines",
     "question": "What monitoring do ETL pipelines need?",
-    "answer": "Track freshness (data arrival time), volume anomalies, job success/failure, duration, and row-level error rates. Alert on SLA breaches. Log lineage so you can trace bad dashboards back to a failed transform.",
+    "answer": "Beyond simple pass/fail status, I monitor four signals on ETL pipelines: **data freshness** (time since last successful sync vs SLA), **volume anomalies** (sudden 0-row or 10× drops/spikes), **execution duration** (catching degrading source APIs early), and **dead-letter/error counts** with structured trace IDs so bad rows don't silently fail or corrupt dashboards.",
     "difficulty": "Medium",
     "tags": [
       "ETL"
@@ -7331,6 +9667,45 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-arch-microservices-observability",
+    "topic": "DevOps",
+    "category": "Observability",
+    "question": "What does your observability design look like for microservices?",
+    "answer": "I use structured JSON logs with a correlation ID, metrics for request rate, errors, latency percentiles and saturation, and distributed tracing with OpenTelemetry, so that one request can be followed through every service. Dashboards show the health of each service and of the user journeys, and alerts fire on symptoms, such as error rate and latency compared with a service level objective, each with a runbook. Deployments are marked on the graphs, so a regression is easy to connect to a release.",
+    "difficulty": "Medium",
+    "tags": [
+      "OpenTelemetry",
+      "Structured Logging",
+      "SLO",
+      "Microservices"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-trace-request-five-services",
+    "topic": "DevOps",
+    "category": "Observability",
+    "question": "One user request passes through five services and is slow or failing. How do you trace it?",
+    "answer": "I would generate a correlation ID at the edge, pass it on in every call using the W3C `traceparent` header, and include it in every log line in structured JSON. I would use distributed tracing with OpenTelemetry auto-instrumentation, so that each service adds spans, and then view the full trace in Jaeger, Tempo or Grafana to find the slow or failing span. To control cost, I would sample sensibly and keep all errors and slow traces.",
+    "difficulty": "Medium",
+    "tags": [
+      "Distributed Tracing",
+      "Correlation ID",
+      "OpenTelemetry"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "devops-int-devsecops-01",
     "topic": "DevOps",
     "category": "DevSecOps",
@@ -7391,6 +9766,67 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-sec-azure-k8s-secrets",
+    "topic": "DevOps",
+    "category": "DevSecOps",
+    "question": "How do you manage secrets on Azure and Kubernetes?",
+    "answer": "Secrets live in Azure Key Vault and not in code, images or plain environment files. Workloads reach Key Vault with managed identities or workload identity, so there are no stored credentials, and secrets are delivered to pods through the Secrets Store CSI driver or External Secrets. Kubernetes Secrets are encrypted at rest and protected by RBAC, access follows least privilege, secrets are rotated regularly, and the pipeline scans for accidentally committed secrets.",
+    "difficulty": "Medium",
+    "tags": [
+      "Azure Key Vault",
+      "Kubernetes Secrets",
+      "Workload Identity",
+      "CSI"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-sec-sdlc-pipeline",
+    "topic": "DevOps",
+    "category": "DevSecOps",
+    "question": "What does a secure development lifecycle look like in the pipeline?",
+    "answer": "It starts with threat modelling for new features, using a method such as STRIDE. In the pipeline, every pull request runs secret scanning, static analysis such as SonarQube or CodeQL, and dependency scanning, and the build produces a container image that is scanned for vulnerabilities and, ideally, signed, with a software bill of materials. Dynamic testing runs against a test environment before release, findings are triaged by severity with deadlines, and dependencies and base images are updated regularly.",
+    "difficulty": "Medium",
+    "tags": [
+      "SDLC",
+      "STRIDE",
+      "SAST",
+      "SBOM",
+      "Container Scanning"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-cloud-iam-least-privilege",
+    "topic": "DevOps",
+    "category": "DevSecOps",
+    "question": "How do you use IAM safely?",
+    "answer": "IAM users are for people and carry long-lived credentials, while roles are for workloads: an ECS task or EC2 instance assumes a role and receives temporary credentials, so no access keys live in code or images. Policies should follow least privilege, granting only the actions and resources that a service needs, with separate roles for each service and environment. CI pipelines should use short-lived credentials by assuming a role through OpenID Connect from GitHub Actions instead of storing access keys.",
+    "difficulty": "Medium",
+    "tags": [
+      "AWS IAM",
+      "IRSA",
+      "OIDC",
+      "Least Privilege"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "devops-int-databases-and-cloud-01",
     "topic": "DevOps",
     "category": "Databases and Cloud",
@@ -7447,6 +9883,88 @@ window.QUESTIONS_V2_DATA = [
     "code": "",
     "references": [],
     "source": "DevOps Engineer Interview Prep doc (internal role, prepared 3 Dec 2026)",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-cloud-azure-services-platform",
+    "topic": "DevOps",
+    "category": "Databases and Cloud",
+    "question": "Which Azure services would you use for this platform?",
+    "answer": "I would run the services on Azure Kubernetes Service with images in Azure Container Registry, store secrets in Key Vault with managed identities, use Azure Database for PostgreSQL flexible server for relational data, Azure Cache for Redis for caching, and Event Hubs, which has a Kafka-compatible endpoint, or a managed Kafka service for streaming. Azure API Management or Front Door can sit at the edge, Microsoft Entra ID handles identity, and Azure Monitor with Application Insights and OpenTelemetry provides logs, metrics and traces. Be honest about which of these you have used, and say that the concepts transfer from other clouds.",
+    "difficulty": "Medium",
+    "tags": [
+      "Azure",
+      "AKS",
+      "Key Vault",
+      "Event Hubs",
+      "Azure PostgreSQL"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-cloud-aws-services-nodejs-react",
+    "topic": "DevOps",
+    "category": "Databases and Cloud",
+    "question": "Which AWS services would you use for a Node.js and React system?",
+    "answer": "I would host the React build in S3 behind CloudFront, run the APIs as containers on ECS Fargate or EKS behind an Application Load Balancer, and store relational data in RDS for PostgreSQL with Multi-AZ failover. Document data can go in DynamoDB or DocumentDB, caching in ElastiCache for Redis, messaging in SQS and SNS, secrets in Secrets Manager, logs and metrics in CloudWatch, and access control through IAM roles. The infrastructure should be defined as code with Terraform or CloudFormation.",
+    "difficulty": "Medium",
+    "tags": [
+      "AWS",
+      "ECS",
+      "RDS",
+      "S3",
+      "CloudFront"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-cloud-ecs-eks-lambda",
+    "topic": "DevOps",
+    "category": "Databases and Cloud",
+    "question": "ECS, EKS or Lambda?",
+    "answer": "ECS with Fargate is the simplest way to run containers without managing servers. EKS gives full Kubernetes with its portability and ecosystem but needs more operational skill. Lambda suits short, event-driven tasks and spiky traffic, but it has limits on run time, cold starts, and awkward handling of long-lived connections and database pooling. For a small team, ECS Fargate is often the pragmatic choice, and EKS makes sense when the organisation already runs Kubernetes.",
+    "difficulty": "Medium",
+    "tags": [
+      "AWS",
+      "ECS",
+      "EKS",
+      "Lambda"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-deploy-react-node-ha-cloud",
+    "topic": "DevOps",
+    "category": "Databases and Cloud",
+    "question": "Deploy a React and Node.js application on the cloud so it stays highly available.",
+    "answer": "For the frontend, I would put the static files on object storage with a CDN, for example S3 with CloudFront or Azure Static Web Apps. The API would run as containers on a managed orchestrator such as ECS, EKS, AKS or Cloud Run, with at least two instances in different availability zones behind a load balancer. The database would be a managed service with failover across zones and automated backups, Redis would be managed too, and secrets would live in a secrets manager. I would add autoscaling based on CPU or request count, define the infrastructure as code with Terraform, and set up logs, metrics and alerts. I would be honest about which cloud provider I have actually used, because the architecture is the same on AWS, Azure and GCP.",
+    "difficulty": "Medium",
+    "tags": [
+      "High Availability",
+      "Cloud",
+      "CDN",
+      "Auto Scaling"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -7571,6 +10089,67 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-scn-504-gateway-timeout-2pct",
+    "topic": "DevOps",
+    "category": "Troubleshooting",
+    "question": "About 2% of requests fail with 504 Gateway Timeout. How do you troubleshoot?",
+    "answer": "A 504 means that the gateway timed out while waiting for the upstream service. I would first narrow the scope by checking which endpoints and times are affected and whether a single pod or node is responsible. Then I would look at latency percentiles and saturation, such as CPU, thread pool and database connections, and use traces to find the slow span. I would compare the timeouts across the load balancer, the application, the database and the downstream calls, because a call that is slower than the gateway limit produces a 504. I would also check for keep-alive mismatches: if the load balancer's idle timeout is shorter than the server's keep-alive timeout, requests hit closed connections, so in Node I would set `server.keepAliveTimeout` above the balancer's idle timeout, for example 65 seconds for a 60-second balancer.",
+    "difficulty": "Hard",
+    "tags": [
+      "504 Gateway Timeout",
+      "Nginx",
+      "Connection Pool",
+      "Tracing"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-works-locally-fails-in-pod",
+    "topic": "DevOps",
+    "category": "Troubleshooting",
+    "question": "An API call works from my laptop but fails from the server or pod. How do you troubleshoot at the network level?",
+    "answer": "I would work through the network layer by layer. I would start with DNS, using `nslookup` or `dig`, and inside Kubernetes I would also check CoreDNS. Then I would test connectivity with `nc -zv` or `curl -v`, which shows whether it stops at DNS, connecting, TLS or HTTP, and I would check the certificate chain, expiry and hostname with `openssl s_client`. If that is fine, I would look at the path and the rules with `traceroute` or `mtr`, and review security groups, firewalls, proxies and Kubernetes NetworkPolicies. As a last step, I would capture packets with `tcpdump`, which shows unanswered connection attempts when traffic is blocked, and resets or retransmissions when packets are lost. Inside a pod, I would use `kubectl exec` to run these checks, and `kubectl get endpoints` to confirm that the Service has endpoints.",
+    "difficulty": "Hard",
+    "tags": [
+      "Kubernetes Networking",
+      "DNS",
+      "NetworkPolicy",
+      "mTLS",
+      "curl"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-tests-pass-ci-prod-breaks",
+    "topic": "DevOps",
+    "category": "Troubleshooting",
+    "question": "Tests pass in CI but the release breaks in production. Why does that happen and how do you fix it?",
+    "answer": "I would look for differences between the environments, such as configuration and environment variables, data volume, the behaviour of third-party services, database migrations or permissions. I would reduce those differences by keeping a staging environment that mirrors production, deploying the same image everywhere, validating configuration at startup, running smoke tests after each deployment, using feature flags for risky changes, and rolling out gradually with a canary release. I would roll back first and then reproduce the difference.",
+    "difficulty": "Medium",
+    "tags": [
+      "CI/CD",
+      "Environment Drift",
+      "Smoke Tests",
+      "Canary"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "devops-int-collaboration-01",
     "topic": "DevOps",
     "category": "Collaboration",
@@ -7631,11 +10210,128 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-comms-outage-stakeholder",
+    "topic": "DevOps",
+    "category": "Collaboration",
+    "question": "Explain a production outage to a non-technical stakeholder.",
+    "answer": "I would use plain language and keep a fixed order. First I would say what users experienced, then the impact in terms of how many people were affected and for how long, then the cause in one sentence without jargon, then what was done to restore service, and finally what will prevent it from happening again, with a date. I would avoid blaming people and avoid internal detail that the stakeholder cannot act on.",
+    "difficulty": "Medium",
+    "tags": [
+      "Incident Management",
+      "Stakeholder Communication"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-reg-medical-device-docs",
+    "topic": "DevOps",
+    "category": "Regulated Compliance",
+    "question": "What do you know about regulated documentation for medical device software?",
+    "answer": "\"Medical device software is built under a quality management system, typically ISO 13485, and under the software life cycle standard IEC 62304. That standard classifies software as class A, B or C according to safety risk, and it requires planned, documented activities, including requirements, architecture and design, verification and testing, risk management under ISO 14971, configuration management, problem resolution and maintenance. The key idea is evidence and traceability, because every requirement must trace to the design, the code, the tests and the test results. Electronic records and signatures follow rules such as FDA 21 CFR Part 11, which covers audit trails, access control and validation, and third-party libraries are managed as SOUP, which means software of unknown provenance, and this matters for open-source dependencies. I have not worked formally under these standards, but I am comfortable working within a documented process.\"",
+    "difficulty": "Medium",
+    "tags": [
+      "IEC 62304",
+      "FDA",
+      "DHF",
+      "Traceability"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-reg-auditor-requirement-proof",
+    "topic": "DevOps",
+    "category": "Regulated Compliance",
+    "question": "An auditor asks you to prove a requirement was implemented and tested. What does your process provide?",
+    "answer": "I would show a traceability chain that links the requirement to the design item, then to the code change as a pull request linked to the ticket, then to the test cases and their recorded results, and finally to the release that contains it. The tools for this are Jira or a similar system for requirements and tickets, Git for history and reviews, automated test reports stored for each build, and a traceability matrix generated from those links. Documents are version-controlled, reviewed and approved before use, and changes go through change control with an audit trail that shows who changed what, when and why.",
+    "difficulty": "Medium",
+    "tags": [
+      "Audit",
+      "Traceability Matrix",
+      "CI/CD",
+      "Compliance"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-reg-adapt-non-regulated-bg",
+    "topic": "DevOps",
+    "category": "Regulated Compliance",
+    "question": "You have not worked on regulated products. How would you adapt?",
+    "answer": "\"Several of my normal practices already overlap with this work, such as linking every commit to a ticket, requiring code reviews, running automated tests with reports, writing release notes and recording design decisions. What changes in a regulated setting is the formality: documents are controlled and approved, evidence is kept for every verification step, and changes need an impact assessment. I would learn the company's procedures first, follow them exactly, and ask the quality team when I am unsure, because in this domain the process is part of the product.\"",
+    "difficulty": "Easy",
+    "tags": [
+      "Regulated Software",
+      "Compliance",
+      "Adaptability"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-reg-agile-plus-regulated-docs",
+    "topic": "DevOps",
+    "category": "Regulated Compliance",
+    "question": "How do agile development and regulated documentation work together?",
+    "answer": "I would treat documentation as part of the definition of done, so that each story updates its requirement, design note and test evidence and links back to the ticket. Where the quality system allows it, I would keep documents as code, for example Markdown in Git with reviews, and generate traceability and test reports automatically from the tools. Each release candidate would then get a formal verification and release review, so that sprint speed never skips the required evidence.",
+    "difficulty": "Medium",
+    "tags": [
+      "Agile",
+      "IEC 62304",
+      "Traceability",
+      "Automation"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-reg-change-released-device-sw",
+    "topic": "DevOps",
+    "category": "Regulated Compliance",
+    "question": "You must change code in released medical device software. What do you assess?",
+    "answer": "I would do an impact analysis to find which requirements, design items and risks the change touches, and whether it changes the software safety class or creates a new hazard. Then I would update the risk file if needed, update the affected documents, write or update tests, run regression tests on the affected area, record the results, and get the change reviewed and approved under change control before release. A small code change can still require full documentation.",
+    "difficulty": "Hard",
+    "tags": [
+      "Impact Analysis",
+      "Risk Assessment",
+      "Regression Testing",
+      "Compliance"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "system-design-design-framework-1g1zg3x",
     "topic": "System Design",
     "category": "Design Framework",
     "question": "How do you start designing a system?",
-    "answer": "Clarify requirements, estimate scale, design high-level architecture, define data model and APIs, then discuss caching, security, scaling, and monitoring.",
+    "answer": "I follow a structured 4-step flow: first, clarify functional and non-functional requirements (scale, QPS, latency, consistency, tenancy); second, sketch the high-level architecture and core data flow; third, model the database schema and API contracts; and fourth, deep-dive into bottlenecks—caching, queues, partitioning, resilience, and observability—explaining trade-offs at each choice.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -7650,7 +10346,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "System Design",
     "category": "Design Framework",
     "question": "Monolith vs microservices?",
-    "answer": "Monolith is simpler for small teams and scope. Microservices offer independent deploy/scale and ownership but increase operational complexity.",
+    "answer": "I start with a well-structured modular monolith when a team is small or domain boundaries are still evolving—everything runs in one process with fast local calls, single-DB ACID transactions, and zero network overhead. I split out microservices only where independent scaling, distinct release cadences, fault isolation, or separate team ownership justify the added distributed complexity.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -7665,7 +10361,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "System Design",
     "category": "Design Framework",
     "question": "When should you avoid microservices?",
-    "answer": "Avoid for small teams/simple requirements where distributed complexity outweighs scaling benefits.",
+    "answer": "Avoid microservices for small teams, early-stage products, or tightly coupled CRUD apps where every feature requires changing three services in lockstep (a distributed monolith). Prematurely splitting adds network latency, distributed tracing, saga consistency headaches, and CI/CD overhead—a clean modular monolith with strong module boundaries scales much further than people think.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -7680,7 +10376,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "System Design",
     "category": "Scalability and Reliability",
     "question": "Why use an API gateway?",
-    "answer": "API gateway centralizes authentication, routing, rate limiting, aggregation, logging, and security as a single entry point.",
+    "answer": "An API Gateway (or Backend-for-Frontend) gives clients a single edge entry point that centralizes cross-cutting concerns—JWT/OIDC verification, rate limiting, SSL termination, request routing, and access logging—so backend microservices don't duplicate auth and throttling logic. Keep business logic out of the gateway itself so it doesn't become a bottleneck or coupling point.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -7695,7 +10391,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "System Design",
     "category": "Scalability and Reliability",
     "question": "Why use a load balancer?",
-    "answer": "It distributes traffic across instances for higher availability, scalability, and fault tolerance.",
+    "answer": "A load balancer distributes incoming traffic across multiple stateless backend instances (using round-robin or least-connections) so no single server bottlenecks and capacity scales horizontally. It also runs active health checks to automatically pull crashed or unready pods out of rotation, enabling zero-downtime rolling deployments and TLS termination.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -7710,7 +10406,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "System Design",
     "category": "Scalability and Reliability",
     "question": "Where would you place caches in a web architecture?",
-    "answer": "CDN for static assets, Redis/Memcached near app servers for sessions and hot queries, and HTTP cache headers for public responses. Cache close to the bottleneck you measured — don't add layers without metrics.",
+    "answer": "I cache close to where the read cost is: **browser + CDN** (`Cache-Control`, `ETag`) for static bundles and public GETs; **Redis** in the backend layer for hot DB queries, user sessions, and rate-limit counters; and **DB read replicas** or materialized views for heavy reporting. Every cache layer needs a clear invalidation strategy (TTL + event-based delete) before adding it.",
     "difficulty": "Medium",
     "tags": [
       "Caching"
@@ -7727,7 +10423,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "System Design",
     "category": "Scalability and Reliability",
     "question": "What data should not be cached?",
-    "answer": "Highly sensitive and rapidly changing data such as passwords, payment states, and critical user-sensitive records.",
+    "answer": "Never cache raw secrets/passwords, live payment or inventory-count truth where stale reads cause overselling, or user-specific private responses in shared CDN/proxy caches (`Vary` / `Cache-Control: private, no-store`). Also skip caching high-cardinality one-off queries with near-zero hit rates—they just evict hot keys and waste Redis memory.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -7742,7 +10438,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "System Design",
     "category": "Scalability and Reliability",
     "question": "When should you use a queue?",
-    "answer": "For asynchronous, non-immediate tasks such as email, notifications, file processing, report generation, and AI jobs.",
+    "answer": "I introduce a message queue (BullMQ/Redis, SQS, RabbitMQ, or Kafka) whenever work doesn't need to finish inside the synchronous HTTP request—like emails, webhooks, PDF/AI processing, or ServiceNow syncs—or to buffer bursty traffic spikes. Queues decouple producers from slow downstream consumers, add automatic retries with dead-letter queues, and smooth load.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -7757,7 +10453,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "System Design",
     "category": "Scalability and Reliability",
     "question": "Why Microservices?",
-    "answer": "Independent deployability, team ownership and targeted scaling. Use them when domains and team boundaries justify the operational cost. Start modular monolith if the domain is still unclear.",
+    "answer": "Microservices pay off when a platform grows large enough that distinct business domains need independent scaling (e.g., high-volume telemetry ingestion vs low-volume billing), fault isolation, or autonomous team deployments. To succeed, each service must own its private data, communicate over clear contracts (gRPC/REST/events), and have centralized OpenTelemetry observability.",
     "difficulty": "Easy",
     "tags": [
       "Architecture"
@@ -7791,7 +10487,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "System Design",
     "category": "Scalability and Reliability",
     "question": "What is Event-driven architecture?",
-    "answer": "Services communicate by publishing and consuming events instead of tight synchronous chains. It improves decoupling and scalability, but needs idempotency, ordering strategy and clear eventual-consistency handling.",
+    "answer": "In event-driven architecture, services publish immutable domain events (like `OrderPlaced` or `TelemetryAlert`) to a broker such as Kafka or EventBridge rather than chaining synchronous HTTP calls. Producers stay decoupled from consumers and multiple services can react asynchronously—provided we enforce idempotent consumers, the outbox pattern, and dead-letter handling.",
     "difficulty": "Easy",
     "tags": [
       "Architecture"
@@ -7969,6 +10665,184 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-arch-resilience-patterns",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "Which resilience patterns do you use?",
+    "answer": "Every outbound call has a timeout, and retries use exponential backoff with jitter and only for idempotent operations. Circuit breakers stop calls to a failing dependency so callers fail fast, bulkheads limit the resources one dependency can consume, and fallbacks return cached or degraded results where possible. Queues absorb spikes, health checks and readiness probes remove unhealthy instances from traffic, and graceful degradation keeps the core features working when optional ones fail. I verify these with load tests and failure experiments, not by assumption.",
+    "difficulty": "Medium",
+    "tags": [
+      "Circuit Breaker",
+      "Timeouts",
+      "Retries",
+      "Bulkhead"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-arch-system-scalability",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "How do you make a system scalable?",
+    "answer": "I keep services stateless so that they scale horizontally, move sessions and shared state into Redis or the database, and cache read-heavy data at several levels. For the database, I add the right indexes, use connection pooling, read replicas for reporting, and partitioning for large time-based tables. Slow or bursty work goes through queues, and backpressure and rate limits protect downstream systems. I measure first with load tests and metrics, because the first bottleneck is usually not the one people expect.",
+    "difficulty": "Medium",
+    "tags": [
+      "Scalability",
+      "Caching",
+      "Read Replicas",
+      "Queues"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-redis-uses-and-pitfalls",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "Where do you use Redis, and what are the pitfalls?",
+    "answer": "I use Redis for caching with the cache-aside pattern, for session data, for rate-limit counters, for publish and subscribe fan-out to WebSocket gateways, and for short-lived locks. The pitfalls are stale data, which I limit with sensible expiry times and explicit invalidation, cache stampedes when a popular key expires, which I handle with locks, jittered expiry and background refresh, and loss of data if Redis restarts without persistence, so it should not be the only copy of important data. Publish and subscribe messages are not durable, so I use Redis Streams or Kafka when messages must not be lost.",
+    "difficulty": "Medium",
+    "tags": [
+      "Redis",
+      "Caching",
+      "Eviction",
+      "Pub/Sub"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rt-scale-socketio-redis",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "How do you scale Socket.IO across several servers?",
+    "answer": "Each server only knows its own connections, so an event emitted on one server would not reach a client connected to another. The Redis adapter solves this by broadcasting events between servers through Redis publish and subscribe. If long polling is used as a transport, the load balancer must also use sticky sessions, so that all requests of one client reach the same server. Rooms and namespaces organise targets, for example one room for each user, the connection is authenticated during the handshake, and heartbeats and reconnection handling keep connections healthy. Each server also has a limit on open connections, so capacity planning must include it.",
+    "difficulty": "Medium",
+    "tags": [
+      "Socket.IO",
+      "Redis Adapter",
+      "WebSockets",
+      "Scaling"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-int-reliable-third-party-client",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "How do you design a reliable client for a third-party API?",
+    "answer": "I wrap the API in one module so the rest of the code does not depend on its details. The client sets timeouts on every call, retries only transient errors with exponential backoff and jitter, respects rate limit responses and the `Retry-After` header, uses idempotency keys for writes, and opens a circuit breaker when the service keeps failing. It handles pagination, logs request IDs for support, keeps credentials in a secrets manager, and is tested with recorded responses or contract tests, so that a change by the provider is noticed early.",
+    "difficulty": "Medium",
+    "tags": [
+      "Resilience",
+      "Timeouts",
+      "Retries",
+      "Circuit Breaker"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-cascading-failure-service-a-b",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "Service A calls Service B, Service B becomes slow, and now Service A is down too. What happened and how do you prevent it?",
+    "answer": "This is a cascading failure, so I would protect the caller in several ways. Every outbound call needs a timeout, and retries should be used only for idempotent calls, with exponential backoff, jitter and a limited number of attempts. A circuit breaker should stop calls to a failing service for a cool-down period, so that the caller fails fast, and bulkheads, which are separate connection pools or concurrency limits for each dependency, stop one slow service from using up all the capacity. Where possible, I would add a fallback such as cached data or a degraded response, and I would alert on dependency latency and error rate.",
+    "difficulty": "Hard",
+    "tags": [
+      "Circuit Breaker",
+      "Timeouts",
+      "Bulkhead",
+      "Microservices"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-perf-load-testing-capacity",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "How do you approach load testing and capacity planning?",
+    "answer": "I define the target load from business expectations, such as the number of devices, messages per second and concurrent users, with a safety margin. I then test with a tool such as k6 against a production-like environment, increase the load gradually, and watch latency percentiles, error rates and saturation of CPU, memory, database connections and queue lag to find the first bottleneck. After fixing it, I repeat the test, set autoscaling and alert thresholds from the results, and rerun the tests regularly, because the system keeps changing.",
+    "difficulty": "Medium",
+    "tags": [
+      "Load Testing",
+      "k6",
+      "Capacity Planning"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-10x-traffic-spike-9am",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "Traffic jumps 10 times every morning at 9 AM. How do you design for it?",
+    "answer": "Because the spike is predictable, I would prepare for it in advance. I would use a Horizontal Pod Autoscaler based on CPU or requests per second, and add a scheduled pre-scale shortly before nine o'clock, so that the system does not have to wait for scaling to react. I would cache hot reads in Redis or on a CDN, move non-urgent work to a queue, and rate-limit abusive clients. To protect the database, I would use connection pooling and read replicas, and I would load test at ten times the normal traffic beforehand, because the first bottleneck is usually the database.",
+    "difficulty": "Hard",
+    "tags": [
+      "Auto Scaling",
+      "HPA",
+      "Caching",
+      "Connection Pooling"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-cache-redis-vs-memcached",
+    "topic": "System Design",
+    "category": "Scalability and Reliability",
+    "question": "Redis or Memcached?",
+    "answer": "Memcached is a simple, multi-threaded, in-memory cache for plain key-value strings. Redis offers much more: data structures such as hashes, sets, sorted sets and streams, a time to live on every key, atomic operations such as `INCR`, publish and subscribe, Lua scripts, persistence, replication and clustering. I would choose Redis when I need rate-limit counters, sessions, queues, leaderboards or persistence, and Memcached is enough for pure caching of simple values at very high throughput.",
+    "difficulty": "Easy",
+    "tags": [
+      "Redis",
+      "Memcached",
+      "Caching"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "system-design-architecture-scenarios-1tcgyxu",
     "topic": "System Design",
     "category": "Architecture Scenarios",
@@ -8109,7 +10983,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "System Design",
     "category": "Architecture Scenarios",
     "question": "How would you design multi-tenant architecture?",
-    "answer": "Centralize authentication, isolate tenant data with tenant IDs and configuration-driven behavior, and choose isolation level (shared/separate schema/db) based on scale and compliance.",
+    "answer": "In a multi-tenant SaaS system, I derive `tenant_id` strictly from verified JWT claims on the server—never trusting client payloads. For data isolation, my default is a shared PostgreSQL database enforced with Row-Level Security (`FORCE ROW LEVEL SECURITY` + `SET LOCAL app.tenant_id`), reserving schema-per-tenant or dedicated DBs for regulated enterprise tenants, alongside tenant-prefixed Redis keys and per-tenant rate limits.",
     "difficulty": "Hard",
     "tags": [],
     "companies": [],
@@ -8124,7 +10998,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "System Design",
     "category": "Architecture Scenarios",
     "question": "How do you identify tenant per request?",
-    "answer": "Common options are JWT claims, subdomain, request headers, or mapped domains.",
+    "answer": "The verified JWT or session claim (`tenant_id`) from the identity provider is the single source of truth for authorization—never a client-supplied body field. We can pair that with a tenant subdomain (`acme.app.com`) or `X-Tenant-Id` header for routing/UX, while validating in an auth guard that the authenticated user actually belongs to that tenant before running any `SET LOCAL` DB query.",
     "difficulty": "Hard",
     "tags": [],
     "companies": [],
@@ -8139,13 +11013,673 @@ window.QUESTIONS_V2_DATA = [
     "topic": "System Design",
     "category": "Architecture Scenarios",
     "question": "How would you design notification service?",
-    "answer": "Use app -> notification service -> queue -> workers -> provider flow for retries, asynchronous processing, and failure isolation.",
+    "answer": "I decouple notification triggers from delivery: services emit notification events into a priority-partitioned queue (separating OTPs/alerts from bulk digests), workers check user preferences/quiet hours and dedupe via an idempotency key, then dispatch through provider adapters (SES/SMTP, Twilio, FCM/APNs, WebSockets) with per-channel rate limits, exponential retries, and a dead-letter queue.",
     "difficulty": "Hard",
     "tags": [],
     "companies": [],
     "code": "",
     "references": [],
     "source": "",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-arch-realtime-react-dashboard",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "How do you push real-time updates to a React dashboard at scale?",
+    "answer": "Backend services publish updates to Kafka or Redis publish and subscribe. A gateway service holds the WebSocket or Server-Sent Events connections, authenticates them during the handshake, and subscribes each connection to the rooms or topics the user is allowed to see, such as one building. Several gateway instances share events through the Redis adapter, and the load balancer needs WebSocket support and sticky sessions if long polling is used. On the client, a hook manages the connection with reconnection and backoff, and updates are batched or throttled so that a high-frequency stream does not re-render the page for every message.",
+    "difficulty": "Medium",
+    "tags": [
+      "WebSockets",
+      "SSE",
+      "Redis Pub/Sub",
+      "React"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-int-email-automation",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "How would you build email automation?",
+    "answer": "I would build it as a queue-based pipeline. An event creates an email job with a template and its data, a worker renders the template and sends it through a provider such as Amazon SES, SendGrid or SMTP, and a send log with a unique key prevents duplicates when a job is retried. Deliverability depends on SPF, DKIM and DMARC records, and on handling bounce and complaint webhooks by suppressing those addresses. Marketing mail needs an unsubscribe mechanism, sending should be throttled to the provider's limits, and time-based emails use a scheduler or delayed jobs.",
+    "difficulty": "Medium",
+    "tags": [
+      "Email",
+      "Queues",
+      "SES",
+      "Deliverability"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rt-websockets-sse-polling",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "WebSockets, Server-Sent Events or long polling: how do you choose?",
+    "answer": "WebSockets give a persistent two-way channel and suit chat, collaboration and games. Server-Sent Events give a one-way stream from server to client over plain HTTP, with automatic reconnection, which suits notifications, live feeds and progress updates, and they are simpler to operate. Long polling repeats HTTP requests that the server holds open until data is available, which works almost everywhere but is less efficient, so it is used as a fallback. I choose the simplest option that meets the need, which is often Server-Sent Events for one-way updates.",
+    "difficulty": "Medium",
+    "tags": [
+      "WebSockets",
+      "SSE",
+      "Long Polling",
+      "Real-Time"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-rt-web-notifications-design",
+    "topic": "System Design",
+    "category": "Architecture Scenarios",
+    "question": "Design real-time notifications for users of a web application.",
+    "answer": "Services publish events to a message broker when something happens. A notification service consumes them, stores each notification in the database so that it survives offline users, and pushes it to connected users through a gateway that holds the WebSocket or Server-Sent Events connections, using one room per user. If the user is offline, the notification waits in the database and is shown at the next login, and optionally an email or push message is sent. The gateway scales horizontally with the Redis adapter, and the system tracks delivery and read status.",
+    "difficulty": "Medium",
+    "tags": [
+      "Notifications",
+      "WebSockets",
+      "Queues",
+      "Push"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-arch-microservice-boundaries",
+    "topic": "System Design",
+    "category": "Distributed Systems and Messaging",
+    "question": "How do you decide the boundaries of microservices?",
+    "answer": "I follow business capabilities and bounded contexts, not technical layers, so that each service owns its data and can change and deploy independently. Warning signs of wrong boundaries are services that must be released together, chatty calls between them, and shared databases, which together make a distributed monolith. I would start with a modular monolith or a few coarse services and split further only where there is a clear reason, such as different scaling needs or team ownership, because every extra service adds network failures, deployment work and monitoring.",
+    "difficulty": "Medium",
+    "tags": [
+      "Microservices",
+      "Bounded Context",
+      "Architecture"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-kafka-event-driven-design",
+    "topic": "System Design",
+    "category": "Distributed Systems and Messaging",
+    "question": "How do you design event-driven systems with Kafka?",
+    "answer": "Events are published to topics, and the key chosen for each event decides its partition, so events that must stay in order, such as all readings of one device, share a key. Consumers in a group split the partitions, so the number of partitions limits parallelism. Delivery is at least once, so consumers must be idempotent, for example by recording processed event identifiers or using upserts. I would use the outbox pattern so that a state change and its event are saved atomically, a schema registry with compatible schema evolution, dead-letter topics for messages that keep failing, and monitoring of consumer lag.",
+    "difficulty": "Medium",
+    "tags": [
+      "Kafka",
+      "Outbox Pattern",
+      "Idempotency",
+      "DLQ"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-arch-saga-consistency",
+    "topic": "System Design",
+    "category": "Distributed Systems and Messaging",
+    "question": "How do you keep data consistent across services?",
+    "answer": "A single database transaction cannot span services, so I use sagas: each service performs its local transaction and publishes an event, and if a later step fails, compensating actions undo the earlier ones. The outbox pattern makes publishing reliable, idempotent consumers make retries safe, and the state of a business process, such as an order, is stored explicitly so that it can be seen and repaired. For data that is copied between services, I accept eventual consistency where the business allows it and run reconciliation jobs to detect and repair drift.",
+    "difficulty": "Hard",
+    "tags": [
+      "Saga",
+      "Outbox Pattern",
+      "Eventual Consistency",
+      "Microservices"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-kafka-bursts-backpressure",
+    "topic": "System Design",
+    "category": "Distributed Systems and Messaging",
+    "question": "How do you handle bursts and backpressure in a streaming ingestion pipeline?",
+    "answer": "A durable log such as Kafka absorbs bursts, so producers are not slowed by slow consumers. Consumers process in batches, scale out by adding instances up to the number of partitions, and commit offsets only after the work has succeeded. I monitor consumer lag and alert on it, and when downstream systems such as the database are the limit, I batch writes, bound concurrency and, if necessary, pause consumption. Producers apply rate limits and retries with backoff, and messages that keep failing go to a dead-letter topic.",
+    "difficulty": "Hard",
+    "tags": [
+      "Kafka",
+      "Backpressure",
+      "Streaming",
+      "DLQ"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-kafka-duplicates-exactly-once",
+    "topic": "System Design",
+    "category": "Distributed Systems and Messaging",
+    "question": "How do you deal with duplicates and exactly-once semantics in streaming?",
+    "answer": "End-to-end exactly-once delivery across independent systems is very hard, so I design for at-least-once delivery with idempotent processing. For readings, a unique key on the point and timestamp lets an upsert absorb duplicates, so reprocessing changes nothing. For events that trigger side effects, I record processed event identifiers with a unique constraint, and I use the outbox pattern so that a state change and its event are saved together.",
+    "difficulty": "Hard",
+    "tags": [
+      "Kafka",
+      "Exactly-Once",
+      "Idempotency",
+      "Outbox"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-msg-kafka-rabbitmq-sqs",
+    "topic": "System Design",
+    "category": "Distributed Systems and Messaging",
+    "question": "When would you choose Kafka, RabbitMQ or SQS?",
+    "answer": "RabbitMQ is a traditional message broker with flexible routing through exchanges, per-message acknowledgements and priorities, which suits task queues and complex routing. Kafka is a distributed log that keeps messages for a configurable time, allows many independent consumer groups to read and replay the same events, and scales through partitions, which suits event streaming, audit trails and high throughput. SQS is a fully managed queue on AWS that needs almost no operation work and scales automatically, which suits simple decoupling when you already run on AWS. I would pick the simplest one that meets the need: SQS or RabbitMQ for background jobs, and Kafka when replay and streaming are real requirements.",
+    "difficulty": "Medium",
+    "tags": [
+      "Kafka",
+      "RabbitMQ",
+      "SQS",
+      "Messaging"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-msg-kafka-queue-ordering",
+    "topic": "System Design",
+    "category": "Distributed Systems and Messaging",
+    "question": "How does ordering work in Kafka and queues?",
+    "answer": "Kafka guarantees order only within a partition, so messages that must stay in order, such as all events for one order, need the same key, which sends them to the same partition. Consumers in a group each own distinct partitions, so the parallelism limit is the number of partitions. Standard queues such as SQS standard do not guarantee order, while FIFO queues do within a message group. The design rule is to partition by the entity that needs ordering and to make consumers tolerate retries.",
+    "difficulty": "Medium",
+    "tags": [
+      "Kafka",
+      "Partitions",
+      "Ordering",
+      "Queues"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-arch-cqrs-event-sourcing",
+    "topic": "System Design",
+    "category": "Distributed Systems and Messaging",
+    "question": "What are CQRS and event sourcing?",
+    "answer": "CQRS separates the model for writing data, the commands, from the model for reading it, the queries, so each can be optimised and scaled on its own, for example a normalised write database and a denormalised read store. Event sourcing stores every change as an immutable event and rebuilds the current state by replaying the events, which gives a full audit history and the ability to rebuild read models. They are often combined, but they add real complexity such as eventual consistency and event versioning, so I would use them only where the audit trail or read and write scaling clearly justifies it.",
+    "difficulty": "Hard",
+    "tags": [
+      "CQRS",
+      "Event Sourcing",
+      "Architecture"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-scn-data-drift-eventual-consistency",
+    "topic": "System Design",
+    "category": "Distributed Systems and Messaging",
+    "question": "Data differs between two services. How do you analyze it, and what is eventual consistency?",
+    "answer": "Eventual consistency means that copies of data may differ for a short time but converge if no new changes arrive. That is acceptable for things such as search indexes or notifications, but not for money balances. To investigate a difference, I would find the first record that diverges and then check the event log for a missed event, a duplicate, a failed compensation or a consumer error in the dead-letter queue. I would repair the data with an idempotent reconciliation job, and prevent the problem with the outbox pattern, idempotent consumers, alerts on the dead-letter queue and a scheduled reconciliation check.",
+    "difficulty": "Hard",
+    "tags": [
+      "Eventual Consistency",
+      "Data Drift",
+      "Reconciliation",
+      "Outbox"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-arch-rest-grpc-graphql-messaging",
+    "topic": "System Design",
+    "category": "gRPC and Integrations",
+    "question": "How do you choose between REST, gRPC, GraphQL and messaging?",
+    "answer": "REST over JSON is the default for public and browser-facing APIs because it is simple, cacheable and widely understood. gRPC, with HTTP/2 and Protocol Buffers, suits internal service-to-service calls where latency, strong contracts and streaming matter. GraphQL suits frontends that need flexible queries across many resources, at the cost of more complex caching and performance control. Messaging with Kafka or a queue suits asynchronous work and events where the caller does not need an immediate answer, and it decouples services in time. A common design is REST or GraphQL at the edge, gRPC between internal services, and events for state changes.",
+    "difficulty": "Medium",
+    "tags": [
+      "REST",
+      "gRPC",
+      "GraphQL",
+      "Kafka"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-int-salesforce-nodejs-options",
+    "topic": "System Design",
+    "category": "gRPC and Integrations",
+    "question": "What are the options for integrating a Node.js backend with Salesforce?",
+    "answer": "The REST API is the standard choice for creating, reading, updating and querying records with SOQL, and custom Apex REST endpoints let the Salesforce team expose purpose-built operations. The Bulk API handles large data loads asynchronously and is much cheaper in API calls than record-by-record requests. For near-real-time notifications from Salesforce, Platform Events and Change Data Capture publish changes to subscribers, so the backend does not have to poll. Authentication uses a Connected App with OAuth 2.0, using the client credentials flow for server-to-server integration or the authorisation code flow when a user must grant access. Using an external ID field with upsert operations makes retries safe, because the same record is updated and never duplicated.",
+    "difficulty": "Medium",
+    "tags": [
+      "Salesforce",
+      "Node.js",
+      "APIs",
+      "Integration"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-int-salesforce-limits",
+    "topic": "System Design",
+    "category": "gRPC and Integrations",
+    "question": "How do you cope with Salesforce limits in an integration?",
+    "answer": "Salesforce enforces daily API request limits and per-transaction governor limits, so the integration must be economical. I would batch records with the composite or Bulk API instead of making single calls, query only the fields needed, sync incrementally using `SystemModstamp`, cache reference data, and use events instead of polling. For failures, I would respect error responses, retry with backoff only for transient errors, put failed items in a dead-letter queue, and monitor the remaining API allowance so a spike is noticed before the limit is reached.",
+    "difficulty": "Medium",
+    "tags": [
+      "Salesforce",
+      "Governor Limits",
+      "Batching",
+      "Queue"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-grpc-call-types",
+    "topic": "System Design",
+    "category": "gRPC and Integrations",
+    "question": "Explain gRPC and its call types.",
+    "answer": "gRPC is a remote procedure call framework that uses HTTP/2 and Protocol Buffers, which gives compact binary messages, a strongly typed contract defined in `.proto` files, and generated clients and servers in many languages. It supports four kinds of call: unary, where the client sends one request and gets one response, server streaming, client streaming and bidirectional streaming. Every call should carry a deadline, errors use standard status codes, and metadata carries things such as authentication tokens and correlation IDs.",
+    "difficulty": "Medium",
+    "tags": [
+      "gRPC",
+      "HTTP/2",
+      "Protobuf",
+      "Streaming"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-grpc-nodejs-nestjs-browsers",
+    "topic": "System Design",
+    "category": "gRPC and Integrations",
+    "question": "How do you use gRPC with Node.js and NestJS, and what about browsers?",
+    "answer": "In Node.js the usual library is `@grpc/grpc-js`, with generated TypeScript types from the proto files, and NestJS supports gRPC through its microservices package with the `@GrpcMethod` decorator. Browsers cannot speak native gRPC, so a public edge uses REST, or gRPC-Web through a proxy such as Envoy, or a gateway that translates between them. Inside the cluster, services call each other directly over gRPC, with mutual TLS, health checking and load balancing configured so that new connections are spread across pods.",
+    "difficulty": "Medium",
+    "tags": [
+      "gRPC",
+      "NestJS",
+      "Node.js",
+      "gRPC-Web",
+      "Envoy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-grpc-protobuf-evolution",
+    "topic": "System Design",
+    "category": "gRPC and Integrations",
+    "question": "How do you evolve protobuf contracts safely?",
+    "answer": "Field numbers identify fields on the wire, so they must never be changed or reused. New fields are added with new numbers, removed fields are marked `reserved` so that their numbers and names cannot be reused by mistake, and field types are not changed in incompatible ways. Consumers must ignore unknown fields, and breaking changes go into a new package version such as `v2`. A compatibility check in the pipeline, using a tool such as Buf, catches accidental breaking changes before they are merged.",
+    "difficulty": "Medium",
+    "tags": [
+      "Protobuf",
+      "Backward Compatibility",
+      "Buf",
+      "gRPC"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-grpc-errors-retries-timeouts",
+    "topic": "System Design",
+    "category": "gRPC and Integrations",
+    "question": "How do you handle errors, retries and timeouts in gRPC calls?",
+    "answer": "Every call sets a deadline, which propagates to downstream calls so that work stops once the caller has given up. Status codes decide the behaviour: `UNAVAILABLE` and sometimes `DEADLINE_EXCEEDED` can be retried with exponential backoff and jitter if the operation is idempotent, while `INVALID_ARGUMENT`, `NOT_FOUND` and `PERMISSION_DENIED` must not be retried. Retry policies can be configured in the client's service config, and a circuit breaker stops a failing dependency from being hammered.",
+    "difficulty": "Medium",
+    "tags": [
+      "gRPC",
+      "Deadlines",
+      "Retries",
+      "Circuit Breaker"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-int-payment-gateway",
+    "topic": "System Design",
+    "category": "gRPC and Integrations",
+    "question": "How do you integrate a payment gateway correctly?",
+    "answer": "The server creates an order with the gateway for a fixed amount, and the client completes payment using the gateway's hosted checkout or secure fields, so card data never touches our servers. After payment, the client sends the result to the backend, which verifies the signature that the gateway computed with its secret. The final truth, however, comes from the gateway's webhook or from calling its API, not from the browser, because a user can fake or abandon the redirect. The backend stores the gateway payment ID, moves the order through its states, and a reconciliation job catches anything that was missed.",
+    "difficulty": "Hard",
+    "tags": [
+      "Payments",
+      "Idempotency",
+      "Webhooks",
+      "Stripe"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-int-payment-webhook-ordering",
+    "topic": "System Design",
+    "category": "gRPC and Integrations",
+    "question": "A payment webhook arrives twice, arrives out of order, or arrives before the order is saved. What do you do?",
+    "answer": "I deduplicate by storing the event ID with a unique constraint in the same transaction as the state change, so a second delivery changes nothing and still receives a success response. For ordering, I do not rely on arrival order: a status may only move forward, so a late authorised event must not overwrite a captured one, and when in doubt the handler fetches the latest state from the gateway API. If the webhook arrives before the order exists, the handler returns an error or parks the event, so that the provider retries or a queue processes it once the order is saved. The handler verifies the signature, answers quickly, and does heavy work in a queue.",
+    "difficulty": "Hard",
+    "tags": [
+      "Webhooks",
+      "Idempotency",
+      "State Machine",
+      "Payments"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-int-prevent-double-charges",
+    "topic": "System Design",
+    "category": "gRPC and Integrations",
+    "question": "How do you prevent double charges and handle refunds and timeouts?",
+    "answer": "Double charges are prevented by idempotency keys on payment creation, by disabling the pay button after the first click, by a unique constraint that allows only one successful payment for an order, and by checking the order's state before creating a new payment attempt. Refunds are separate records linked to the payment, limited to the captured amount minus earlier refunds, executed through the gateway with their own idempotency key and confirmed by webhook. A timeout is handled by marking the payment as pending and resolving it later from the gateway's status, instead of assuming that it failed.",
+    "difficulty": "Hard",
+    "tags": [
+      "Payments",
+      "Idempotency",
+      "Refunds",
+      "Timeouts"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-openblue-overview",
+    "topic": "System Design",
+    "category": "IoT and Smart Buildings",
+    "question": "What do you know about OpenBlue?",
+    "answer": "\"As I understand it, OpenBlue is Johnson Controls' suite of connected solutions and digital platform for smart buildings. It connects building equipment and systems, such as heating and cooling, security and energy systems, collects their data, and uses analytics and AI to improve comfort, energy efficiency, safety and workplace use, for customers such as hospitals, schools, data centres and airports. Products such as OpenBlue Workplace focus on workplace management. From an engineering point of view, that suggests device and telemetry data, multi-tenant customer accounts, dashboards and APIs, and I would like to hear from you which parts of the platform this team owns.\"",
+    "difficulty": "Easy",
+    "tags": [
+      "OpenBlue",
+      "Smart Buildings",
+      "IoT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-iot-telemetry-platform",
+    "topic": "System Design",
+    "category": "IoT and Smart Buildings",
+    "question": "Design a platform that collects telemetry from devices in many buildings and shows it live and historically.",
+    "answer": "Devices and gateways send readings by MQTT or HTTPS, with each device authenticated by a certificate or a token. An ingestion service validates and normalises the messages and publishes them to Kafka topics keyed by device or site, so that order is preserved for each device. Stream processors consume the topics to compute aggregates, detect threshold alarms and write results. Raw and aggregated time-series data go to a store suited to it, such as PostgreSQL with time-based partitioning or TimescaleDB, with retention and downsampling policies, while metadata such as buildings, equipment and tenants live in ordinary relational tables. A query API serves historical data, and a real-time layer pushes live values and alarms to the React dashboard through WebSockets or Server-Sent Events backed by Redis publish and subscribe. Every part is tenant-aware, monitored and horizontally scalable.",
+    "difficulty": "Hard",
+    "tags": [
+      "IoT",
+      "Kafka",
+      "MQTT",
+      "TimescaleDB",
+      "WebSockets"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-iot-kafka-mqtt-eventhubs",
+    "topic": "System Design",
+    "category": "IoT and Smart Buildings",
+    "question": "How do you choose between Kafka, MQTT and a cloud event service for telemetry?",
+    "answer": "MQTT is a lightweight publish and subscribe protocol designed for constrained devices and unreliable networks, so it is a good device-facing protocol. Kafka is a durable, partitioned log designed for high-throughput streaming between backend services, with replay and many independent consumers. Managed services such as Azure Event Hubs provide similar capabilities, including a Kafka-compatible endpoint, with less operational work. A typical design uses MQTT or HTTPS between devices and the edge or ingestion gateway, and Kafka or Event Hubs behind it for processing and distribution.",
+    "difficulty": "Medium",
+    "tags": [
+      "Kafka",
+      "MQTT",
+      "Azure Event Hubs",
+      "IoT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-iot-bms-protocols",
+    "topic": "System Design",
+    "category": "IoT and Smart Buildings",
+    "question": "What do you know about building management systems and their protocols?",
+    "answer": "A building management system monitors and controls equipment such as air handling units, chillers, lighting and access control. Common protocols in buildings are BACnet and Modbus, and OPC UA in industrial settings, while MQTT is widely used to carry data to the cloud. Each piece of equipment exposes points, which are sensors such as temperature and actuators or setpoints, and gateways translate between the field protocols and the cloud platform. If you have not worked with these protocols directly, say so plainly and add that you would treat them as data sources behind an adapter layer that normalises data into the platform's model.",
+    "difficulty": "Medium",
+    "tags": [
+      "BMS",
+      "BACnet",
+      "Modbus",
+      "OPC-UA",
+      "MQTT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-iot-digital-twin",
+    "topic": "System Design",
+    "category": "IoT and Smart Buildings",
+    "question": "How would you model a digital twin of a building?",
+    "answer": "A digital twin is a data model of the building and its equipment that stays synchronised with live data. I would model spaces, equipment and points and the relationships between them, such as which equipment serves which space, as a graph or relational tables with relationship tables, and I would use a standard ontology, such as Brick Schema, for naming equipment and points, so that applications and analytics work across buildings without custom mapping. Live readings attach to the points, and the model is versioned because buildings change.",
+    "difficulty": "Hard",
+    "tags": [
+      "Digital Twin",
+      "IoT",
+      "Graph Modeling",
+      "Telemetry"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-iot-offline-late-out-of-order",
+    "topic": "System Design",
+    "category": "IoT and Smart Buildings",
+    "question": "How do you handle devices that go offline, late data and out-of-order data?",
+    "answer": "Edge gateways buffer data locally while the connection is down and send it when it returns. Every reading carries the device timestamp, so I distinguish event time from arrival time, accept late data within a defined window, and store it by event time, which upserts make idempotent. For streaming aggregates I use windows with allowed lateness, and I track the last time each device was seen, so that an offline device raises an alert and the dashboard marks its data as stale instead of showing old values as current.",
+    "difficulty": "Hard",
+    "tags": [
+      "IoT",
+      "Out-of-Order",
+      "Offline Devices",
+      "Watermarks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-iot-alarm-flood-prevention",
+    "topic": "System Design",
+    "category": "IoT and Smart Buildings",
+    "question": "How would you design alarms so that users are not flooded?",
+    "answer": "Alarms need clear rules: thresholds with hysteresis, so that a value hovering near the limit does not trigger repeated alarms, minimum durations before raising an alarm, deduplication of repeated occurrences into one active alarm with a count, and grouping of related alarms, so that one failed chiller does not produce hundreds of messages. Each alarm has a severity, an owner, an acknowledgement and an escalation path, and the notifications go to the right channel for the severity. I would review alarm statistics regularly, because noisy alarms train people to ignore real problems.",
+    "difficulty": "Hard",
+    "tags": [
+      "Alerting",
+      "Hysteresis",
+      "Deduplication",
+      "IoT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-iot-physical-control-safety",
+    "topic": "System Design",
+    "category": "IoT and Smart Buildings",
+    "question": "What changes when software controls real buildings and equipment?",
+    "answer": "Reliability and safety carry more weight, because a defect can affect comfort, energy use or safety. I would favour careful, gradual rollouts, strong validation of any command sent to equipment, fail-safe defaults, so that a loss of connectivity leaves equipment in a safe state, audit trails of who changed what, and thorough testing with simulated devices. Security matters even more, because building systems are attractive targets, so every device and command path is authenticated and authorised.",
+    "difficulty": "Hard",
+    "tags": [
+      "IoT",
+      "Safety",
+      "Audit Trail",
+      "Idempotency"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-iot-design-alerting-service",
+    "topic": "System Design",
+    "category": "IoT and Smart Buildings",
+    "question": "How would you design the alerting service for a smart building platform?",
+    "answer": "I would clarify the requirements first: the number of tenants, devices and rules, the delivery channels, and the latency target. Then I would describe the flow: readings arrive on Kafka, a rules engine evaluates each tenant's rules over windows of data with hysteresis and minimum durations, and results go to an alarm store with states such as active, acknowledged and cleared. A notification service sends messages through email, SMS or push with deduplication, escalation and rate limits, and the dashboard receives live changes through the real-time gateway. Rules and alarms are tenant-scoped, the system scales by partitioning on tenant or device, failures are retried with dead-letter handling, and I would track alarm latency, volume and false-alarm rates as the main quality measures.",
+    "difficulty": "Hard",
+    "tags": [
+      "System Design",
+      "Alerting",
+      "Kafka",
+      "Redis"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-sec-iot-device-connectivity",
+    "topic": "System Design",
+    "category": "IoT and Smart Buildings",
+    "question": "How do you secure device connectivity in an IoT platform?",
+    "answer": "Every device gets its own identity, such as an X.509 certificate or a unique token, so that one compromised device can be revoked without affecting the others. Connections use TLS, and topic or endpoint permissions follow least privilege, so a device can publish only its own data. The platform validates and rate limits incoming messages, firmware updates are signed, secrets are not shared across devices, and unusual device behaviour raises alerts.",
+    "difficulty": "Hard",
+    "tags": [
+      "IoT Security",
+      "X.509",
+      "mTLS",
+      "Least Privilege"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -8292,6 +11826,103 @@ window.QUESTIONS_V2_DATA = [
     "code": "",
     "references": [],
     "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-async-retry-backoff",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "question": "Retry an async function with exponential backoff.",
+    "answer": "```ts\nconst sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));\n\nasync function retry<T>(fn: () => Promise<T>, attempts = 5, baseMs = 500): Promise<T> {\n  let lastError: unknown;\n  for (let i = 0; i < attempts; i++) {\n    try {\n      return await fn();\n    } catch (err) {\n      lastError = err;\n      if (i === attempts - 1) break;\n      const delay = baseMs * 2 ** i + Math.random() * 100; // jitter\n      await sleep(delay);\n    }\n  }\n  throw lastError;\n}\n```\n\nIn real code, retry only transient errors (timeouts, 429, 5xx) and pass the error to a `shouldRetry` callback.",
+    "difficulty": "Medium",
+    "tags": [
+      "Async",
+      "Retry",
+      "Exponential Backoff",
+      "Jitter"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-async-concurrency-limit",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "question": "Run async tasks with a concurrency limit.",
+    "answer": "Process 1,000 API calls but only 5 at a time.\n\n```ts\nasync function runWithLimit<T>(tasks: (() => Promise<T>)[], limit: number): Promise<T[]> {\n  const results: T[] = new Array(tasks.length);\n  let next = 0;\n\n  async function worker() {\n    while (next < tasks.length) {\n      const i = next++;\n      results[i] = await tasks[i]();\n    }\n  }\n\n  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));\n  return results;\n}\n```\n\nEach worker pulls the next task when it finishes one, so there are never more than `limit` running. `next++` is safe because JavaScript runs one piece of synchronous code at a time.",
+    "difficulty": "Hard",
+    "tags": [
+      "Concurrency",
+      "Promises",
+      "Async Pool"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-async-promise-timeout",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "question": "Add a timeout to a promise.",
+    "answer": "```ts\nfunction withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {\n  let timer: NodeJS.Timeout;\n  const timeout = new Promise<never>((_, reject) => {\n    timer = setTimeout(() => reject(new Error('Timed out')), ms);\n  });\n  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));\n}\n```\n\nNote that `Promise.race` does not cancel the original work. For HTTP calls pass an `AbortController` signal so the request is really cancelled.",
+    "difficulty": "Medium",
+    "tags": [
+      "Promises",
+      "Promise.race",
+      "Timeout"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-simple-event-emitter",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "question": "Build a simple EventEmitter class.",
+    "answer": "```ts\nclass Emitter {\n  private handlers = new Map<string, Set<(...a: any[]) => void>>();\n\n  on(event: string, fn: (...a: any[]) => void) {\n    if (!this.handlers.has(event)) this.handlers.set(event, new Set());\n    this.handlers.get(event)!.add(fn);\n    return () => this.off(event, fn);\n  }\n  off(event: string, fn: (...a: any[]) => void) {\n    this.handlers.get(event)?.delete(fn);\n  }\n  emit(event: string, ...args: any[]) {\n    this.handlers.get(event)?.forEach((fn) => fn(...args));\n  }\n}\n```\n\nIn Node use the built-in `events` module. This version returns an unsubscribe function from `on`, which is handy in React effects.",
+    "difficulty": "Medium",
+    "tags": [
+      "EventEmitter",
+      "Pub/Sub",
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-ts-group-orders-total-spend",
+    "topic": "Coding",
+    "category": "JavaScript Coding",
+    "question": "Group orders by customer and return total spend, highest first.",
+    "answer": "```ts\ntype Order = { customerId: string; total: number; status: 'paid' | 'refunded' };\n\nfunction totalsByCustomer(orders: Order[]) {\n  const map = new Map<string, { count: number; spend: number }>();\n  for (const o of orders) {\n    if (o.status !== 'paid') continue;\n    const entry = map.get(o.customerId) ?? { count: 0, spend: 0 };\n    entry.count++;\n    entry.spend += o.total;\n    map.set(o.customerId, entry);\n  }\n  return [...map.entries()]\n    .map(([customerId, v]) => ({ customerId, ...v }))\n    .sort((a, b) => b.spend - a.spend);\n}\n```\n\n**Explanation:** One pass builds the totals in a map, which is linear time, and sorting at the end costs `n log n` in the number of customers. Using a `Map` instead of a plain object avoids problems with unusual keys. For money, mention that amounts should be stored as integers in the smallest currency unit, because floating-point addition produces rounding errors.",
+    "difficulty": "Easy",
+    "tags": [
+      "TypeScript",
+      "Map",
+      "Aggregation",
+      "Sorting"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -8518,6 +12149,46 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-code-react-usefetch-abort",
+    "topic": "Coding",
+    "category": "Data Fetching Exercises",
+    "question": "Write a data fetching hook with loading, error, and AbortController cancellation.",
+    "answer": "```tsx\nimport { useEffect, useState } from 'react';\n\nfunction useFetch<T>(url: string) {\n  const [data, setData] = useState<T | null>(null);\n  const [error, setError] = useState<string | null>(null);\n  const [loading, setLoading] = useState(true);\n\n  useEffect(() => {\n    const controller = new AbortController();\n    setLoading(true);\n    setError(null);\n    fetch(url, { signal: controller.signal })\n      .then((res) => {\n        if (!res.ok) throw new Error(`HTTP ${res.status}`);\n        return res.json();\n      })\n      .then(setData)\n      .catch((err) => { if (err.name !== 'AbortError') setError(err.message); })\n      .finally(() => setLoading(false));\n    return () => controller.abort();\n  }, [url]);\n\n  return { data, error, loading };\n}\n```\n\nThe `AbortController` stops an old request from overwriting newer data when `url` changes quickly (a race condition). In a real app, mention that React Query or SWR gives caching and retries on top of this.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "useEffect",
+      "AbortController",
+      "Custom Hook"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-react-live-readings-hook",
+    "topic": "Coding",
+    "category": "Data Fetching Exercises",
+    "question": "Write a React hook for live readings with reconnection and batched updates.",
+    "answer": "```tsx\nimport { useEffect, useRef, useState } from 'react';\n\nexport function useLiveReadings(url: string, token: string) {\n  const [latest, setLatest] = useState<Record<string, number>>({});\n  const [connected, setConnected] = useState(false);\n  const buffer = useRef<Record<string, number>>({});\n\n  useEffect(() => {\n    let socket: WebSocket | null = null;\n    let attempt = 0;\n    let stopped = false;\n    let retryTimer: ReturnType<typeof setTimeout>;\n\n    const connect = () => {\n      socket = new WebSocket(`${url}?token=${encodeURIComponent(token)}`);\n      socket.onopen = () => { attempt = 0; setConnected(true); };\n      socket.onmessage = (e) => {\n        const { pointId, value } = JSON.parse(e.data);\n        buffer.current[pointId] = value;\n      };\n      socket.onclose = () => {\n        setConnected(false);\n        if (stopped) return;\n        const delay = Math.min(30000, 1000 * 2 ** attempt++) + Math.random() * 500;\n        retryTimer = setTimeout(connect, delay);\n      };\n    };\n    connect();\n\n    const flush = setInterval(() => {\n      if (Object.keys(buffer.current).length > 0) {\n        const updates = buffer.current;\n        buffer.current = {};\n        setLatest((prev) => ({ ...prev, ...updates }));\n      }\n    }, 500);\n\n    return () => {\n      stopped = true;\n      clearTimeout(retryTimer);\n      clearInterval(flush);\n      socket?.close();\n    };\n  }, [url, token]);\n\n  return { latest, connected };\n}\n```\n\n**Explanation:** Incoming messages are written to a buffer and flushed to state twice a second, so a fast stream causes at most two renders a second. Reconnection uses exponential backoff with jitter, and the cleanup function stops the timers and closes the socket, so nothing leaks when the component unmounts. A production improvement is to avoid putting the token in the URL, because URLs appear in logs, and to send it in the first message or through a short-lived ticket instead.",
+    "difficulty": "Hard",
+    "tags": [
+      "React",
+      "WebSockets",
+      "Batching",
+      "Reconnect"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "coding-utilities-17t3vzr",
     "topic": "Coding",
     "category": "UI Exercises",
@@ -8675,6 +12346,25 @@ window.QUESTIONS_V2_DATA = [
     "code": "",
     "references": [],
     "source": "coding-prep-checklist",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-react-optimistic-like-button",
+    "topic": "Coding",
+    "category": "UI Exercises",
+    "question": "Build a like button with an optimistic update in React.",
+    "answer": "```tsx\nimport { useState } from 'react';\n\nexport function LikeButton({ postId, initialLiked }: { postId: string; initialLiked: boolean }) {\n  const [liked, setLiked] = useState(initialLiked);\n  const [pending, setPending] = useState(false);\n\n  async function toggle() {\n    if (pending) return;\n    const next = !liked;\n    setLiked(next);\n    setPending(true);\n    try {\n      const res = await fetch(`/api/posts/${postId}/like`, { method: next ? 'PUT' : 'DELETE' });\n      if (!res.ok) throw new Error('Request failed');\n    } catch {\n      setLiked(!next);\n    } finally {\n      setPending(false);\n    }\n  }\n\n  return <button onClick={toggle} disabled={pending}>{liked ? 'Unlike' : 'Like'}</button>;\n}\n```\n\n**Explanation:** The interface updates immediately so it feels fast, the request runs in the background, and if it fails the state is rolled back. The `pending` flag prevents double clicks while a request is in flight. In a real application, I would use React Query's mutation with `onMutate` and `onError` for this, and show a small error message when the rollback happens.",
+    "difficulty": "Medium",
+    "tags": [
+      "React",
+      "Optimistic UI",
+      "State"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
     "createdAt": "",
     "updatedAt": ""
   },
@@ -8985,6 +12675,241 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-code-token-bucket-rate-limiter",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Implement a token bucket rate limiter.",
+    "answer": "```ts\nclass TokenBucket {\n  private tokens: number;\n  private last = Date.now();\n  constructor(private capacity: number, private refillPerSec: number) {\n    this.tokens = capacity;\n  }\n  tryTake(): boolean {\n    const now = Date.now();\n    this.tokens = Math.min(this.capacity, this.tokens + ((now - this.last) / 1000) * this.refillPerSec);\n    this.last = now;\n    if (this.tokens >= 1) { this.tokens -= 1; return true; }\n    return false;\n  }\n}\n// per-user limiter: 10 requests burst, refill 2 per second\n```\n\nThe bucket allows bursts up to `capacity` and a steady rate of `refillPerSec`. With several servers the counters must live in a shared store such as Redis (a Lua script or `INCR` with `EXPIRE`) instead of in memory.",
+    "difficulty": "Medium",
+    "tags": [
+      "Rate Limiter",
+      "Token Bucket",
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-stream-count-lines",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Count lines of a huge file without loading it into memory.",
+    "answer": "```ts\nimport { createReadStream } from 'fs';\nimport { createInterface } from 'readline';\n\nasync function countLines(path: string): Promise<number> {\n  const rl = createInterface({ input: createReadStream(path), crlfDelay: Infinity });\n  let count = 0;\n  for await (const _ of rl) count++;\n  return count;\n}\n```\n\nThe stream reads in small chunks, so memory stays flat whether the file is 1 MB or 10 GB.",
+    "difficulty": "Medium",
+    "tags": [
+      "Streams",
+      "readline",
+      "Node.js"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-pg-rls-transaction-wrapper",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Run tenant-scoped queries so that PostgreSQL row-level security applies.",
+    "answer": "```ts\nimport { Pool, PoolClient } from 'pg';\n\nexport async function withTenant<T>(pool: Pool, tenantId: string, work: (client: PoolClient) => Promise<T>): Promise<T> {\n  const client = await pool.connect();\n  try {\n    await client.query('BEGIN');\n    await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);\n    const result = await work(client);\n    await client.query('COMMIT');\n    return result;\n  } catch (err) {\n    await client.query('ROLLBACK');\n    throw err;\n  } finally {\n    client.release();\n  }\n}\n```\n\n**Explanation:** `set_config` with the third argument set to true applies only to the current transaction, so the tenant setting cannot leak to the next request that reuses the pooled connection. The row-level security policy reads `app.tenant_id`, so even a query written without a tenant filter returns only that tenant's rows. The transaction wrapper also guarantees that the connection is released.",
+    "difficulty": "Hard",
+    "tags": [
+      "PostgreSQL",
+      "Row-Level Security",
+      "Transaction",
+      "Node.js"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-kafka-idempotent-consumer",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Write an idempotent Kafka consumer that stores readings.",
+    "answer": "```ts\nawait consumer.run({\n  eachMessage: async ({ message }) => {\n    const reading = JSON.parse(message.value!.toString());\n    await pool.query(\n      `INSERT INTO readings (tenant_id, point_id, ts, value)\n       VALUES ($1, $2, $3, $4)\n       ON CONFLICT (point_id, ts) DO UPDATE SET value = EXCLUDED.value`,\n      [reading.tenantId, reading.pointId, reading.ts, reading.value],\n    );\n  },\n});\n```\n\n**Explanation:** The consumer commits its offset only after the handler finishes, so a crash causes the message to be delivered again, which is at-least-once delivery. The upsert on the point and timestamp makes the reprocessing harmless, so duplicates change nothing. For throughput, I would batch inserts, for correctness I would send messages that cannot be parsed to a dead-letter topic instead of blocking the partition, and I would monitor consumer lag.",
+    "difficulty": "Hard",
+    "tags": [
+      "Kafka",
+      "Idempotency",
+      "PostgreSQL",
+      "ON CONFLICT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-express-idempotency-middleware",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Write an idempotency middleware for POST requests.",
+    "answer": "```ts\nimport { Request, Response, NextFunction } from 'express';\n\ntype Saved = { status: number; body: unknown };\nconst store = new Map<string, Saved | 'in-progress'>();\n\nexport function idempotent(req: Request, res: Response, next: NextFunction) {\n  const key = req.header('Idempotency-Key');\n  if (!key) return res.status(400).json({ message: 'Idempotency-Key header is required' });\n\n  const cacheKey = `${req.method}:${req.originalUrl}:${key}`;\n  const existing = store.get(cacheKey);\n  if (existing === 'in-progress') return res.status(409).json({ message: 'Request is still being processed' });\n  if (existing) return res.status(existing.status).json(existing.body);\n\n  store.set(cacheKey, 'in-progress');\n  const originalJson = res.json.bind(res);\n  res.json = ((body: unknown) => {\n    store.set(cacheKey, { status: res.statusCode, body });\n    return originalJson(body);\n  }) as Response['json'];\n  res.on('close', () => {\n    if (store.get(cacheKey) === 'in-progress') store.delete(cacheKey);\n  });\n  next();\n}\n```\n\n**Explanation:** The first request with a key is marked as in progress, and its response is saved when it completes. A repeat of the same key returns the saved response without repeating the work, and a repeat that arrives while the first is still running gets status 409. If the request fails before responding, the in-progress marker is removed so the client can retry. In production, the store would be Redis using `SET key value NX EX`, or a database table with a unique constraint, the entries would expire after about a day, and the middleware would also store a hash of the request body, so that reusing a key with a different payload is rejected.",
+    "difficulty": "Hard",
+    "tags": [
+      "Express",
+      "Idempotency",
+      "Middleware"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-express-webhook-hmac",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Verify a webhook signature in Express.",
+    "answer": "```ts\nimport express from 'express';\nimport { createHmac, timingSafeEqual } from 'crypto';\n\napp.post('/webhooks/provider', express.raw({ type: 'application/json' }), (req, res) => {\n  const received = Buffer.from(req.header('x-signature') ?? '', 'hex');\n  const expected = createHmac('sha256', process.env.WEBHOOK_SECRET!).update(req.body).digest();\n  if (received.length !== expected.length || !timingSafeEqual(received, expected)) {\n    return res.sendStatus(401);\n  }\n  const event = JSON.parse(req.body.toString('utf8'));\n  // save event.id with a unique constraint, enqueue the work, then answer quickly\n  res.sendStatus(200);\n});\n```\n\n**Explanation:** The signature is computed over the exact raw bytes of the body, so the route must use `express.raw` instead of the JSON parser, otherwise re-serialising changes the bytes and the check fails. `timingSafeEqual` avoids leaking information through comparison time, and it throws when the two buffers differ in length, which is why the length is compared first. After verification, the handler stores the event ID with a unique constraint to ignore duplicates, hands the work to a queue and responds quickly.",
+    "difficulty": "Medium",
+    "tags": [
+      "Express",
+      "Webhooks",
+      "HMAC",
+      "timingSafeEqual"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-inmemory-job-queue-dlq",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Build an in-memory job queue with concurrency, retries and a dead-letter list.",
+    "answer": "```ts\ntype Job<T> = { id: string; data: T; attempts: number };\n\nclass JobQueue<T> {\n  private waiting: Job<T>[] = [];\n  private active = 0;\n  readonly dead: Job<T>[] = [];\n\n  constructor(\n    private worker: (data: T) => Promise<void>,\n    private concurrency = 2,\n    private maxAttempts = 3,\n    private baseMs = 200,\n  ) {}\n\n  add(id: string, data: T) {\n    this.waiting.push({ id, data, attempts: 0 });\n    this.pump();\n  }\n\n  private pump() {\n    while (this.active < this.concurrency && this.waiting.length > 0) {\n      const job = this.waiting.shift()!;\n      this.active++;\n      this.run(job).finally(() => { this.active--; this.pump(); });\n    }\n  }\n\n  private async run(job: Job<T>) {\n    try {\n      await this.worker(job.data);\n    } catch {\n      job.attempts++;\n      if (job.attempts >= this.maxAttempts) { this.dead.push(job); return; }\n      const delay = this.baseMs * 2 ** (job.attempts - 1);\n      setTimeout(() => { this.waiting.push(job); this.pump(); }, delay);\n    }\n  }\n}\n```\n\n**Explanation:** The `pump` method starts jobs until the concurrency limit is reached, and every finished job triggers another `pump`, so the queue stays busy without exceeding the limit. A failed job is retried after an exponentially growing delay, and the retry does not hold a concurrency slot while it waits. After the maximum number of attempts, the job moves to the dead-letter list. You should say that a real system would use BullMQ with Redis, because this version loses jobs on a crash, and that handlers must be idempotent because retries can run a job more than once.",
+    "difficulty": "Hard",
+    "tags": [
+      "Job Queue",
+      "Concurrency",
+      "Retries",
+      "Dead-Letter Queue"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-express-paginated-validated-orders",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Build a paginated, validated orders endpoint.",
+    "answer": "```ts\napp.get('/orders', async (req, res) => {\n  const limit = Math.min(Number(req.query.limit) || 20, 100);\n  const cursor = req.query.cursor === undefined ? null : Number(req.query.cursor);\n  if (cursor !== null && !Number.isInteger(cursor)) {\n    return res.status(400).json({ message: 'cursor must be an integer' });\n  }\n  const { rows } = await pool.query(\n    'SELECT id, customer_id, total FROM orders WHERE ($1::bigint IS NULL OR id < $1) ORDER BY id DESC LIMIT $2',\n    [cursor, limit + 1],\n  );\n  const hasMore = rows.length > limit;\n  const items = hasMore ? rows.slice(0, limit) : rows;\n  res.json({ items, nextCursor: hasMore ? items[items.length - 1].id : null });\n});\n```\n\n**Explanation:** This uses cursor pagination, which stays fast on large tables and is stable when new rows arrive, unlike offset pagination. The query asks for one extra row to learn whether another page exists without running a count query. The limit is capped to protect the database, input is validated, and values are passed as query parameters, which prevents SQL injection. The query is fast only if `id` is indexed, which a primary key already provides.",
+    "difficulty": "Medium",
+    "tags": [
+      "Express",
+      "Cursor Pagination",
+      "Zod"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-stream-csv-to-ndjson",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Convert a huge CSV file to newline-delimited JSON without loading it into memory.",
+    "answer": "```ts\nimport { createReadStream, createWriteStream } from 'fs';\nimport { createInterface } from 'readline';\n\nasync function csvToNdjson(input: string, output: string) {\n  const lines = createInterface({ input: createReadStream(input), crlfDelay: Infinity });\n  const out = createWriteStream(output);\n  let headers: string[] | null = null;\n\n  for await (const line of lines) {\n    if (!headers) { headers = line.split(','); continue; }\n    const values = line.split(',');\n    const record = Object.fromEntries(headers.map((h, i) => [h, values[i]]));\n    if (!out.write(JSON.stringify(record) + '\\n')) {\n      await new Promise((resolve) => out.once('drain', resolve));\n    }\n  }\n  out.end();\n}\n```\n\n**Explanation:** The file is read line by line, so memory use stays flat regardless of file size. When `write` returns `false`, the output buffer is full, so the loop waits for the `drain` event, which is backpressure in practice. The simple `split(',')` breaks on quoted fields that contain commas, so a real solution would use a CSV parsing library, and the error handling and closing of both streams would be done with `pipeline`.",
+    "difficulty": "Medium",
+    "tags": [
+      "Streams",
+      "CSV",
+      "NDJSON",
+      "Backpressure"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-payment-webhook-db-tx",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Process a payment webhook idempotently inside a database transaction.",
+    "answer": "```ts\napp.post('/webhooks/payments', express.raw({ type: 'application/json' }), async (req, res) => {\n  if (!isValidSignature(req.body, req.header('x-signature'))) return res.sendStatus(401);\n  const event = JSON.parse(req.body.toString('utf8'));\n\n  const client = await pool.connect();\n  try {\n    await client.query('BEGIN');\n    const inserted = await client.query(\n      'INSERT INTO webhook_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING RETURNING event_id',\n      [event.id],\n    );\n    if (inserted.rowCount === 1 && event.type === 'payment.captured') {\n      await client.query(\n        `UPDATE orders SET status = 'paid', paid_at = now()\n         WHERE gateway_order_id = $1 AND status <> 'paid'`,\n        [event.data.orderId],\n      );\n    }\n    await client.query('COMMIT');\n    res.sendStatus(200);\n  } catch (err) {\n    await client.query('ROLLBACK');\n    res.sendStatus(500);\n  } finally {\n    client.release();\n  }\n});\n```\n\n**Explanation:** The event ID is inserted with a unique constraint in the same transaction as the order update, so either both happen or neither does, and a duplicate delivery inserts nothing and changes nothing but still receives a 200 response. The update only moves an order that is not yet paid, which protects against out-of-order events. Returning 500 on failure makes the provider retry later. A more complete version would check how many rows the update touched and park the event if the order does not exist yet, and would do slow work in a queue after the commit.",
+    "difficulty": "Hard",
+    "tags": [
+      "Webhooks",
+      "Payments",
+      "Transactions",
+      "Idempotency"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-express-firebase-verify-middleware",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Write Express middleware that verifies a Firebase ID token.",
+    "answer": "```ts\nimport { getAuth } from 'firebase-admin/auth';\nimport { Request, Response, NextFunction } from 'express';\n\nexport async function firebaseAuth(req: Request, res: Response, next: NextFunction) {\n  const header = req.header('authorization') ?? '';\n  const token = header.startsWith('Bearer ') ? header.slice(7) : null;\n  if (!token) return res.status(401).json({ message: 'Missing token' });\n  try {\n    const decoded = await getAuth().verifyIdToken(token, true);\n    (req as any).user = { uid: decoded.uid, role: decoded.role };\n    next();\n  } catch {\n    res.status(401).json({ message: 'Invalid or expired token' });\n  }\n}\n```\n\n**Explanation:** The Admin SDK checks the signature, expiry, audience and issuer of the token, and the second argument also checks whether the user's tokens were revoked, at the cost of an extra call. The user ID and the role come only from the verified token and never from the request body. Roles are custom claims that the backend sets through the Admin SDK, and a route that needs a particular role can check `req.user.role` in a second middleware.",
+    "difficulty": "Medium",
+    "tags": [
+      "Express",
+      "Firebase Auth",
+      "Middleware"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-socketio-rooms-redis-adapter",
+    "topic": "Coding",
+    "category": "Node Coding",
+    "question": "Set up authenticated Socket.IO with rooms and the Redis adapter.",
+    "answer": "```ts\nimport { Server } from 'socket.io';\nimport { createAdapter } from '@socket.io/redis-adapter';\nimport { createClient } from 'redis';\n\nconst io = new Server(httpServer, { cors: { origin: process.env.APP_ORIGIN } });\nconst pub = createClient({ url: process.env.REDIS_URL });\nconst sub = pub.duplicate();\nawait Promise.all([pub.connect(), sub.connect()]);\nio.adapter(createAdapter(pub, sub));\n\nio.use(async (socket, next) => {\n  try {\n    const user = await verifyToken(socket.handshake.auth.token);\n    socket.data.userId = user.uid;\n    next();\n  } catch {\n    next(new Error('unauthorized'));\n  }\n});\n\nio.on('connection', (socket) => {\n  socket.join(`user:${socket.data.userId}`);\n});\n\n// from any server instance:\nio.to(`user:${userId}`).emit('notification', payload);\n```\n\n**Explanation:** The handshake middleware rejects unauthenticated connections before any event is processed, and the user ID is stored on the socket from the verified token. Each user joins a private room, so any server instance can notify a user with one call, and the Redis adapter delivers that event to whichever server holds the user's connection. The CORS origin is an explicit allow-list, and in production the load balancer must support WebSockets and sticky sessions if long polling is enabled.",
+    "difficulty": "Hard",
+    "tags": [
+      "Socket.IO",
+      "Redis Adapter",
+      "JWT",
+      "Rooms"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "coding-sql-coding-1mvmzqx",
     "topic": "Coding",
     "category": "SQL Coding",
@@ -9102,6 +13027,120 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-code-sql-hourly-agg-latest-reading",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "question": "Write SQL for hourly aggregates and for the latest reading of each point.",
+    "answer": "```sql\nSELECT date_trunc('hour', ts) AS bucket,\n       avg(value) AS avg_value,\n       min(value) AS min_value,\n       max(value) AS max_value\nFROM readings\nWHERE point_id = $1 AND ts >= now() - interval '7 days'\nGROUP BY bucket\nORDER BY bucket;\n\nSELECT DISTINCT ON (point_id) point_id, ts, value\nFROM readings\nWHERE point_id = ANY($1)\nORDER BY point_id, ts DESC;\n```\n\n**Explanation:** The first query groups readings into hourly buckets and returns the average, minimum and maximum for a week, and the time filter lets partition pruning skip old partitions. The second query uses `DISTINCT ON` to return only the newest row for each point, and it is fast with an index on the point and timestamp in descending order. For dashboards that run these queries often, I would precompute the aggregates in a rollup table or a continuous aggregate.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL",
+      "PostgreSQL",
+      "DISTINCT ON",
+      "date_trunc"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-sql-share-of-spend-inactive-customers",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "question": "Write SQL for share of total spend and for customers with no recent orders.",
+    "answer": "```sql\nSELECT customer_id,\n       SUM(total) AS spend,\n       ROUND(100.0 * SUM(total) / SUM(SUM(total)) OVER (), 2) AS pct_of_total,\n       RANK() OVER (ORDER BY SUM(total) DESC) AS spend_rank\nFROM orders\nGROUP BY customer_id;\n\nSELECT c.id, c.name\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1 FROM orders o\n  WHERE o.customer_id = c.id AND o.created_at >= now() - interval '30 days'\n);\n```\n\n**Explanation:** The first query groups by customer and then applies window functions over the grouped result, so `SUM(SUM(total)) OVER ()` gives the grand total for the percentage, and `RANK` orders customers by spend. The second query uses `NOT EXISTS`, which is clear and performs well with an index on `orders(customer_id, created_at)`. It also handles customers with no orders at all, which a naive inner join would miss.",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL",
+      "Window Functions",
+      "NOT EXISTS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-sql-customers-never-ordered",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "question": "SQL: Find customers who have never placed an order.",
+    "answer": "```sql\nSELECT c.id, c.name\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL;\n```",
+    "difficulty": "Easy",
+    "tags": [
+      "SQL",
+      "LEFT JOIN",
+      "NOT EXISTS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-sql-top-3-earners-dept",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "question": "SQL: Find the top 3 earners in each department.",
+    "answer": "```sql\nSELECT * FROM (\n  SELECT name, dept, salary,\n         DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS rnk\n  FROM employees\n) t\nWHERE rnk <= 3;\n```",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL",
+      "DENSE_RANK",
+      "Window Functions"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-sql-running-total-per-day",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "question": "SQL: Compute a running total of order amounts per day.",
+    "answer": "```sql\nSELECT created_at::date AS day,\n       SUM(total) AS daily_total,\n       SUM(SUM(total)) OVER (ORDER BY created_at::date) AS running_total\nFROM orders\nGROUP BY created_at::date\nORDER BY day;\n```",
+    "difficulty": "Medium",
+    "tags": [
+      "SQL",
+      "Window Functions",
+      "SUM OVER"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-mongo-agg-total-spend",
+    "topic": "Coding",
+    "category": "SQL Coding",
+    "question": "MongoDB aggregation: total spend and order count per customer, highest first",
+    "answer": "```js\ndb.orders.aggregate([\n  { $match: { status: 'completed' } },\n  { $group: { _id: '$customerId', totalSpend: { $sum: '$total' }, orders: { $sum: 1 } } },\n  { $sort: { totalSpend: -1 } },\n  { $limit: 10 },\n  { $lookup: { from: 'customers', localField: '_id', foreignField: '_id', as: 'customer' } },\n]);\n```\n\nPut `$match` first so it can use an index and reduce the documents the later stages process.",
+    "difficulty": "Medium",
+    "tags": [
+      "MongoDB",
+      "Aggregation Pipeline"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "coding-debugging-vo9r7k",
     "topic": "Coding",
     "category": "Debugging",
@@ -9156,11 +13195,434 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "prep-code-out-node-event-loop",
+    "topic": "Coding",
+    "category": "Output Prediction",
+    "question": "What does this Node.js event loop snippet print (sync vs process.nextTick vs Promise vs setTimeout vs setImmediate)?",
+    "answer": "```js\nconsole.log('start');\nsetTimeout(() => console.log('timeout'), 0);\nsetImmediate(() => console.log('immediate'));\nprocess.nextTick(() => console.log('nextTick'));\nPromise.resolve().then(() => console.log('promise'));\n(async () => {\n  console.log('async start');\n  await null;\n  console.log('async end');\n})();\nconsole.log('end');\n```\n\n**Explanation:** The output begins with `start`, `async start` and `end`, because all synchronous code runs first and an async function runs synchronously until its first `await`. Then the `nextTick` queue runs, which prints `nextTick`, and after that the promise microtasks run in the order they were queued, which prints `promise` and then `async end`. Finally the event loop reaches the timers and check phases, printing `timeout` and `immediate`. From the main module the order of those last two is not guaranteed, although `timeout` usually comes first, and you should say so.",
+    "difficulty": "Hard",
+    "tags": [
+      "Node.js",
+      "Event Loop",
+      "nextTick",
+      "Promises"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-out-var-vs-let-loop",
+    "topic": "Coding",
+    "category": "Output Prediction",
+    "question": "What does var vs let inside a for-loop with setTimeout print, and why?",
+    "answer": "```js\nfor (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}\n```\n\n**Answer:** `3 3 3`. `var` is function scoped, so all three callbacks share one `i`, and it is already 3 when the timers fire. Changing `var` to `let` prints `0 1 2`, because `let` creates a new binding for each loop iteration.",
+    "difficulty": "Easy",
+    "tags": [
+      "JavaScript",
+      "Closures",
+      "var",
+      "let"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-out-hoisting-tdz",
+    "topic": "Coding",
+    "category": "Output Prediction",
+    "question": "What does accessing var vs let before its declaration print (hoisting vs temporal dead zone)?",
+    "answer": "```js\nconsole.log(a);\nvar a = 1;\n\nconsole.log(b);\nlet b = 2;\n```\n\n**Answer:** The first prints `undefined` because `var` declarations are hoisted and initialised with `undefined`. The second throws `ReferenceError`, because `let` is hoisted but sits in the temporal dead zone until its declaration line runs.",
+    "difficulty": "Easy",
+    "tags": [
+      "JavaScript",
+      "Hoisting",
+      "TDZ",
+      "let"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-out-coercion-quirks",
+    "topic": "Coding",
+    "category": "Output Prediction",
+    "question": "Predict the JavaScript output of floating point math, typeof null, and array/string coercion.",
+    "answer": "```js\nconsole.log(0.1 + 0.2 === 0.3);\nconsole.log(typeof null);\nconsole.log([] + []);\nconsole.log([1, 2, 3] + [4]);\nconsole.log('5' - 2, '5' + 2);\n```\n\n**Answer:** `false` (floating point error: the sum is 0.30000000000000004), `'object'` (a long-standing language quirk), `''` (both arrays become empty strings), `'1,2,34'` (arrays become strings and are concatenated), and `3 '52'` (minus converts to numbers, plus concatenates when one side is a string).",
+    "difficulty": "Easy",
+    "tags": [
+      "JavaScript",
+      "Type Coercion",
+      "Floating Point"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-out-arrow-vs-regular-this",
+    "topic": "Coding",
+    "category": "Output Prediction",
+    "question": "What does regular method vs arrow function this binding print inside an object literal?",
+    "answer": "```js\nconst obj = {\n  name: 'A',\n  regular() { return this.name; },\n  arrow: () => this.name,\n};\nconsole.log(obj.regular(), obj.arrow());\n```\n\n**Answer:** `'A' undefined`. A regular method gets `this` from how it is called (`obj`). An arrow function has no `this` of its own and uses the one from where it was defined, which here is the module scope, not `obj`.",
+    "difficulty": "Easy",
+    "tags": [
+      "JavaScript",
+      "this",
+      "Arrow Functions"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-out-async-await-order",
+    "topic": "Coding",
+    "category": "Output Prediction",
+    "question": "What does calling an async function with await null log in order?",
+    "answer": "```js\nasync function f() {\n  console.log('1');\n  await null;\n  console.log('2');\n}\nconsole.log('3');\nf();\nconsole.log('4');\n```\n\n**Answer:** `3 1 4 2`. `f()` runs synchronously until its first `await`, so it prints 1. The rest of the function is queued as a microtask, so 4 prints first and 2 comes last.",
+    "difficulty": "Easy",
+    "tags": [
+      "JavaScript",
+      "async/await",
+      "Microtasks"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-dsa-valid-parentheses",
+    "topic": "Coding",
+    "category": "Data Structures and Algorithms",
+    "question": "Valid parentheses in TypeScript/JavaScript.",
+    "answer": "Given a string of `()[]{}`, check if brackets are balanced.\n\n```ts\nfunction isValid(s: string): boolean {\n  const pairs: Record<string, string> = { ')': '(', ']': '[', '}': '{' };\n  const stack: string[] = [];\n  for (const ch of s) {\n    if (ch in pairs) {\n      if (stack.pop() !== pairs[ch]) return false;\n    } else {\n      stack.push(ch);\n    }\n  }\n  return stack.length === 0;\n}\n```\n\n**Complexity:** O(n) time, O(n) space. Push opening brackets; every closing bracket must match the most recent opening one.",
+    "difficulty": "Easy",
+    "tags": [
+      "Stack",
+      "Strings",
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-dsa-first-unique-char",
+    "topic": "Coding",
+    "category": "Data Structures and Algorithms",
+    "question": "First non-repeating character in a string.",
+    "answer": "```ts\nfunction firstUnique(s: string): number {\n  const count = new Map<string, number>();\n  for (const ch of s) count.set(ch, (count.get(ch) ?? 0) + 1);\n  for (let i = 0; i < s.length; i++) {\n    if (count.get(s[i]) === 1) return i;\n  }\n  return -1;\n}\n```\n\n**Complexity:** O(n) time, O(k) space where k is the alphabet size. Two passes: count, then find the first with count 1.",
+    "difficulty": "Easy",
+    "tags": [
+      "Hash Map",
+      "Strings",
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-dsa-palindrome-alnum",
+    "topic": "Coding",
+    "category": "Data Structures and Algorithms",
+    "question": "Check if a string is a palindrome ignoring case and non-alphanumeric characters.",
+    "answer": "```ts\nfunction isPalindrome(s: string): boolean {\n  let l = 0, r = s.length - 1;\n  const isAlnum = (c: string) => /[a-z0-9]/i.test(c);\n  while (l < r) {\n    while (l < r && !isAlnum(s[l])) l++;\n    while (l < r && !isAlnum(s[r])) r--;\n    if (s[l].toLowerCase() !== s[r].toLowerCase()) return false;\n    l++; r--;\n  }\n  return true;\n}\n```\n\n**Complexity:** O(n) time, O(1) space. Two pointers from both ends, skipping characters that do not count.",
+    "difficulty": "Easy",
+    "tags": [
+      "Two Pointers",
+      "Strings",
+      "Palindrome"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-dsa-kadane-max-subarray",
+    "topic": "Coding",
+    "category": "Data Structures and Algorithms",
+    "question": "Maximum subarray sum (Kadane's algorithm).",
+    "answer": "```ts\nfunction maxSubArray(nums: number[]): number {\n  let best = nums[0], current = nums[0];\n  for (let i = 1; i < nums.length; i++) {\n    current = Math.max(nums[i], current + nums[i]);\n    best = Math.max(best, current);\n  }\n  return best;\n}\n```\n\n**Complexity:** O(n) time, O(1) space. At each element decide whether to extend the running subarray or start a new one at this element. For `[-2,1,-3,4,-1,2,1,-5,4]` the answer is 6 (`[4,-1,2,1]`).",
+    "difficulty": "Medium",
+    "tags": [
+      "Kadane",
+      "Dynamic Programming",
+      "Arrays"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-dsa-merge-intervals",
+    "topic": "Coding",
+    "category": "Data Structures and Algorithms",
+    "question": "Merge overlapping intervals.",
+    "answer": "```ts\nfunction merge(intervals: number[][]): number[][] {\n  if (intervals.length === 0) return [];\n  const sorted = [...intervals].sort((a, b) => a[0] - b[0]);\n  const result: number[][] = [sorted[0]];\n  for (let i = 1; i < sorted.length; i++) {\n    const last = result[result.length - 1];\n    if (sorted[i][0] <= last[1]) {\n      last[1] = Math.max(last[1], sorted[i][1]);\n    } else {\n      result.push(sorted[i]);\n    }\n  }\n  return result;\n}\n```\n\n**Complexity:** O(n log n) because of the sort. `[[1,3],[2,6],[8,10]]` becomes `[[1,6],[8,10]]`.",
+    "difficulty": "Medium",
+    "tags": [
+      "Intervals",
+      "Sorting",
+      "Arrays"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-dsa-binary-search",
+    "topic": "Coding",
+    "category": "Data Structures and Algorithms",
+    "question": "Implement binary search.",
+    "answer": "```ts\nfunction binarySearch(arr: number[], target: number): number {\n  let lo = 0, hi = arr.length - 1;\n  while (lo <= hi) {\n    const mid = lo + Math.floor((hi - lo) / 2);\n    if (arr[mid] === target) return mid;\n    if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}\n```\n\n**Complexity:** O(log n) time, O(1) space. The array must be sorted. Computing `mid` as `lo + (hi - lo) / 2` avoids overflow in languages with fixed-size integers.",
+    "difficulty": "Easy",
+    "tags": [
+      "Binary Search",
+      "Arrays"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-dsa-reverse-linked-list",
+    "topic": "Coding",
+    "category": "Data Structures and Algorithms",
+    "question": "Reverse a singly linked list.",
+    "answer": "```ts\nclass ListNode { constructor(public val: number, public next: ListNode | null = null) {} }\n\nfunction reverseList(head: ListNode | null): ListNode | null {\n  let prev: ListNode | null = null;\n  let cur = head;\n  while (cur) {\n    const next = cur.next;\n    cur.next = prev;\n    prev = cur;\n    cur = next;\n  }\n  return prev;\n}\n```\n\n**Complexity:** O(n) time, O(1) space. Save `next`, point `cur` backwards, then move both pointers forward.",
+    "difficulty": "Easy",
+    "tags": [
+      "Linked List",
+      "Pointers"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-dsa-lru-cache",
+    "topic": "Coding",
+    "category": "Data Structures and Algorithms",
+    "question": "Implement an LRU cache in O(1) time.",
+    "answer": "```ts\nclass LRUCache<K, V> {\n  private map = new Map<K, V>();\n  constructor(private capacity: number) {}\n\n  get(key: K): V | undefined {\n    if (!this.map.has(key)) return undefined;\n    const value = this.map.get(key)!;\n    this.map.delete(key);\n    this.map.set(key, value); // move to most recent\n    return value;\n  }\n\n  put(key: K, value: V): void {\n    if (this.map.has(key)) this.map.delete(key);\n    else if (this.map.size >= this.capacity) {\n      const oldest = this.map.keys().next().value as K;\n      this.map.delete(oldest);\n    }\n    this.map.set(key, value);\n  }\n}\n```\n\n**Complexity:** O(1) for both operations. A JavaScript `Map` remembers insertion order, so the first key is always the least recently used. The classic alternative is a hash map plus a doubly linked list.",
+    "difficulty": "Hard",
+    "tags": [
+      "LRU Cache",
+      "Map",
+      "Data Structures"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-sliding-window-average",
+    "topic": "Coding",
+    "category": "Data Structures and Algorithms",
+    "question": "Compute a sliding-window average over a stream of sensor readings.",
+    "answer": "```ts\nclass SlidingAverage {\n  private items: { ts: number; v: number }[] = [];\n  private head = 0;\n  private sum = 0;\n\n  constructor(private windowMs: number) {}\n\n  add(ts: number, v: number): number {\n    this.items.push({ ts, v });\n    this.sum += v;\n    while (this.items[this.head].ts <= ts - this.windowMs) {\n      this.sum -= this.items[this.head].v;\n      this.head++;\n    }\n    if (this.head > 1000 && this.head * 2 > this.items.length) {\n      this.items = this.items.slice(this.head);\n      this.head = 0;\n    }\n    return this.sum / (this.items.length - this.head);\n  }\n}\n```\n\n**Explanation:** The class keeps a running sum and moves a head pointer past expired readings, so each reading is added once and removed once, which makes the cost constant on average for each new value. Using a head index avoids the slow `shift` operation on large arrays, and the occasional slice frees old entries. The assumptions to state are that readings arrive in time order, and that for out-of-order data you would use event-time windows in a stream processor.",
+    "difficulty": "Medium",
+    "tags": [
+      "Sliding Window",
+      "Streaming",
+      "IoT"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-dsa-longest-substring-no-repeat",
+    "topic": "Coding",
+    "category": "Data Structures and Algorithms",
+    "question": "Find the length of the longest substring without repeating characters.",
+    "answer": "```ts\nfunction lengthOfLongestSubstring(s: string): number {\n  const lastSeen = new Map<string, number>();\n  let start = 0;\n  let best = 0;\n  for (let i = 0; i < s.length; i++) {\n    const previous = lastSeen.get(s[i]);\n    if (previous !== undefined && previous >= start) start = previous + 1;\n    lastSeen.set(s[i], i);\n    best = Math.max(best, i - start + 1);\n  }\n  return best;\n}\n```\n\n**Explanation:** This is a sliding window. The window start moves just past the previous occurrence of a repeated character, and the best length is updated at every step. It runs in linear time and uses space proportional to the alphabet size. For the input `abcabcbb` the answer is 3.",
+    "difficulty": "Medium",
+    "tags": [
+      "Sliding Window",
+      "Strings",
+      "TypeScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-dsa-top-k-frequent",
+    "topic": "Coding",
+    "category": "Data Structures and Algorithms",
+    "question": "Return the k most frequent numbers in an array.",
+    "answer": "```ts\nfunction topKFrequent(nums: number[], k: number): number[] {\n  const freq = new Map<number, number>();\n  for (const n of nums) freq.set(n, (freq.get(n) ?? 0) + 1);\n\n  const buckets: number[][] = Array.from({ length: nums.length + 1 }, () => []);\n  for (const [n, count] of freq) buckets[count].push(n);\n\n  const result: number[] = [];\n  for (let c = buckets.length - 1; c >= 0 && result.length < k; c--) {\n    result.push(...buckets[c]);\n  }\n  return result.slice(0, k);\n}\n```\n\n**Explanation:** Counting takes linear time, and the bucket array, indexed by frequency, avoids sorting, so the whole solution is linear in time and space. The straightforward alternative is sorting the entries by count, which costs `n log n`, and a min-heap of size k costs `n log k`. Mentioning all three options shows that you understand the trade-offs.",
+    "difficulty": "Medium",
+    "tags": [
+      "Bucket Sort",
+      "Hash Map",
+      "Arrays"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-nestjs-tenant-guard-decorator",
+    "topic": "Coding",
+    "category": "NestJS Coding",
+    "question": "Write a NestJS guard and decorator that give controllers the tenant from the verified token.",
+    "answer": "```ts\nimport { CanActivate, Controller, ExecutionContext, ForbiddenException, Get, Injectable, UseGuards, createParamDecorator } from '@nestjs/common';\n\n@Injectable()\nexport class TenantGuard implements CanActivate {\n  canActivate(ctx: ExecutionContext): boolean {\n    const req = ctx.switchToHttp().getRequest();\n    const tenantId = req.user?.tenantId; // set by the JWT guard from the verified token\n    if (!tenantId) throw new ForbiddenException('No tenant in token');\n    req.tenantId = tenantId;\n    return true;\n  }\n}\n\nexport const TenantId = createParamDecorator((_data: unknown, ctx: ExecutionContext) =>\n  ctx.switchToHttp().getRequest().tenantId as string);\n\n@Controller('equipment')\n@UseGuards(JwtAuthGuard, TenantGuard)\nexport class EquipmentController {\n  constructor(private readonly service: EquipmentService) {}\n\n  @Get()\n  list(@TenantId() tenantId: string) {\n    return this.service.list(tenantId);\n  }\n}\n```\n\n**Explanation:** The tenant comes only from the verified token and never from the request body or query, and the guard rejects a token without a tenant. The decorator gives each handler the tenant in a clean way, and the service passes it to every query. To avoid passing the tenant through every function, I would use `AsyncLocalStorage`, for example through the `nestjs-cls` package, and to enforce isolation in the database as well, I would combine this with PostgreSQL row-level security, as in the next problem.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS",
+      "Guard",
+      "Decorator",
+      "Multi-Tenant"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-nestjs-post-dto-validation",
+    "topic": "Coding",
+    "category": "NestJS Coding",
+    "question": "NestJS: Create a POST endpoint with DTO validation.",
+    "answer": "```ts\n// create-order.dto.ts\nexport class CreateOrderDto {\n  @IsString() @IsNotEmpty() customerId: string;\n  @IsArray() @ArrayMinSize(1) items: string[];\n  @IsNumber() @Min(1) total: number;\n}\n\n// orders.controller.ts\n@Controller('orders')\nexport class OrdersController {\n  constructor(private readonly orders: OrdersService) {}\n\n  @Post()\n  create(@Body() dto: CreateOrderDto) {\n    return this.orders.create(dto);\n  }\n}\n\n// main.ts\napp.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));\n```\n\n`whitelist: true` strips properties not in the DTO, and `transform: true` converts payloads into DTO instances and types. Invalid input returns 400 before the service runs.",
+    "difficulty": "Easy",
+    "tags": [
+      "NestJS",
+      "DTO",
+      "class-validator",
+      "Controller"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-nestjs-timing-interceptor",
+    "topic": "Coding",
+    "category": "NestJS Coding",
+    "question": "NestJS: Write an interceptor that logs how long each request takes.",
+    "answer": "```ts\n@Injectable()\nexport class TimingInterceptor implements NestInterceptor {\n  intercept(ctx: ExecutionContext, next: CallHandler): Observable<any> {\n    const start = Date.now();\n    const req = ctx.switchToHttp().getRequest();\n    return next.handle().pipe(\n      tap(() => console.log(`${req.method} ${req.url} ${Date.now() - start}ms`)),\n    );\n  }\n}\n```\n\nRegister it with `@UseInterceptors(TimingInterceptor)` on a controller or globally with `app.useGlobalInterceptors(...)`. Request order in Nest: middleware, guards, interceptors (before), pipes, handler, interceptors (after), exception filters on errors.",
+    "difficulty": "Medium",
+    "tags": [
+      "NestJS",
+      "Interceptor",
+      "RxJS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r1",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-fastapi-di-validation",
+    "topic": "Coding",
+    "category": "Python and FastAPI Coding",
+    "question": "Write a FastAPI endpoint with validation and dependency injection.",
+    "answer": "```python\nfrom fastapi import FastAPI, Depends, HTTPException\nfrom pydantic import BaseModel, Field\n\napp = FastAPI()\n\nclass AskRequest(BaseModel):\n    question: str = Field(min_length=3, max_length=500)\n    top_k: int = Field(default=5, ge=1, le=20)\n\ndef get_retriever():\n    return retriever_instance\n\n@app.post('/ask')\nasync def ask(body: AskRequest, retriever=Depends(get_retriever)):\n    chunks = await retriever.search(body.question, body.top_k)\n    if not chunks:\n        raise HTTPException(status_code=404, detail='No reliable article found')\n    answer = await generate_answer(body.question, chunks)\n    return {'answer': answer, 'references': [c.article_number for c in chunks]}\n```\n\n**Explanation:** The Pydantic model validates the request body and FastAPI returns a 422 error automatically if the question is too short or `top_k` is out of range. `Depends` supplies the retriever, so tests can replace it with a fake. When retrieval finds nothing, the endpoint returns a clear 404 instead of letting the model guess, and every answer includes its references. The endpoint is asynchronous, so the retriever and generator must be non-blocking, otherwise they should run in a thread pool.",
+    "difficulty": "Medium",
+    "tags": [
+      "FastAPI",
+      "Pydantic",
+      "Depends",
+      "Python"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-code-python-async-concurrent-fetch",
+    "topic": "Coding",
+    "category": "Python and FastAPI Coding",
+    "question": "Fetch many URLs concurrently in Python with a limit.",
+    "answer": "```python\nimport asyncio\nimport httpx\n\nasync def fetch_all(urls: list[str], limit: int = 5) -> list[dict]:\n    semaphore = asyncio.Semaphore(limit)\n    async with httpx.AsyncClient(timeout=10) as client:\n        async def fetch(url: str) -> dict:\n            async with semaphore:\n                response = await client.get(url)\n                response.raise_for_status()\n                return response.json()\n        return await asyncio.gather(*(fetch(u) for u in urls))\n```\n\n**Explanation:** All fetches are started together, but the semaphore lets only five run at a time, which protects the remote service and your own resources. One shared client reuses connections, and every request has a timeout. With `gather`, the first exception propagates, so if partial results are acceptable, pass `return_exceptions=True` and handle the failures afterwards. This is the same idea as the promise pool in Node.",
+    "difficulty": "Medium",
+    "tags": [
+      "Python",
+      "asyncio",
+      "Semaphore",
+      "httpx"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-melonleaf-r2",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "hr-behavioral-motivation-and-fit-173xakt",
     "topic": "HR Behavioral",
     "category": "Motivation and Fit",
     "question": "Why are you looking for a change?",
-    "answer": "I am grateful for what I have learned in my current role, and now I am looking for larger technical challenges, stronger architecture ownership, and broader cloud-native exposure aligned with long-term growth.",
+    "answer": "I've enjoyed growing on complex integrations and AI/Insights platforms at my current company, and now I'm looking for a role with deeper architecture ownership, higher-scale distributed systems, and strong engineering leadership opportunities where I can stay hands-on while mentoring and driving long-term platform quality.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -9175,7 +13637,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "HR Behavioral",
     "category": "Motivation and Fit",
     "question": "Why this company?",
-    "answer": "The role aligns with my interest in enterprise-scale engineering and modern architecture, and I am motivated by opportunities to solve complex real-world problems with strong teams.",
+    "answer": "Two things stand out: first, your stack—TypeScript, React/Next.js, Node.js/NestJS, PostgreSQL, and cloud-native Kubernetes—matches what I build with every day so I can contribute immediately. Second, the scale and real-world engineering challenges around reliability, multi-tenancy, and architecture ownership match the exact step I want next in my career.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -9441,11 +13903,66 @@ window.QUESTIONS_V2_DATA = [
     "updatedAt": ""
   },
   {
+    "id": "hr-behavioral-behavioral-questions-1acxar1",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "question": "Describe a challenging situation you handled.",
+    "answer": "Situation: a production API became slow. Task: quickly identify root cause and stabilize service. Action: analyzed logs and execution plans, optimized SQL and indexing, validated performance. Result: response time improved and production stabilized.",
+    "difficulty": "Medium",
+    "tags": [
+      "HR Behavioral"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "prep-lead-disagreement-po-team",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "question": "Tell me about a time you disagreed with a product owner or another team.",
+    "answer": "Describe a case where you understood the other side's goal, brought evidence such as a prototype, data or a risk assessment, and proposed options with trade-offs, instead of just saying no. Show that you reached a decision that served the business, and that you committed to it even where it was not your first choice.",
+    "difficulty": "Medium",
+    "tags": [
+      "Behavioral",
+      "Conflict Resolution",
+      "STAR"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-comms-bug-reaches-prod",
+    "topic": "HR Behavioral",
+    "category": "Behavioral Questions",
+    "question": "A bug from your change reaches production. How do you handle it?",
+    "answer": "I would tell the team immediately and take ownership. I would mitigate first by rolling back or switching the feature off, and then fix the bug with a test that proves it is gone. Afterwards, I would join the blameless post-mortem to explain what happened, why it was not caught, and which concrete changes, such as a new test, check or pipeline step, will prevent it. A calm and factual response builds trust.",
+    "difficulty": "Medium",
+    "tags": [
+      "Ownership",
+      "Post-Mortem",
+      "Incidents"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
     "id": "hr-behavioral-career-questions-t2rw1u",
     "topic": "HR Behavioral",
     "category": "Career Questions",
     "question": "Where do you see yourself in five years?",
-    "answer": "In a senior technical role where I contribute to architecture decisions, mentor engineers, and build scalable enterprise systems.",
+    "answer": "Over the next five years I want to grow into a Staff / Technical Lead role where I stay hands-on on critical architecture and code while raising the engineering bar for the team—owning system boundaries, guiding reliability and observability standards, and mentoring senior and mid-level developers.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -9460,7 +13977,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "HR Behavioral",
     "category": "Career Questions",
     "question": "What are your strengths?",
-    "answer": "Backend engineering, API design, performance optimization, ownership, and problem-solving under production constraints.",
+    "answer": "My core strengths are end-to-end full-stack ownership across TypeScript/Node.js/React/PostgreSQL, pragmatic performance debugging—like cutting ServiceNow API/DB bottlenecks by 40%—and turning ambiguous workflows into clean, reliable automation with strong error handling and observability.",
     "difficulty": "Easy",
     "tags": [],
     "companies": [],
@@ -9475,7 +13992,7 @@ window.QUESTIONS_V2_DATA = [
     "topic": "HR Behavioral",
     "category": "Career Questions",
     "question": "What is one weakness and how are you improving it?",
-    "answer": "Earlier I over-invested in implementation perfection. I now balance engineering quality with delivery timelines by prioritizing business value and iterative improvements.",
+    "answer": "Earlier in my career I sometimes spent too long polishing low-impact abstractions or trying to fix everything before asking for alignment. I actively counter that now by timeboxing investigations, aligning early on scope and acceptance criteria with product, and shipping clean iterative slices guarded by tests and feature flags.",
     "difficulty": "Medium",
     "tags": [],
     "companies": [],
@@ -9510,6 +14027,290 @@ window.QUESTIONS_V2_DATA = [
       "data-integration-service/src/utils/service-now-url.util.ts"
     ],
     "source": "tensai",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-fit-six-vs-eight-years",
+    "topic": "HR Behavioral",
+    "category": "Career Questions",
+    "question": "The job description asks for 7 to 8+ years and you have about six. Why are you a fit?",
+    "answer": "\"My experience is about six years, but it is end to end: I've owned features from the UI through the API and database to deployment. The core of your list, TypeScript, Node.js, REST APIs, SQL and NoSQL databases, Docker and Kubernetes, is what I work with every day, so I can contribute from the first week. Where I'm newer, such as Angular or regulated documentation, I learn fast and I'm upfront about it.\" Say it calmly and move on; do not apologise for the number.",
+    "difficulty": "Easy",
+    "tags": [
+      "Experience",
+      "Role Fit"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-fit-react-to-angular",
+    "topic": "HR Behavioral",
+    "category": "Career Questions",
+    "question": "We use Angular. You have React experience. How will you cope?",
+    "answer": "\"The concepts transfer well, because both frameworks are built around components, inputs and state, routing, forms and TypeScript. The main difference is that Angular is a complete framework with dependency injection, RxJS, a command-line tool and decorators, while React is a library built around hooks. In practice I would map what I know to the Angular equivalents: component state or signals instead of `useState`, injectable services instead of Context, lifecycle hooks and RxJS subscriptions instead of `useEffect`, and the Angular Router instead of React Router. I have not shipped Angular to production, so I would start with a small feature, read the team's conventions and pair with a teammate on my first pull requests.\"",
+    "difficulty": "Easy",
+    "tags": [
+      "Angular",
+      "React",
+      "TypeScript",
+      "Adaptability"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-test-junit-mocha-adapt",
+    "topic": "HR Behavioral",
+    "category": "Career Questions",
+    "question": "The JD lists JUnit and Mocha. Have you used them?",
+    "answer": "I would be direct and say: \"My hands-on experience is with Jest. Mocha follows the same model with a different runner, using describe and it blocks, an assertion library such as Chai and a mocking library such as Sinon, so I can use it immediately. JUnit is the Java equivalent, and I understand the same concepts of the test lifecycle, assertions, mocking with Mockito, and running tests in CI.\"",
+    "difficulty": "Easy",
+    "tags": [
+      "JUnit",
+      "Mocha",
+      "Jest",
+      "Testing"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-fullstack-scenarios",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-lead-experience",
+    "topic": "HR Behavioral",
+    "category": "Engineering Leadership",
+    "question": "What leadership experience do you have?",
+    "answer": "\"I would describe it through what I have actually done. I've owned modules and features end to end, proposed designs and explained their trade-offs, reviewed teammates' code, helped colleagues get unblocked, and coordinated with product, QA and other teams to deliver. I've not always had the lead title, and I'm upfront about that, but the work of a lead, which is making design decisions, setting the quality bar and owning delivery, is what I have been doing and want to do formally.\" Replace the general statements with two or three real examples from your own work, and remove anything that is not true for you.",
+    "difficulty": "Medium",
+    "tags": [
+      "Leadership",
+      "Ownership"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-lead-vs-senior-ic",
+    "topic": "HR Behavioral",
+    "category": "Engineering Leadership",
+    "question": "Why a lead role, and not just a senior individual contributor?",
+    "answer": "\"I enjoy the technical work, and I have found that the biggest improvements often come from decisions made before coding starts, such as the design, the boundaries and the standards, and from helping others do their best work. This role keeps me hands-on, which matters to me, while letting me own those decisions and the delivery. I see leadership here as raising the quality and speed of the whole team and not as stepping away from the code.\"",
+    "difficulty": "Medium",
+    "tags": [
+      "Leadership",
+      "Career"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-lead-adr-decisions",
+    "topic": "HR Behavioral",
+    "category": "Engineering Leadership",
+    "question": "How do you make and record an architecture decision?",
+    "answer": "I start with the problem and the constraints: the requirements, the scale, the deadline, the team's skills and the risks. Then I list two or three realistic options, compare them on the criteria that matter, such as complexity, cost, performance, security and operability, and prefer the simplest option that meets the need. For decisions that are hard to reverse, such as data stores and service boundaries, I involve the team and write an architecture decision record covering the context, the options, the decision and its consequences. For reversible decisions I decide quickly. I test risky assumptions with a short proof of concept, explain the reasoning when I communicate the decision, and revisit it if the facts change.",
+    "difficulty": "Medium",
+    "tags": [
+      "Architecture",
+      "ADR",
+      "Leadership"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-lead-proof-of-concept",
+    "topic": "HR Behavioral",
+    "category": "Engineering Leadership",
+    "question": "How do you run a proof of concept?",
+    "answer": "I begin by writing down the question the proof of concept must answer and the success criteria, such as latency under a given load, developer effort or cost. I timebox it, usually to a few days, build the smallest thing that can answer the question, and measure against a baseline instead of relying on impressions. At the end I document the results, the risks and a clear recommendation, and the team decides whether to adopt, adapt or drop the idea. I also decide explicitly whether the code will be thrown away or rebuilt properly, so that proof-of-concept shortcuts do not slip into production.",
+    "difficulty": "Medium",
+    "tags": [
+      "PoC",
+      "Architecture",
+      "Delivery"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-lead-code-reviews-standards",
+    "topic": "HR Behavioral",
+    "category": "Engineering Leadership",
+    "question": "How do you run code reviews and set engineering standards?",
+    "answer": "I set standards through a short written guideline and through automation, so that reviews can focus on design and not on style: linting, formatting, type checking, tests with coverage on new code, and security scanning all run in the pipeline. A pull request template reminds authors to describe the change and the testing. In reviews I look at correctness, design fit, readability, tests, error handling, security and performance, I explain the reason behind each comment, and I separate blocking issues from suggestions. I keep pull requests small so reviews are quick, I hold my own code to the same standard, and I praise good work, because reviews should teach.",
+    "difficulty": "Medium",
+    "tags": [
+      "Code Review",
+      "Engineering Standards",
+      "CI/CD"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-lead-hands-on-balance",
+    "topic": "HR Behavioral",
+    "category": "Engineering Leadership",
+    "question": "How do you balance hands-on coding with lead responsibilities?",
+    "answer": "I protect focused coding time and choose the work that suits it: complex or risky items on the critical path, and not small tasks that would make me a bottleneck. I delegate with enough context for others to own the result, I keep reviews within a working day so nobody waits for me, and I use short check-ins instead of long meetings. When a design problem is hard, I pair with the person who owns it, which teaches them and keeps me close to the code.",
+    "difficulty": "Medium",
+    "tags": [
+      "Leadership",
+      "Delegation",
+      "Delivery"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-lead-distributed-teams",
+    "topic": "HR Behavioral",
+    "category": "Engineering Leadership",
+    "question": "How do you plan and deliver with product, UX, QA and DevOps teams in different locations?",
+    "answer": "I rely on written, shared artefacts and clear interfaces. Features are refined with product and UX before the sprint, with acceptance criteria that QA can test, and design documents and API contracts are agreed in writing so that teams can work in parallel. QA is involved early and test automation is part of the definition of done, and DevOps joins the discussion about deployment, configuration and monitoring before the feature is built, not after. I use overlap hours for decisions, asynchronous updates for everything else, regular demos to show progress, and a decision log so that nobody has to guess what was agreed.",
+    "difficulty": "Medium",
+    "tags": [
+      "Cross-Team",
+      "Product",
+      "QA",
+      "DevOps"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-lead-technical-debt",
+    "topic": "HR Behavioral",
+    "category": "Engineering Leadership",
+    "question": "How do you manage technical debt?",
+    "answer": "I make it visible by tracking it in the backlog with the impact and the risk, and I tie it to business outcomes, such as slower delivery or a higher chance of incidents, so that product can prioritise it. I reserve a steady share of each sprint for it, often around fifteen to twenty percent, fix small items together with the feature that touches them, and plan larger refactors as properly scoped work with a clear benefit. Prevention matters too: standards, reviews and tests keep new debt from accumulating.",
+    "difficulty": "Medium",
+    "tags": [
+      "Technical Debt",
+      "Prioritization"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-lead-estimates-scope",
+    "topic": "HR Behavioral",
+    "category": "Engineering Leadership",
+    "question": "How do you handle estimates, changing scope and tight deadlines?",
+    "answer": "I break the work into small pieces, estimate with ranges instead of single numbers, and list the risks and dependencies. When scope changes or a deadline is tight, I tell stakeholders early and offer options, such as reducing scope, moving the date or adding help, with the consequences of each, and I protect quality on critical paths such as security, payments and data integrity, while trimming nice-to-have features. I track progress in small increments, so that a slip becomes visible in days and not at the end.",
+    "difficulty": "Medium",
+    "tags": [
+      "Estimation",
+      "Scope Management",
+      "Deadlines"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-lead-consistent-quality",
+    "topic": "HR Behavioral",
+    "category": "Engineering Leadership",
+    "question": "How do you make sure a team delivers quality consistently?",
+    "answer": "Quality is built into the process: a clear definition of done that includes tests, security checks, documentation and monitoring, a test pyramid with fast automated tests, pipeline gates that block merges when checks fail, feature flags and gradual rollouts for risky changes, and monitoring that tells us quickly if a release hurts users. Regular retrospectives turn incidents and escaped defects into process improvements.",
+    "difficulty": "Medium",
+    "tags": [
+      "Quality",
+      "Testing",
+      "Feature Flags"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-lead-influence-across-teams",
+    "topic": "HR Behavioral",
+    "category": "Engineering Leadership",
+    "question": "How do you influence a technical decision across teams?",
+    "answer": "I write a short design proposal with the problem, options and trade-offs, gather feedback early from the affected teams, run a small proof of concept if the risk is high, and make it easy to say yes by showing the migration path and the benefits for them. I listen to objections, change the proposal when they are right, and record the final decision and the reasons.",
+    "difficulty": "Medium",
+    "tags": [
+      "Influence",
+      "Cross-Team",
+      "Architecture"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "prep-lead-difficult-feedback",
+    "topic": "HR Behavioral",
+    "category": "Engineering Leadership",
+    "question": "How do you give and receive difficult feedback?",
+    "answer": "I give feedback promptly, privately and specifically, describing the behaviour and its impact and asking for the other person's view, followed by a clear next step. When I receive feedback, I listen without defending, ask for examples, thank the person, and show a visible change afterwards.",
+    "difficulty": "Medium",
+    "tags": [
+      "Feedback",
+      "Mentoring",
+      "Leadership"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "prep-jci-lead",
     "createdAt": "",
     "updatedAt": ""
   },

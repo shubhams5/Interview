@@ -13,7 +13,7 @@ import {
   mergeProvenance,
 } from "./duplicates";
 import { migrateLegacyArray, recordsToKbItems, type LegacyKbRow } from "./migrate";
-import { fingerprintQuestion, validateRecord } from "./normalize";
+import { difficultyMatches, fingerprintQuestion, validateRecord } from "./normalize";
 import {
   getPersistLastError,
   loadDurableKb,
@@ -349,9 +349,7 @@ export function browseKb(filter: KbBrowseFilter = {}): {
     list = list.filter((r) => canonicalizeTopic(r.topic).key === want);
   }
   if (filter.difficulty) {
-    list = list.filter(
-      (r) => String(r.difficulty || "").toLowerCase() === filter.difficulty!.toLowerCase()
-    );
+    list = list.filter((r) => difficultyMatches(r.difficulty, filter.difficulty!));
   }
   if (filter.source) {
     const s = filter.source.toLowerCase();

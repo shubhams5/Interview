@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Literal, Optional, Protocol
+
+log = logging.getLogger("rag.retrieval")
 
 from app.config import Settings
 from app.core.kb_answer_aggregator import AggregationResult, aggregate_kb_answer
@@ -20,14 +23,14 @@ from app.schemas.retrieval import AskRequest, AskResponse, Candidate, RetrievalD
 AnswerType = Literal["kb_grounded", "hybrid", "llm_generated", "error"]
 PlanDecision = Literal["direct_kb", "hybrid", "llm_only"]
 
-_MODE_RATIO = {"quick": 0.4, "balanced": 0.7, "detailed": 1.0}
-_MODE_FLOOR = {"quick": 120, "balanced": 200, "detailed": 250}
+_MODE_RATIO = {"quick": 0.35, "balanced": 0.65, "detailed": 1.0}
+_MODE_FLOOR = {"quick": 180, "balanced": 360, "detailed": 550}
 
 
 def token_budget_for(settings: Settings, answer_length: str) -> int:
-    cap = max(64, int(settings.llm_max_tokens or 250))
-    ratio = _MODE_RATIO.get(answer_length, 0.7)
-    floor = _MODE_FLOOR.get(answer_length, 200)
+    cap = max(64, int(settings.llm_max_tokens or 800))
+    ratio = _MODE_RATIO.get(answer_length, 0.65)
+    floor = _MODE_FLOOR.get(answer_length, 360)
     return max(64, min(cap, max(floor, int(cap * ratio))))
 
 
@@ -125,6 +128,10 @@ class AnswerGenerator:
     def _budget(self, req: AskRequest) -> int:
         return token_budget_for(self.settings, req.answer_length)
 
+    def _prompt_hint(self, req: AskRequest) -> int:
+        # Leave headroom below the HTTP max_tokens cap so answers finish cleanly mid-thought-free
+        return max(110, int(self._budget(req) * 0.72))
+
     def plan(self, req: AskRequest) -> AnswerPlan:
         """
         Pipeline: retrieve → rank (engine) → aggregate/dedupe → sufficiency →
@@ -133,7 +140,7 @@ class AnswerGenerator:
         lat = new_request_latency()
         t0 = time.perf_counter()
         diag = self.engine.search(req.question)
-        question = diag.original
+        question = diag.normalized_transcript or diag.original
         raw = [*diag.primary, *diag.supporting]
         agg = aggregate_kb_answer(
             diag,
@@ -154,8 +161,11 @@ class AnswerGenerator:
         methods["kb_sufficient"] = 1 if agg.is_sufficient else 0
         methods["kb_partial"] = 1 if agg.partial_coverage else 0
         diag.methods = methods
+        diag.selected_evidence_ids = [c.id for c in agg.selected]
+        diag.rejection_reason = agg.rejection_reason or ""
 
         if agg.is_sufficient and diag.intent != "definition_followup":
+            diag.decision = "direct_kb"
             return AnswerPlan(
                 diagnostics=diag,
                 evidence=agg.selected,
@@ -168,7 +178,18 @@ class AnswerGenerator:
                 latency=lat,
             )
 
+        topic_hint = (req.topic_hint or "").strip() or (
+            agg.selected[0].topic
+            if agg.selected and agg.selected[0].topic
+            else (
+                diag.candidates[0].topic
+                if diag.candidates and diag.candidates[0].topic
+                else None
+            )
+        )
+
         if not agg.selected:
+            diag.decision = "llm_only"
             return AnswerPlan(
                 diagnostics=diag,
                 evidence=[],
@@ -182,7 +203,9 @@ class AnswerGenerator:
                     diag.concepts,
                     [],
                     personal=req.personal_context if req.include_personal_context else None,
-                    max_tokens_hint=self._budget(req),
+                    max_tokens_hint=self._prompt_hint(req),
+                    raw_transcript=diag.original,
+                    topic_hint=topic_hint,
                 ),
                 reason=agg.reason or "no relevant evidence",
                 aggregation=agg,
@@ -190,6 +213,7 @@ class AnswerGenerator:
             )
 
         # Partial / incomplete — LLM with only contributing selected evidence
+        diag.decision = "hybrid"
         return AnswerPlan(
             diagnostics=diag,
             evidence=agg.selected,
@@ -204,6 +228,8 @@ class AnswerGenerator:
                 agg.selected,
                 personal=req.personal_context if req.include_personal_context else None,
                 max_tokens_hint=self._budget(req),
+                raw_transcript=diag.original,
+                topic_hint=topic_hint,
             ),
             reason=agg.reason or "KB partial coverage — LLM synthesis",
             aggregation=agg,
@@ -249,6 +275,30 @@ class AnswerGenerator:
         model: str = "",
         generation_ms: Optional[float] = None,
     ) -> tuple[Optional[str], Optional[dict[str, Any]]]:
+        d = plan.diagnostics
+        d.llm_provider = provider
+        d.llm_model = model
+        if log.isEnabledFor(logging.DEBUG):
+            methods = d.methods or {}
+            log.debug(
+                "retrieval_diag original=%r normalized=%r intent=%s concepts=%s "
+                "aliases=%s fts=%s dense=%s exact_id=%s exact_kind=%s "
+                "selected=%s rejection=%r decision=%s provider=%s model=%s",
+                d.original,
+                d.normalized_transcript or d.normalized,
+                d.intent,
+                d.concepts,
+                d.matched_aliases,
+                methods.get("fts", 0),
+                methods.get("dense", 0),
+                d.exact_match_id or "-",
+                d.exact_match_kind or "-",
+                d.selected_evidence_ids,
+                d.rejection_reason or "-",
+                plan.decision,
+                provider or "-",
+                model or "-",
+            )
         lat = plan.latency
         if lat is None:
             return None, None
@@ -288,7 +338,8 @@ class AnswerGenerator:
             from app.llm.registry import AnswerLruCache
 
             cache_key = AnswerLruCache.make_key(
-                req.question, [c.id for c in plan.evidence]
+                plan.diagnostics.normalized_transcript or req.question,
+                [c.id for c in plan.evidence],
             )
             hit = self.llm.registry.cache.get(cache_key)
             if hit is not None:

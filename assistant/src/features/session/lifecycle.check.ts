@@ -9,6 +9,11 @@ import {
   sessionModeFromAnswerType,
 } from "../rag/streamAnswer";
 import {
+  isReasoningModelName,
+  nextSlowTtftStreak,
+  SLOW_TTFT_STREAK,
+} from "../llm/provider";
+import {
   answerDisplayText,
   answerSourceLabel,
   applyBeginListen,
@@ -246,6 +251,35 @@ assert(resolveManualQuestion("", "", "live partial") === "live partial", "live f
   assert(s.answer === "Half answer", "partial kept");
   assert(answerSourceLabel(s)?.includes("interrupted"), "interrupted label");
   assert(!acc.fallbackToAsk, "no ask fallback after tokens");
+}
+
+// 18) Reasoning model warning + TTFT chip + 3-slow-TTFT streak
+{
+  assert(isReasoningModelName("openai/gpt-oss-20b"), "gpt-oss is reasoning");
+  assert(isReasoningModelName("deepseek/deepseek-r1"), "r1 is reasoning");
+  assert(isReasoningModelName("o3-mini"), "o3 is reasoning");
+  assert(isReasoningModelName("qwq-32b"), "qwq is reasoning");
+  assert(!isReasoningModelName("llama-3.1-8b-instant"), "llama instant not reasoning");
+  assert(!isReasoningModelName("openai/gpt-4o-mini"), "gpt-4o-mini not reasoning");
+
+  let streak = 0;
+  streak = nextSlowTtftStreak(streak, 2500, true);
+  streak = nextSlowTtftStreak(streak, 2200, true);
+  assert(streak < SLOW_TTFT_STREAK, "two slow not yet warning");
+  streak = nextSlowTtftStreak(streak, 3100, true);
+  assert(streak >= SLOW_TTFT_STREAK, "three consecutive >2s triggers hint");
+  streak = nextSlowTtftStreak(streak, 400, true);
+  assert(streak === 0, "fast answer resets streak");
+
+  let s = beginSubmit(createSession(), "Q");
+  s = applyComplete(s, s.requestId, s.clearEpoch, {
+    answer: "Ans",
+    mode: "llm",
+    llmProvider: "groq",
+    llmModel: "llama-3.1-8b-instant",
+    ttftMs: 412.4,
+  });
+  assert(answerSourceLabel(s)?.includes("412ms"), "ttft shown in answer chip");
 }
 
 console.log("lifecycle.check: ok");

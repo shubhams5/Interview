@@ -122,5 +122,17 @@ assert(
     "What is SSR?",
   "remove audio source label and spoken question preamble"
 );
+assert(
+  cleanQuestionTranscript("1. What is next dot j s?") === "What is next dot j s?",
+  "strip leading numbered list prefix"
+);
+assert(
+  cleanQuestionTranscript("Q2: - Explain Node.js") === "Explain Node.js",
+  "strip Q-label and bullet"
+);
+assert(
+  cleanQuestionTranscript("Question 3) What is Redis?") === "What is Redis?",
+  "strip Question N) label"
+);
 
 console.log(`questionDetector.check: ok (${CASES.length} cases)`);

@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 from uuid import uuid4
 
-from app.core.normalize import fingerprint_question
+from app.core.normalize import fingerprint_question, normalize_transcript
 from app.schemas.knowledge import ImportReport, KnowledgeRecordIn, KnowledgeStats
 
 log = logging.getLogger("rag.repo")
@@ -90,9 +90,14 @@ _FTS_PHRASES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\basync\s*/\s*await\b", re.I), "async/await"),
     (re.compile(r"\bevent\s+loop\b", re.I), "event loop"),
     (re.compile(r"\bcall\s+stack\b", re.I), "call stack"),
-    (re.compile(r"\bnode\.?js\b", re.I), "Node.js"),
+    (re.compile(r"\bnext\.?js\b|\bnextjs\b", re.I), "Next.js"),
+    (re.compile(r"\bnode\.?js\b|\bnodejs\b", re.I), "Node.js"),
+    (re.compile(r"\bexpress\.?js\b|\bexpressjs\b", re.I), "Express.js"),
+    (re.compile(r"\bnest\.?js\b|\bnestjs\b", re.I), "NestJS"),
     (re.compile(r"\bjava\s*script\b", re.I), "JavaScript"),
     (re.compile(r"\btype\s*script\b", re.I), "TypeScript"),
+    (re.compile(r"\bmongo\s*db\b", re.I), "MongoDB"),
+    (re.compile(r"\bpostgres(?:ql)?\b", re.I), "PostgreSQL"),
     (re.compile(r"\bnext\s*tick\b", re.I), "nextTick"),
     (re.compile(r"\bset\s*immediate\b", re.I), "setImmediate"),
     (re.compile(r"\bc\+\+\b", re.I), "C++"),
@@ -101,8 +106,8 @@ _FTS_PHRASES: list[tuple[re.Pattern[str], str]] = [
 
 
 def _fts_meaningful_terms(query: str) -> list[str]:
-    """Stopword-filtered MATCH terms; preserve technical phrases/identifiers."""
-    s = (query or "").strip()
+    """Stopword-filtered MATCH terms; normalize spoken tech terms first."""
+    s = normalize_transcript(query or "").strip()
     if not s:
         return []
     phrases: list[str] = []
@@ -155,13 +160,30 @@ def topic_key(raw: str) -> str:
         "javascript": "javascript",
         "js": "javascript",
         "java script": "javascript",
+        "nextjs": "next.js",
+        "next js": "next.js",
+        "next.js": "next.js",
         "nodejs": "node.js",
         "node js": "node.js",
         "node": "node.js",
+        "expressjs": "express.js",
+        "express js": "express.js",
+        "express.js": "express.js",
+        "express": "express.js",
+        "nestjs": "nestjs",
+        "nest js": "nestjs",
+        "nest.js": "nestjs",
         "reactjs": "react",
         "react.js": "react",
+        "react js": "react",
         "typescript": "typescript",
         "ts": "typescript",
+        "mongodb": "mongodb",
+        "mongo": "mongodb",
+        "postgresql": "postgresql",
+        "postgres": "postgresql",
+        "kubernetes": "kubernetes",
+        "k8s": "kubernetes",
     }
     return aliases.get(s, s)
 
@@ -169,9 +191,15 @@ def topic_key(raw: str) -> str:
 def topic_label(key: str) -> str:
     labels = {
         "javascript": "JavaScript",
+        "next.js": "Next.js",
         "node.js": "Node.js",
+        "express.js": "Express.js",
+        "nestjs": "NestJS",
         "react": "React",
         "typescript": "TypeScript",
+        "mongodb": "MongoDB",
+        "postgresql": "PostgreSQL",
+        "kubernetes": "Kubernetes",
     }
     if key in labels:
         return labels[key]
@@ -369,10 +397,11 @@ class KnowledgeRepository:
             rows = self.conn.execute(
                 """
                 SELECT id, 0.0 AS score FROM knowledge_records
-                WHERE status = 'active' AND (question LIKE ? OR answer LIKE ?)
+                WHERE status = 'active'
+                  AND (question LIKE ? OR answer LIKE ? OR aliases_json LIKE ? OR tags_json LIKE ?)
                 LIMIT ?
                 """,
-                (like, like, limit),
+                (like, like, like, like, limit),
             ).fetchall()
         out: list[tuple[str, float]] = []
         for rank, r in enumerate(rows):
@@ -405,7 +434,18 @@ class KnowledgeRepository:
             or not raw.topic
             else raw.topic
         )
-        if tkey in ("javascript", "node.js", "react", "typescript"):
+        if tkey in (
+            "javascript",
+            "next.js",
+            "node.js",
+            "express.js",
+            "nestjs",
+            "react",
+            "typescript",
+            "mongodb",
+            "postgresql",
+            "kubernetes",
+        ):
             tlabel = topic_label(tkey)
         return tkey, tlabel
 
@@ -743,9 +783,27 @@ class KnowledgeRepository:
     def _remove_fts(self, record_id: str) -> None:
         self.conn.execute("DELETE FROM knowledge_fts WHERE id = ?", (record_id,))
 
+    def _fts_text_fields(self, row: sqlite3.Row) -> tuple[str, str]:
+        """Build searchable aliases + tags strings (including canonical normalized forms)."""
+        raw_aliases = [str(a) for a in json.loads(row["aliases_json"] or "[]") if a]
+        raw_tags = [str(t) for t in json.loads(row["tags_json"] or "[]") if t]
+        aliases_parts: list[str] = []
+        for a in raw_aliases:
+            aliases_parts.append(a)
+            norm = normalize_transcript(a)
+            if norm and norm.lower() != a.lower():
+                aliases_parts.append(norm)
+        tags_parts: list[str] = []
+        for t in raw_tags:
+            tags_parts.append(t)
+            norm = normalize_transcript(t)
+            if norm and norm.lower() != t.lower():
+                tags_parts.append(norm)
+        return " ".join(aliases_parts), " ".join(tags_parts)
+
     def _reindex_fts(self, record_id: str) -> None:
         row = self.conn.execute(
-            "SELECT id, question, answer, topic, aliases_json, status FROM knowledge_records WHERE id = ?",
+            "SELECT id, question, answer, topic, aliases_json, tags_json, status FROM knowledge_records WHERE id = ?",
             (record_id,),
         ).fetchone()
         if not row:
@@ -753,22 +811,22 @@ class KnowledgeRepository:
         self.conn.execute("DELETE FROM knowledge_fts WHERE id = ?", (record_id,))
         if row["status"] != "active":
             return
-        aliases = " ".join(json.loads(row["aliases_json"] or "[]"))
+        aliases, tags = self._fts_text_fields(row)
         self.conn.execute(
-            "INSERT INTO knowledge_fts(id, question, answer, topic, aliases) VALUES (?,?,?,?,?)",
-            (row["id"], row["question"], row["answer"], row["topic"], aliases),
+            "INSERT INTO knowledge_fts(id, question, answer, topic, aliases, tags) VALUES (?,?,?,?,?,?)",
+            (row["id"], row["question"], row["answer"], row["topic"], aliases, tags),
         )
 
     def rebuild_fts(self) -> int:
         self.conn.execute("DELETE FROM knowledge_fts")
         rows = self.conn.execute(
-            "SELECT id, question, answer, topic, aliases_json FROM knowledge_records WHERE status = 'active'"
+            "SELECT id, question, answer, topic, aliases_json, tags_json FROM knowledge_records WHERE status = 'active'"
         ).fetchall()
         for row in rows:
-            aliases = " ".join(json.loads(row["aliases_json"] or "[]"))
+            aliases, tags = self._fts_text_fields(row)
             self.conn.execute(
-                "INSERT INTO knowledge_fts(id, question, answer, topic, aliases) VALUES (?,?,?,?,?)",
-                (row["id"], row["question"], row["answer"], row["topic"], aliases),
+                "INSERT INTO knowledge_fts(id, question, answer, topic, aliases, tags) VALUES (?,?,?,?,?,?)",
+                (row["id"], row["question"], row["answer"], row["topic"], aliases, tags),
             )
         self.conn.commit()
         return len(rows)

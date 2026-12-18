@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     llm_base_url: str = "http://127.0.0.1:11434/v1"
     llm_model: str = "qwen2.5:3b"
     llm_api_key: str = "local"
-    llm_max_tokens: int = 250
+    llm_max_tokens: int = 800
     llm_temperature: float = 0.2
     llm_timeout_s: float = 120.0
 
@@ -54,6 +54,15 @@ class Settings(BaseSettings):
     stt_device: str = os.environ.get("WHISPER_DEVICE", "cpu")
     stt_compute_type: str = os.environ.get("WHISPER_COMPUTE", "int8")
     stt_preload: bool = True
+    stt_vocab_bias_enabled: bool = True
+    stt_initial_prompt: str = (
+        "Software engineering interview: Next.js, Node.js, TypeScript, NestJS, "
+        "React, PostgreSQL, MongoDB, Kubernetes, Docker, GraphQL, Redis."
+    )
+    stt_hotwords: str = (
+        "Next.js, Node.js, TypeScript, NestJS, React, PostgreSQL, "
+        "MongoDB, Kubernetes, Docker, GraphQL, Redis"
+    )
     # Current-utterance rolling window (seconds); replaces old fixed 12s default
     stt_max_window_s: float = 8.0
     stt_max_upload_bytes: int = 8_000_000

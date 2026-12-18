@@ -10,6 +10,7 @@ commands.allow = [
   "toggle_overlay_visible",
   "set_skip_taskbar",
   "set_decorations",
+  "set_ghost_mode",
   "position_teleprompter",
   "app_quit",
   "secret_set",

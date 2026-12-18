@@ -248,134 +248,138 @@ function OverviewSection({
 
   return (
     <div className="kb-section">
-      <p className="hint">
-        Canonical KB = Python SQLite when ready. Local durable store stays backup.
-      </p>
       {(diag.error || stats.initError) && (
         <p className="error">
           Persistence error: {diag.error || stats.initError}
         </p>
       )}
-      <p className="hint">{diag.note}</p>
-      {pyStats && (
-        <div className="kb-stat-grid">
-          <StatCard
-            label="Python total (canonical)"
-            value={pyStats.total}
-            sub={pyStats.db_path}
-          />
-          <StatCard label="Python active" value={pyStats.active} />
-          <StatCard label="Python disabled" value={pyStats.disabled} />
-          <StatCard label="Python bundled" value={pyStats.bundled} />
-          <StatCard label="Python imported" value={pyStats.imported} />
-          <StatCard
-            label="Python topics"
-            value={pyStats.topics}
-            sub={`FTS ${pyStats.fts_docs} · emb ${pyStats.embedding_docs}`}
-          />
-        </div>
+      {pyStats ? (
+        <>
+          <div className="kb-stat-grid">
+            <StatCard label="Total (SQLite)" value={pyStats.total} />
+            <StatCard label="Active" value={pyStats.active} />
+            <StatCard label="Disabled" value={pyStats.disabled} />
+            <StatCard label="Bundled" value={pyStats.bundled} />
+            <StatCard label="Imported" value={pyStats.imported} />
+            <StatCard
+              label="Topics"
+              value={pyStats.topics}
+              sub={`FTS ${pyStats.fts_docs} · Emb ${pyStats.embedding_docs}`}
+            />
+          </div>
+          <div className="kb-meta-box">
+            <div className="kb-meta-line">
+              <span>Canonical DB:</span>
+              <code title={pyStats.db_path}>{pyStats.db_path}</code>
+            </div>
+            {diag.storePath && (
+              <div className="kb-meta-line">
+                <span>Local backup ({diag.backend}):</span>
+                <code title={diag.storePath}>{diag.storePath}</code>
+              </div>
+            )}
+          </div>
+        </>
+      ) : (
+        <p className="hint">
+          {pyErr ? `Python KB: ${pyErr}. Using local backup store.` : "Checking Python KB…"}
+        </p>
       )}
-      {pyErr && !pyStats && <p className="hint">Python stats: {pyErr}</p>}
-      <p className="label">Local backup store</p>
-      <div className="kb-stat-grid">
-        <StatCard
-          label="Runtime"
-          value={diag.runtime}
-          sub={diag.initialized ? "KB ready" : "Initializing…"}
-        />
-        <StatCard
-          label="Storage provider"
-          value={diag.backend}
-          sub={
-            diag.storePath
-              ? diag.storePath
-              : diag.backend === "indexeddb"
-                ? "Origin-scoped IndexedDB"
-                : "—"
-          }
-        />
-        <StatCard label="Canonical records" value={stats.total} />
-        <StatCard label="Bundled" value={stats.bundled} />
-        <StatCard label="Imported / user" value={stats.imported} />
-        <StatCard label="Active" value={stats.active} />
-        <StatCard label="Disabled" value={stats.disabled} />
-        <StatCard label="Canonical topics" value={stats.topicCount} />
-        <StatCard
-          label="Exact dup groups"
-          value={stats.exactDuplicateGroups}
-          sub={`${stats.exactDuplicateRecords} records in groups`}
-        />
-        <StatCard label="Sources" value={stats.sourceCount} />
-        <StatCard
-          label="Last successful save"
-          value={
-            stats.lastSaveAt
-              ? new Date(stats.lastSaveAt).toLocaleString()
-              : meta
-                ? "Seeded"
-                : "Never"
-          }
-        />
-        <StatCard
-          label="Retrieval"
-          value="Python"
-          sub="TS BM25/n-gram removed (Phase 8)"
-        />
-        <StatCard
-          label="Last local touch"
-          value={
-            stats.lastIndexUpdate
-              ? new Date(stats.lastIndexUpdate).toLocaleString()
-              : "—"
-          }
-        />
-      </div>
 
       <div className="settings-section">
-        <p className="label">Quick links</p>
+        <p className="label">Quick actions</p>
         <div className="settings-row">
           <button type="button" onClick={() => onGo("browse")}>
             Browse Q&A
           </button>
           <button type="button" onClick={() => onGo("import")}>
-            Import sources
+            Import
           </button>
           <button type="button" onClick={() => onGo("rag")}>
-            Backend & RAG
+            RAG & Indexes
           </button>
           <button type="button" onClick={() => onGo("personal")}>
-            Personal context
+            Personal
           </button>
           <button type="button" onClick={() => onRefresh()}>
-            Refresh stats
+            Refresh
           </button>
         </div>
       </div>
 
       <div className="settings-section">
-        <p className="label">Backup · migrate · cleanup</p>
+        <p className="label">Backup · Migrate · Cleanup</p>
         <p className="hint">
-          Browser and Tauri do not share storage. Export here, then Restore in the
-          other runtime to migrate imports.
+          Browser IndexedDB and Tauri app-data are separate. Export and restore JSONL to
+          move imports between them.
         </p>
         <div className="settings-row">
           <button type="button" onClick={onExport} disabled={busy}>
             Export KB (.jsonl)
           </button>
           <button type="button" onClick={onRestore} disabled={busy}>
-            Restore / migrate backup
+            Restore backup
           </button>
           <button type="button" onClick={onCleanup} disabled={busy}>
-            Normalize topics + merge exact dups
+            Normalize topics & merge dups
           </button>
         </div>
         {cleanupMsg && <p className="hint">{cleanupMsg}</p>}
       </div>
 
-      <div className="settings-section">
-        <p className="label">Recent import activity</p>
+      <details className="kb-details-box">
+        <summary>
+          Local backup store · {stats.total} records ({stats.exactDuplicateGroups} dup groups)
+        </summary>
+        <div className="kb-stat-grid">
+          <StatCard
+            label="Runtime"
+            value={diag.runtime}
+            sub={diag.initialized ? "Ready" : "Initializing…"}
+          />
+          <StatCard
+            label="Storage"
+            value={diag.backend}
+            sub={diag.backend === "indexeddb" ? "IndexedDB" : "App data JSON"}
+          />
+          <StatCard label="Active" value={stats.active} sub={`${stats.disabled} disabled`} />
+          <StatCard
+            label="Bundled / Imported"
+            value={`${stats.bundled} / ${stats.imported}`}
+          />
+          <StatCard
+            label="Topics / Sources"
+            value={`${stats.topicCount} / ${stats.sourceCount}`}
+          />
+          <StatCard
+            label="Last saved"
+            value={
+              stats.lastSaveAt
+                ? new Date(stats.lastSaveAt).toLocaleDateString()
+                : meta
+                  ? "Seeded"
+                  : "Never"
+            }
+            sub={
+              stats.lastSaveAt
+                ? new Date(stats.lastSaveAt).toLocaleTimeString()
+                : undefined
+            }
+          />
+        </div>
+        {diag.note && (
+          <p className="hint" style={{ marginTop: 8, marginBottom: 0 }}>
+            {diag.note}
+          </p>
+        )}
+      </details>
+
+      <details className="kb-details-box">
+        <summary>
+          Topics ({stats.topics.length}) & Import history ({history.length})
+        </summary>
         {history.length === 0 ? (
-          <p className="hint">No imports yet (persisted history empty).</p>
+          <p className="hint">No imports yet.</p>
         ) : (
           <ul className="setup-list">
             {history.slice(0, 8).map((h, i) => (
@@ -386,20 +390,16 @@ function OverviewSection({
             ))}
           </ul>
         )}
-      </div>
-
-      {stats.topics.length > 0 && (
-        <div className="settings-section">
-          <p className="label">Topics (active counts)</p>
+        {stats.topics.length > 0 && (
           <ul className="setup-list">
-            {stats.topics.slice(0, 20).map(([t, n]) => (
+            {stats.topics.slice(0, 24).map(([t, n]) => (
               <li key={t}>
                 {t}: {n}
               </li>
             ))}
           </ul>
-        </div>
-      )}
+        )}
+      </details>
     </div>
   );
 }
@@ -417,7 +417,11 @@ function StatCard({
     <div className="kb-stat-card">
       <span className="kb-stat-value">{value}</span>
       <span className="kb-stat-label">{label}</span>
-      {sub && <span className="hint">{sub}</span>}
+      {sub && (
+        <span className="kb-stat-sub" title={sub}>
+          {sub}
+        </span>
+      )}
     </div>
   );
 }
@@ -536,63 +540,66 @@ function BrowseSection({
         {loadErr ? ` · python err: ${loadErr}` : ""}
       </p>
       <div className="kb-filters">
-        <label className="settings-row">
+        <label className="field-stack">
           Search
           <input
+            type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="question, answer, topic, tags…"
+            placeholder="Search question, answer, topic, tags…"
           />
         </label>
-        <label className="settings-row">
-          Topic
-          <select value={topic} onChange={(e) => setTopic(e.target.value)}>
-            <option value="">All</option>
-            {topics.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="settings-row">
-          Difficulty
-          <select
-            value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value)}
-          >
-            <option value="">All</option>
-            <option value="basic">basic</option>
-            <option value="intermediate">intermediate</option>
-            <option value="advanced">advanced</option>
-          </select>
-        </label>
-        <label className="settings-row">
-          Source
-          <select value={source} onChange={(e) => setSource(e.target.value)}>
-            <option value="">All</option>
-            {sources.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="settings-row">
-          Status
-          <select
-            value={status}
-            onChange={(e) =>
-              setStatus(e.target.value as typeof status)
-            }
-          >
-            <option value="all">All</option>
-            <option value="active">Active</option>
-            <option value="disabled">Disabled</option>
-            <option value="draft">Draft</option>
-            <option value="needs_licence_review">Needs licence review</option>
-          </select>
-        </label>
+        <div className="kb-filter-grid">
+          <label className="field-stack">
+            Topic
+            <select value={topic} onChange={(e) => setTopic(e.target.value)}>
+              <option value="">All</option>
+              {topics.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field-stack">
+            Difficulty
+            <select
+              value={difficulty}
+              onChange={(e) => setDifficulty(e.target.value)}
+            >
+              <option value="">All</option>
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </label>
+          <label className="field-stack">
+            Source
+            <select value={source} onChange={(e) => setSource(e.target.value)}>
+              <option value="">All</option>
+              {sources.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field-stack">
+            Status
+            <select
+              value={status}
+              onChange={(e) =>
+                setStatus(e.target.value as typeof status)
+              }
+            >
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="disabled">Disabled</option>
+              <option value="draft">Draft</option>
+              <option value="needs_licence_review">Needs licence review</option>
+            </select>
+          </label>
+        </div>
       </div>
 
       <p className="hint">
@@ -607,10 +614,10 @@ function BrowseSection({
             <table className="kb-table">
               <thead>
                 <tr>
-                  <th>Topic</th>
-                  <th>Question</th>
-                  <th>Diff</th>
-                  <th>Status</th>
+                  <th style={{ width: "22%" }}>Topic</th>
+                  <th style={{ width: "48%" }}>Question</th>
+                  <th style={{ width: "14%" }}>Diff</th>
+                  <th style={{ width: "16%" }}>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -621,7 +628,11 @@ function BrowseSection({
                     onClick={() => setSelectedId(r.id)}
                   >
                     <td>{r.topic}</td>
-                    <td>{r.question.slice(0, 90)}</td>
+                    <td>
+                      <div className="kb-question-clamp" title={r.question}>
+                        {r.question}
+                      </div>
+                    </td>
                     <td>{r.difficulty || "—"}</td>
                     <td>{r.status}</td>
                   </tr>
@@ -629,7 +640,7 @@ function BrowseSection({
               </tbody>
             </table>
           )}
-          <div className="settings-row">
+          <div className="settings-row" style={{ marginTop: 8 }}>
             <button
               type="button"
               disabled={page <= 0}
@@ -662,7 +673,7 @@ function BrowseSection({
                   ? ` · ${selected.source.repository || selected.source.title}`
                   : ""}
               </p>
-              <label className="settings-row">
+              <label className="field-stack" style={{ marginBottom: 8 }}>
                 Question
                 <textarea
                   className="draft-input"
@@ -671,7 +682,7 @@ function BrowseSection({
                   onChange={(e) => setEditQ(e.target.value)}
                 />
               </label>
-              <label className="settings-row">
+              <label className="field-stack" style={{ marginBottom: 8 }}>
                 Answer
                 <textarea
                   className="draft-input"
@@ -755,6 +766,7 @@ function BrowseSection({
                 </button>
                 <button
                   type="button"
+                  className="danger-btn"
                   disabled={busy}
                   onClick={() => {
                     if (
@@ -1329,8 +1341,7 @@ function RagSection({
   return (
     <div className="kb-section">
       <p className="hint">
-        Ask + retrieval = Python only. TS BM25/n-gram pipeline deleted (Phase 8).
-        Local KB store remains backup until reconcile verified.
+        Retrieval and Ask run through the Python RAG backend. Local storage remains a backup.
       </p>
 
       <div className="settings-section">
@@ -1515,11 +1526,7 @@ function RagSection({
             Reset local backup KB
           </button>
         </div>
-        {sidecarDiag && (
-          <pre className="hint" style={{ whiteSpace: "pre-wrap" }}>
-            {sidecarDiag}
-          </pre>
-        )}
+        {sidecarDiag && <pre className="diag-pre">{sidecarDiag}</pre>}
       </div>
     </div>
   );
@@ -1594,9 +1601,11 @@ function PersonalSection() {
       ) : (
         <ul className="setup-list">
           {docs.map((d) => (
-            <li key={d.id}>
-              <strong>{d.kind}</strong> — {d.title} · {d.charCount} chars ·{" "}
-              {new Date(d.importedAt).toLocaleString()}
+            <li key={d.id} className="kb-inline-row">
+              <span>
+                <strong>{d.kind}</strong> — {d.title} · {d.charCount} chars ·{" "}
+                {new Date(d.importedAt).toLocaleString()}
+              </span>
               <button
                 type="button"
                 onClick={() => {

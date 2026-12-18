@@ -21,6 +21,9 @@ export interface SessionState {
   finalizedUtterance: string;
   /** Question currently tied to answer pipeline */
   submittedQuestion: string;
+  /** Raw STT transcript and backend-normalized form when different */
+  rawTranscript?: string;
+  interpretedQuestion?: string;
   previousQuestion: string;
   answer: string;
   status: ProcessStatus;
@@ -32,9 +35,10 @@ export interface SessionState {
   timingsLabel?: string;
   /** Stream died after tokens — keep partial, do not append second answer */
   interrupted?: boolean;
-  /** Actual provider/model from response metadata */
+  /** Actual provider/model and first-token latency from response metadata */
   llmProvider?: string;
   llmModel?: string;
+  ttftMs?: number;
   /** Bumps on each new pipeline start */
   requestId: number;
   /** Bumps on Clear — reject stale async writes */
@@ -162,6 +166,8 @@ export function beginSubmit(state: SessionState, question: string): SessionState
     ...state,
     previousQuestion: state.submittedQuestion || state.previousQuestion,
     submittedQuestion: q,
+    rawTranscript: undefined,
+    interpretedQuestion: undefined,
     livePartial: state.livePartial, // keep live mic text
     answer: "",
     status: "searching",
@@ -173,6 +179,7 @@ export function beginSubmit(state: SessionState, question: string): SessionState
     interrupted: false,
     llmProvider: undefined,
     llmModel: undefined,
+    ttftMs: undefined,
     requestId: state.requestId + 1,
   };
 }
@@ -257,26 +264,29 @@ export function answerDisplayText(state: SessionState, listening: boolean): stri
 }
 
 export function answerSourceLabel(state: SessionState): string | null {
-  const providerBit =
-    state.llmProvider || state.llmModel
-      ? [state.llmProvider, state.llmModel].filter(Boolean).join(" · ")
-      : "";
+  const parts: string[] = [];
+  if (state.llmProvider) parts.push(state.llmProvider);
+  if (state.llmModel) parts.push(state.llmModel);
+  if (state.ttftMs != null && Number.isFinite(state.ttftMs)) {
+    parts.push(`${Math.round(state.ttftMs)}ms`);
+  }
+  const providerBit = parts.join(" · ");
   if (state.interrupted) {
     const base =
       state.mode === "kb" || state.mode === "fast-path"
-        ? "KB answer"
+        ? "KB Grounded"
         : state.mode === "ai-enhanced"
-          ? "AI enhanced"
-          : "AI answer";
+          ? "Hybrid (KB + LLM)"
+          : "LLM Generated";
     return providerBit ? `${base} (interrupted · ${providerBit})` : `${base} (interrupted)`;
   }
-  if (state.mode === "kb" || state.mode === "kb-enhancing") return "KB answer";
+  if (state.mode === "kb" || state.mode === "kb-enhancing") return "KB Grounded";
   if (state.mode === "ai-enhanced") {
-    return providerBit ? `AI enhanced · ${providerBit}` : "AI enhanced";
+    return providerBit ? `Hybrid (KB + LLM) · ${providerBit}` : "Hybrid (KB + LLM)";
   }
-  if (state.mode === "fast-path") return "KB answer";
+  if (state.mode === "fast-path") return "KB Grounded";
   if (state.mode === "llm") {
-    return providerBit ? `AI answer · ${providerBit}` : "AI answer";
+    return providerBit ? `LLM Generated · ${providerBit}` : "LLM Generated";
   }
   return null;
 }

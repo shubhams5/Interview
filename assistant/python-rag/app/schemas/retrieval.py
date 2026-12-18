@@ -10,6 +10,7 @@ class AskRequest(BaseModel):
     answer_length: Literal["quick", "balanced", "detailed"] = "quick"
     include_personal_context: bool = False
     personal_context: Optional[str] = None
+    topic_hint: Optional[str] = None
     stream: bool = True
     # LLM orchestration (optional overrides; backend defaults apply)
     provider_mode: Optional[
@@ -50,11 +51,14 @@ class Candidate(BaseModel):
     reason: str = ""
     scores: dict[str, float] = Field(default_factory=dict)
     concepts_covered: list[str] = Field(default_factory=list)
+    aliases: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
 
 
 class RetrievalDiagnostics(BaseModel):
     original: str
     normalized: str
+    normalized_transcript: str = ""
     intent: str
     concepts: list[str]
     candidates: list[Candidate]
@@ -68,6 +72,12 @@ class RetrievalDiagnostics(BaseModel):
     exact_match_kind: Optional[Literal["canonical", "alias"]] = None
     needs_synthesis: bool = False
     qualifiers: list[str] = Field(default_factory=list)
+    matched_aliases: list[str] = Field(default_factory=list)
+    selected_evidence_ids: list[str] = Field(default_factory=list)
+    rejection_reason: str = ""
+    decision: str = ""
+    llm_provider: str = ""
+    llm_model: str = ""
 
 
 class AskResponse(BaseModel):

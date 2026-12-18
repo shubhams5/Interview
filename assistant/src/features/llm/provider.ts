@@ -112,3 +112,38 @@ export function formatActualProvider(input: {
   }
   return nice;
 }
+
+export const FAST_MODEL_SUGGESTIONS: Record<
+  "groq" | "gemini" | "openrouter" | "ollama",
+  readonly string[]
+> = {
+  groq: ["llama-3.1-8b-instant", "llama-3.3-70b-versatile"],
+  gemini: ["gemini-4-neon", "gemini-2.5-flash"],
+  openrouter: [
+    "openai/gpt-4o-mini",
+    "openrouter/free",
+    "meta-llama/llama-3.1-8b-instruct:free",
+  ],
+  ollama: ["qwen2.5:3b", "llama3.2:3b", "qwen2.5:7b-instruct"],
+};
+
+const REASONING_MODEL_RE =
+  /(?:^|[/_-])(?:o1|o3|o4|r1)(?:$|[/_-])|gpt-oss|qwq|reasoning|-thinking/i;
+
+export function isReasoningModelName(model: string): boolean {
+  const m = (model || "").trim();
+  if (!m) return false;
+  return REASONING_MODEL_RE.test(m);
+}
+
+export const SLOW_TTFT_MS = 2000;
+export const SLOW_TTFT_STREAK = 3;
+
+export function nextSlowTtftStreak(
+  prevStreak: number,
+  ttftMs: number | null | undefined,
+  usedLlm: boolean
+): number {
+  if (!usedLlm || ttftMs == null || !Number.isFinite(ttftMs)) return prevStreak;
+  return ttftMs > SLOW_TTFT_MS ? prevStreak + 1 : 0;
+}

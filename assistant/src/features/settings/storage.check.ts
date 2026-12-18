@@ -21,4 +21,6 @@ values.set(
   JSON.stringify({ geminiModel: "custom-model" })
 );
 assert.equal(loadSettings().geminiModel, "custom-model");
+assert.equal(defaults.ghostMode, true);
+assert.equal(loadSettings().ghostMode, true);
 console.log("settings storage migration: ok");

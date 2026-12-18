@@ -10,7 +10,12 @@ export type StreamMetaEvent = {
   answer_type?: string;
   decision?: string;
   sources?: SidecarStreamSource[];
-  diagnostics?: { retrieval_ms?: number; rerank_ms?: number };
+  diagnostics?: {
+    retrieval_ms?: number;
+    rerank_ms?: number;
+    original?: string;
+    normalized_transcript?: string;
+  };
   request_id?: string;
   latency?: Record<string, unknown>;
 };
@@ -73,6 +78,8 @@ export type StreamAccum = {
   requestId?: string;
   latency?: Record<string, unknown>;
   retrievalMs?: number;
+  rawTranscript?: string;
+  interpretedQuestion?: string;
   llmProvider?: string;
   llmModel?: string;
   llmUsedFallback?: boolean;
@@ -115,6 +122,9 @@ export function reduceStreamEvent(acc: StreamAccum, ev: AssistantStreamEvent): S
       requestId: meta.request_id || acc.requestId,
       latency: meta.latency || acc.latency,
       retrievalMs: meta.diagnostics?.retrieval_ms ?? acc.retrievalMs,
+      rawTranscript: meta.diagnostics?.original ?? acc.rawTranscript,
+      interpretedQuestion:
+        meta.diagnostics?.normalized_transcript ?? acc.interpretedQuestion,
     };
     if (kb && !meta.use_llm) {
       return { ...next, text: kb, kbImmediate: true };

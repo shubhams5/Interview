@@ -3,6 +3,7 @@
  * Local TS store stays as backup until migration verified — do not delete.
  */
 
+import { difficultyMatches } from "./normalize";
 import { canonicalizeTopic } from "./topicNormalize";
 import type { KbRecord, KbStatus } from "./types";
 import { exportJsonl, getKbRecords, kbStats } from "./store";
@@ -284,8 +285,7 @@ export async function browseKnowledgeRecords(
   let records = list.items.map(pythonRecordToKb);
 
   if (filter.difficulty) {
-    const d = filter.difficulty.toLowerCase();
-    records = records.filter((r) => String(r.difficulty || "").toLowerCase() === d);
+    records = records.filter((r) => difficultyMatches(r.difficulty, filter.difficulty!));
   }
   if (filter.source) {
     const s = filter.source.toLowerCase();

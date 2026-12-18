@@ -21,6 +21,10 @@ import {
 } from "./features/llm/ollama";
 import {
   describeActiveLlm,
+  FAST_MODEL_SUGGESTIONS,
+  isReasoningModelName,
+  nextSlowTtftStreak,
+  SLOW_TTFT_STREAK,
   toProviderChoice,
   type LlmProviderChoice,
   type LlmProviderMode,
@@ -43,6 +47,7 @@ import {
   sidecarAskStream,
   syncLlmSettingsToBackend,
   syncRetrievalSettingsToBackend,
+  syncSttSettingsToBackend,
 } from "./features/rag/localSidecar";
 import {
   createStreamAccum,
@@ -113,18 +118,108 @@ import {
   appQuit,
   registerOverlayShortcuts,
   setClickThrough,
+  setGhostMode,
   setOverlayVisible,
   shortcutHintText,
 } from "./features/window/overlay";
 import { applyOverlayOpacity } from "./features/window/opacity";
-import type {
-  HorizontalAlign,
-  OverlaySettings,
-  RetrievedHit,
-  ThemePreference,
+import {
+  DEFAULT_SHORTCUTS,
+  type HorizontalAlign,
+  type OverlaySettings,
+  type RetrievedHit,
+  type ThemePreference,
 } from "./types";
 
 const inTauri = isTauriRuntime();
+
+type UiIconName =
+  | "assistant"
+  | "kb"
+  | "settings"
+  | "audio"
+  | "ghost"
+  | "ghostOff"
+  | "hide"
+  | "mic"
+  | "micOff"
+  | "clear"
+  | "send"
+  | "detail"
+  | "up"
+  | "down"
+  | "opacity"
+  | "stop";
+
+function UiIcon({ name }: { name: UiIconName }) {
+  const paths: Record<UiIconName, string[]> = {
+    assistant: ["M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"],
+    kb: [
+      "M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20",
+    ],
+    settings: [
+      "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+      "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z",
+    ],
+    audio: [
+      "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3",
+    ],
+    ghost: [
+      "M9 10h.01",
+      "M15 10h.01",
+      "M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8Z",
+    ],
+    ghostOff: [
+      "M2 2l20 20",
+      "M10.5 2.2A8 8 0 0 1 20 10v6",
+      "M4 10v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19",
+    ],
+    hide: ["M5 12h14"],
+    mic: [
+      "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z",
+      "M19 10v2a7 7 0 0 1-14 0v-2",
+      "M12 19v3",
+    ],
+    micOff: ["M6 6h12v12H6z"],
+    clear: [
+      "M3 6h18",
+      "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6",
+      "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+    ],
+    send: ["M22 2 11 13", "M22 2 15 22 11 13 2 9z"],
+    detail: [
+      "M4 6h16",
+      "M4 12h10",
+      "M4 18h14",
+      "M19 11v6",
+      "M16 14h6",
+    ],
+    up: ["M18 15l-6-6-6 6"],
+    down: ["M6 9l6 6 6-6"],
+    opacity: [
+      "M12 3a9 9 0 1 0 9 9",
+      "M12 3v18",
+      "M12 7l5 5",
+      "M12 12l4 4",
+    ],
+    stop: ["M18 6 6 18", "M6 6l12 12"],
+  };
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name].map((d, i) => (
+        <path key={i} d={d} />
+      ))}
+    </svg>
+  );
+}
 
 export default function App() {
   const [settings, setSettings] = useState<OverlaySettings>(() => loadSettings());
@@ -139,12 +234,13 @@ export default function App() {
     Record<ManagedProviderId, CredentialSource | null>
   >({ groq: null, gemini: null });
   const [providerKeyDrafts, setProviderKeyDrafts] = useState<
-    Record<ManagedProviderId, string>
-  >({ groq: "", gemini: "" });
+    Record<ManagedProviderId | "openrouter", string>
+  >({ groq: "", gemini: "", openrouter: "" });
   const [providerKeyMessage, setProviderKeyMessage] = useState("");
   type AppPage = "assistant" | "knowledge" | "settings";
+  type SettingsTab = "general" | "audio" | "ai" | "diagnostics";
   const [appPage, setAppPage] = useState<AppPage>("assistant");
-  const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
   const [shortcutHint, setShortcutHint] = useState<string | null>(() =>
     inTauri ? null : shortcutHintText()
   );
@@ -175,6 +271,8 @@ export default function App() {
   const [ollamaStatus, setOllamaStatus] = useState<string>("");
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
   const [ollamaTesting, setOllamaTesting] = useState(false);
+  const [slowTtftStreak, setSlowTtftStreak] = useState(0);
+  const slowTtftStreakRef = useRef(0);
   const speechRef = useRef<TranscriptionProvider | null>(null);
   const providerKeyRef = useRef("");
   const micTestRef = useRef<MicTestHandle | null>(null);
@@ -187,8 +285,10 @@ export default function App() {
   const debounceRef = useRef<number | null>(null);
   const speechMarkRef = useRef<number | null>(null);
   const answerScrollRef = useRef<HTMLDivElement | null>(null);
+  const draftInputRef = useRef<HTMLInputElement | null>(null);
   const listeningRef = useRef(false);
   const toggleListenRef = useRef<() => Promise<void>>(async () => {});
+  const onAskDetailedRef = useRef<() => void>(() => {});
   const utterancePartsRef = useRef<string[]>([]);
   const suppressAutoSubmitRef = useRef(false);
   const submitLockRef = useRef(false);
@@ -302,6 +402,11 @@ export default function App() {
       rerankEnabled: settings.rerankEnabled,
       kbRelevanceThreshold: settings.kbRelevanceThreshold,
     });
+    void syncSttSettingsToBackend({
+      vocabBiasEnabled: settings.sttVocabBiasEnabled,
+      initialPrompt: settings.sttInitialPrompt,
+      hotwords: settings.sttHotwords,
+    });
     return subscribeAudioPrep(setAudioPrep);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -373,11 +478,14 @@ export default function App() {
   }, []);
 
   const expandPanel = useCallback(async () => {
-    const nextDraft = draftSettings ?? { ...settings, displayMode: "expanded" as const };
+    const nextDraft = draftSettings ?? settings;
     if (!draftSettings) setDraftSettings(nextDraft);
     try {
       await setClickThrough(false);
-      await applyWindowLayout(nextDraft, { settingsOpen: true, forceInteractive: true });
+      await applyWindowLayout(
+        { ...nextDraft, displayMode: "expanded" },
+        { settingsOpen: true, forceInteractive: true }
+      );
     } catch {
       /* best-effort */
     }
@@ -385,13 +493,16 @@ export default function App() {
 
   const openSettings = useCallback(async () => {
     setApplyMsg(null);
-    setProviderKeyDrafts({ groq: "", gemini: "" });
-    const nextDraft = { ...settings, displayMode: "expanded" as const };
-    setDraftSettings(nextDraft);
+    setProviderKeyMessage("");
+    setProviderKeyDrafts({ groq: "", gemini: "", openrouter: "" });
+    setDraftSettings({ ...settings });
     setAppPage("settings");
     try {
       await setClickThrough(false);
-      await applyWindowLayout(nextDraft, { settingsOpen: true, forceInteractive: true });
+      await applyWindowLayout(
+        { ...settings, displayMode: "expanded" },
+        { settingsOpen: true, forceInteractive: true }
+      );
     } catch (err) {
       setApplyMsg({
         ok: false,
@@ -402,14 +513,14 @@ export default function App() {
   }, [settings]);
 
   const openKnowledge = useCallback(async () => {
-    setProviderKeyDrafts({ groq: "", gemini: "" });
+    setProviderKeyDrafts({ groq: "", gemini: "", openrouter: "" });
     setAppPage("knowledge");
     await expandPanel();
   }, [expandPanel]);
 
   const goAssistant = useCallback(async () => {
     await stopLevelTests();
-    setProviderKeyDrafts({ groq: "", gemini: "" });
+    setProviderKeyDrafts({ groq: "", gemini: "", openrouter: "" });
     setAppPage("assistant");
     setDraftSettings(null);
     setApplyMsg(null);
@@ -423,7 +534,7 @@ export default function App() {
   const closeSettings = useCallback(
     async (commit: boolean) => {
       await stopLevelTests();
-      setProviderKeyDrafts({ groq: "", gemini: "" });
+      setProviderKeyDrafts({ groq: "", gemini: "", openrouter: "" });
       setAppPage("assistant");
       setDraftSettings(null);
       setApplyMsg(null);
@@ -453,7 +564,6 @@ export default function App() {
         windowHeight,
         windowWidth,
         topOffset,
-        displayMode: "expanded",
       };
       setSettings(validated);
       setDraftSettings(validated);
@@ -471,6 +581,11 @@ export default function App() {
         embeddingProvider: validated.embeddingProvider,
         rerankEnabled: validated.rerankEnabled,
         kbRelevanceThreshold: validated.kbRelevanceThreshold,
+      });
+      void syncSttSettingsToBackend({
+        vocabBiasEnabled: validated.sttVocabBiasEnabled,
+        initialPrompt: validated.sttInitialPrompt,
+        hotwords: validated.sttHotwords,
       });
       void syncOpenRouterKeyToBackend();
       // Keep interactive while Settings stay open
@@ -499,6 +614,23 @@ export default function App() {
     }
   };
 
+  const toggleGhostMode = async () => {
+    const next = !(appPage === "settings" ? form.ghostMode : settings.ghostMode);
+    patchSettings({ ghostMode: next });
+    if (draftSettings) {
+      setDraftSettings((d) => (d ? { ...d, ghostMode: next } : d));
+    }
+    try {
+      await setGhostMode(next);
+    } catch (err) {
+      setSession((s) => ({
+        ...s,
+        status: "error",
+        error: err instanceof Error ? err.message : String(err),
+      }));
+    }
+  };
+
   const clearSession = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -512,6 +644,8 @@ export default function App() {
     setDraft("");
     setSources([]);
     setExternalContextWarn(false);
+    slowTtftStreakRef.current = 0;
+    setSlowTtftStreak(0);
     // mic stays running if listening
   }, []);
 
@@ -699,6 +833,11 @@ export default function App() {
           );
           return;
         }
+        const usedLlm = side.answer_type !== "kb_grounded";
+        const ttft = usedLlm ? (timings.llmTtftMs ?? side.generation_ms ?? undefined) : undefined;
+        const nextStreak = nextSlowTtftStreak(slowTtftStreakRef.current, ttft, usedLlm);
+        slowTtftStreakRef.current = nextStreak;
+        setSlowTtftStreak(nextStreak);
         setSession((prev) =>
           applyComplete(prev, submitMeta.requestId, submitMeta.clearEpoch, {
             answer: side.answer || sideHits[0]?.answer || "",
@@ -708,6 +847,9 @@ export default function App() {
             interrupted: false,
             llmProvider: side.llm_provider || undefined,
             llmModel: side.llm_model || undefined,
+            ttftMs: ttft,
+            rawTranscript: side.diagnostics?.original || undefined,
+            interpretedQuestion: side.diagnostics?.normalized_transcript || undefined,
             timingsLabel: formatTimings(timings),
           })
         );
@@ -730,6 +872,21 @@ export default function App() {
             if (acc.gotToken) sawToken = true;
             if (acc.retrievalMs != null) timings.retrievalMs = acc.retrievalMs;
             else if (!timings.retrievalMs) timings.retrievalMs = nowMs() - tSide;
+
+            if (ev.event === "meta") {
+              if (acc.rawTranscript || acc.interpretedQuestion) {
+                setSession((prev) =>
+                  prev.requestId === submitMeta.requestId &&
+                  prev.clearEpoch === submitMeta.clearEpoch
+                    ? {
+                        ...prev,
+                        rawTranscript: acc.rawTranscript,
+                        interpretedQuestion: acc.interpretedQuestion,
+                      }
+                    : prev
+                );
+              }
+            }
 
             if (ev.event === "meta" && acc.kbImmediate && acc.text) {
               const mode = sessionModeFromAnswerType(acc.answerType);
@@ -797,6 +954,13 @@ export default function App() {
           if (acc.llmPrimaryMs != null) timings.llmPrimaryMs = acc.llmPrimaryMs;
           if (acc.llmFallbackMs != null) timings.llmFallbackMs = acc.llmFallbackMs;
           if (firstTokenAt != null) timings.llmTotalMs = nowMs() - tSide;
+          const nextStreak = nextSlowTtftStreak(
+            slowTtftStreakRef.current,
+            timings.llmTtftMs,
+            acc.answerType !== "kb_grounded"
+          );
+          slowTtftStreakRef.current = nextStreak;
+          setSlowTtftStreak(nextStreak);
           finishLatency(acc);
           setSources(sourcesFromAcc(acc));
           setSession((prev) =>
@@ -805,6 +969,7 @@ export default function App() {
               mode: sessionModeFromAnswerType(acc.answerType),
               llmProvider: acc.llmProvider,
               llmModel: acc.llmModel,
+              ttftMs: timings.llmTtftMs ?? undefined,
               enhanceError: acc.error || "Answer interrupted",
               timingsLabel: formatTimings(timings),
             })
@@ -823,6 +988,14 @@ export default function App() {
           timings.llmProvider = "python-backend";
         }
         if (firstTokenAt != null) timings.llmTotalMs = nowMs() - tSide;
+        const usedLlm = acc.answerType !== "kb_grounded";
+        const nextStreak = nextSlowTtftStreak(
+          slowTtftStreakRef.current,
+          timings.llmTtftMs,
+          usedLlm
+        );
+        slowTtftStreakRef.current = nextStreak;
+        setSlowTtftStreak(nextStreak);
         finishLatency(acc);
         setSources(sourcesFromAcc(acc));
         setSession((prev) =>
@@ -833,6 +1006,7 @@ export default function App() {
             interrupted: false,
             llmProvider: acc.llmProvider,
             llmModel: acc.llmModel,
+            ttftMs: usedLlm ? (timings.llmTtftMs ?? undefined) : undefined,
             timingsLabel: formatTimings(timings),
           })
         );
@@ -1150,6 +1324,12 @@ export default function App() {
           case "toggle-listen":
             void toggleListenRef.current();
             break;
+          case "more-detail":
+            onAskDetailedRef.current();
+            break;
+          case "clear":
+            clearSession();
+            break;
           case "open-settings":
             void openSettings();
             break;
@@ -1182,7 +1362,36 @@ export default function App() {
       alive = false;
       unlistenBox.current?.();
     };
-  }, [scrollAnswer, openSettings]);
+  }, [scrollAnswer, openSettings, clearSession]);
+
+  useEffect(() => {
+    if (inTauri) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "s") {
+        e.preventDefault();
+        void toggleListenRef.current();
+      } else if (key === "d") {
+        e.preventDefault();
+        onAskDetailedRef.current();
+      } else if (key === "x") {
+        e.preventDefault();
+        clearSession();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        scrollAnswer("up");
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        scrollAnswer("down");
+      } else if (e.key === "," || e.key === "<") {
+        e.preventDefault();
+        void openSettings();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [scrollAnswer, openSettings, clearSession]);
 
   useEffect(() => {
     if (!inTauri) return;
@@ -1194,7 +1403,9 @@ export default function App() {
   }, [settings]);
 
   const onManualSubmit = () => {
-    const q = resolveManualQuestion(draft, session.finalizedUtterance, session.livePartial);
+    const q = cleanQuestionTranscript(
+      resolveManualQuestion(draft, session.finalizedUtterance, session.livePartial)
+    );
     if (!q) return;
     // Manual Ask may re-submit same question intentionally
     submitLockRef.current = false;
@@ -1202,24 +1413,34 @@ export default function App() {
   };
 
   const onAskDetailed = () => {
-    const q =
+    const q = cleanQuestionTranscript(
       resolveManualQuestion(draft, session.finalizedUtterance, session.livePartial) ||
-      session.submittedQuestion;
-    if (!q.trim()) return;
+        session.submittedQuestion
+    );
+    if (!q) return;
     submitLockRef.current = false;
     void runPipeline(q, undefined, "detailed");
   };
+  onAskDetailedRef.current = onAskDetailed;
 
   const onSaveKey = async () => {
-    const key = window.prompt("OpenRouter API key (stored locally; never logged)");
+    const key = providerKeyDrafts.openrouter.trim();
     if (!key) return;
-    setCredMeta(await saveOpenRouterKey(key));
-    void refreshSetup();
+    try {
+      setCredMeta(await saveOpenRouterKey(key));
+      setProviderKeyDrafts((current) => ({ ...current, openrouter: "" }));
+      setProviderKeyMessage("OpenRouter key saved.");
+      void refreshSetup();
+    } catch (error) {
+      setProviderKeyMessage(error instanceof Error ? error.message : String(error));
+    }
   };
 
   const onClearKey = async () => {
+    setProviderKeyDrafts((current) => ({ ...current, openrouter: "" }));
     await clearOpenRouterKey();
     setCredMeta(await credentialStatus());
+    setProviderKeyMessage("OpenRouter key cleared.");
     void refreshSetup();
   };
 
@@ -1290,70 +1511,140 @@ export default function App() {
               title={listening ? "Recording" : finalizing ? "Finalizing" : statusLabel}
             />
             <span className="status-text">
-              {listening ? "● REC · " : starting ? "… " : ""}
-              {statusLabel}
+              {listening ? "● REC" : starting ? "…" : statusLabel}
             </span>
-            <span className={`prep-badge ${prepBadge.cls}`} title={audioPrep.detail}>
-              {prepBadge.text}
+            <span
+              className={`prep-pill ${prepBadge.cls}`}
+              title={`${prepBadge.text}: ${audioPrep.detail}`}
+              aria-label={prepBadge.text}
+            >
+              <span className="prep-dot" aria-hidden="true" />
+              <UiIcon name="audio" />
+              <span>{prepBadge.text.replace(/^Audio\s*/i, "") || "Audio"}</span>
             </span>
           </div>
         </div>
         <nav className="app-nav" aria-label="Main">
           <button
             type="button"
-            className={appPage === "assistant" ? "app-nav-btn active" : "app-nav-btn"}
+            title="Assistant"
+            aria-label="Assistant"
+            className={
+              appPage === "assistant"
+                ? "app-nav-btn icon-btn active"
+                : "app-nav-btn icon-btn"
+            }
             onClick={() => {
               if (appPage !== "assistant") void goAssistant();
             }}
           >
-            Assistant
+            <UiIcon name="assistant" />
           </button>
           <button
             type="button"
-            className={appPage === "knowledge" ? "app-nav-btn active" : "app-nav-btn"}
+            title="Knowledge Base"
+            aria-label="Knowledge Base"
+            className={
+              appPage === "knowledge"
+                ? "app-nav-btn icon-btn active"
+                : "app-nav-btn icon-btn"
+            }
             onClick={() => {
               if (appPage !== "knowledge") void openKnowledge();
             }}
           >
-            Knowledge Base
+            <UiIcon name="kb" />
           </button>
           <button
             type="button"
-            className={appPage === "settings" ? "app-nav-btn active" : "app-nav-btn"}
+            title={`Settings (${DEFAULT_SHORTCUTS.openSettings})`}
+            aria-label="Settings"
+            className={
+              appPage === "settings"
+                ? "app-nav-btn icon-btn active"
+                : "app-nav-btn icon-btn"
+            }
             onClick={() => {
               if (appPage !== "settings") void openSettings();
               else void closeSettings(false);
             }}
           >
-            Settings
+            <UiIcon name="settings" />
           </button>
         </nav>
         <div className="header-actions">
-          <label className="provider-switch" title="AI provider for next question">
-            <span className="provider-switch-label">AI</span>
-            <select
-              value={activeLlm.choice}
-              onChange={(e) =>
-                switchLlmProvider(e.target.value as LlmProviderChoice)
+          <select
+            className="provider-select"
+            value={activeLlm.choice}
+            onChange={(e) =>
+              switchLlmProvider(e.target.value as LlmProviderChoice)
+            }
+            aria-label="AI provider"
+            title={`AI: ${activeLlm.preferenceLabel} · ${activeLlm.model}`}
+          >
+            <option value="chain">Auto</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="ollama">Ollama</option>
+          </select>
+          <button
+            type="button"
+            className={
+              (appPage === "settings" ? form.ghostMode : settings.ghostMode)
+                ? "icon-btn ghost-btn active"
+                : "icon-btn ghost-btn"
+            }
+            aria-label="Toggle ghost mode"
+            aria-pressed={appPage === "settings" ? form.ghostMode : settings.ghostMode}
+            disabled={!inTauri}
+            title={
+              !inTauri
+                ? "Ghost mode requires the Tauri desktop app"
+                : (appPage === "settings" ? form.ghostMode : settings.ghostMode)
+                  ? "Ghost mode ON — hidden from screen share & recording"
+                  : "Ghost mode OFF — visible in screen share & recording"
+            }
+            onClick={() => void toggleGhostMode()}
+          >
+            <UiIcon
+              name={
+                (appPage === "settings" ? form.ghostMode : settings.ghostMode)
+                  ? "ghost"
+                  : "ghostOff"
               }
-              aria-label="AI provider"
+            />
+          </button>
+          {panelOpen && listening && (
+            <button
+              type="button"
+              className="icon-btn primary"
+              aria-label="Stop mic"
+              title={`Stop mic (${DEFAULT_SHORTCUTS.toggleListen})`}
+              disabled={finalizing || starting}
+              onClick={() => void toggleListen()}
             >
-              <option value="chain">Auto chain</option>
-              <option value="openrouter">OpenRouter</option>
-              <option value="ollama">Ollama</option>
-            </select>
-            <span className="provider-model" title={activeLlm.model}>
-              {activeLlm.model}
-            </span>
-          </label>
+              <UiIcon name="micOff" />
+            </button>
+          )}
           {busy && (
-            <button type="button" onClick={cancelGeneration}>
-              Cancel
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Cancel generation"
+              title="Cancel generation"
+              onClick={cancelGeneration}
+            >
+              <UiIcon name="stop" />
             </button>
           )}
           {inTauri && (
-            <button type="button" onClick={() => void setOverlayVisible(false)}>
-              Hide
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Hide overlay"
+              title={`Hide overlay (${DEFAULT_SHORTCUTS.toggleWindow})`}
+              onClick={() => void setOverlayVisible(false)}
+            >
+              <UiIcon name="hide" />
             </button>
           )}
         </div>
@@ -1375,8 +1666,8 @@ export default function App() {
                   >
                     {session.mode === "kb" || session.mode === "fast-path"
                       ? sources.length > 1
-                        ? `KB answer · ${sources.length} sources`
-                        : "KB answer"
+                        ? `KB Grounded · ${sources.length} sources`
+                        : "KB Grounded"
                       : answerSourceLabel(session)}
                   </span>
                 )}
@@ -1392,6 +1683,12 @@ export default function App() {
               )}
               {session.enhanceError && (
                 <p className="hint enhance-fail">{session.enhanceError}</p>
+              )}
+              {slowTtftStreak >= SLOW_TTFT_STREAK && (
+                <p className="hint warn">
+                  First token took &gt;2s on {slowTtftStreak} consecutive answers — try a faster
+                  non-reasoning model in Settings (e.g. llama-3.1-8b-instant).
+                </p>
               )}
               {!compact && sources.length > 0 && (
                 <p className="sources">
@@ -1425,13 +1722,44 @@ export default function App() {
               <section className="section section-question">
                 <p className="label">Question</p>
                 <div className="scroll-box">
-                  <p className="q-text">{session.submittedQuestion}</p>
+                  <button
+                    type="button"
+                    className="q-edit-btn"
+                    title="Click to edit and ask again"
+                    onClick={() => {
+                      const nextQ =
+                        session.interpretedQuestion || session.submittedQuestion;
+                      setDraft(nextQ);
+                      if (settings.displayMode === "compact") {
+                        patchSettings({ displayMode: "expanded" });
+                      }
+                      window.requestAnimationFrame(() => {
+                        draftInputRef.current?.focus();
+                      });
+                    }}
+                  >
+                    <p className="q-text">{session.submittedQuestion}</p>
+                  </button>
+                  {session.rawTranscript &&
+                    session.interpretedQuestion &&
+                    session.rawTranscript.trim() !==
+                      session.interpretedQuestion.trim() && (
+                      <>
+                        <p className="q-meta-line">
+                          <strong>Heard:</strong> {session.rawTranscript}
+                        </p>
+                        <p className="q-meta-line">
+                          <strong>Interpreted as:</strong>{" "}
+                          {session.interpretedQuestion}
+                        </p>
+                      </>
+                    )}
                 </div>
               </section>
             )}
 
             {externalContextWarn && (
-              <p className="warn">Personal context included in OpenRouter request.</p>
+              <p className="warn">Personal context included in AI request.</p>
             )}
             {session.error && <p className="error">{session.error}</p>}
           </>
@@ -1450,821 +1778,1065 @@ export default function App() {
         {appPage === "settings" && (
           <section className="section section-settings">
             <div className="settings-shell">
+              <div className="panel-head">
+                <p className="panel-head-title">Settings</p>
+                <nav className="kb-tabs" aria-label="Settings sections">
+                  {(
+                    [
+                      ["general", "General"],
+                      ["audio", "Audio & STT"],
+                      ["ai", "AI & Retrieval"],
+                      ["diagnostics", "Diagnostics"],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={settingsTab === id ? "kb-tab active" : "kb-tab"}
+                      onClick={() => {
+                        setSettingsTab(id);
+                        if (id === "diagnostics") {
+                          void refreshSetup();
+                          setPipelineDiag(summarizePipelineMarks());
+                        }
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+
               <div className="settings-scroll">
-                <div className="settings-section">
-                  <p className="label">Appearance</p>
-                  <label className="settings-row">
-                    Theme
-                    <select
-                      value={form.themePreference}
-                      onChange={(e) =>
-                        patchForm({ themePreference: e.target.value as ThemePreference })
-                      }
-                    >
-                      <option value="system">System</option>
-                      <option value="light">Light</option>
-                      <option value="dark">Dark</option>
-                    </select>
-                  </label>
-                  <label className="settings-row">
-                    Opacity
-                    <input
-                      type="range"
-                      min={0.25}
-                      max={1}
-                      step={0.05}
-                      value={form.opacity}
-                      onChange={(e) => onOpacityInput(Number(e.target.value))}
-                    />
-                    <span>{Math.round(form.opacity * 100)}%</span>
-                  </label>
-                  <label className="settings-row">
-                    Font size
-                    <input
-                      type="number"
-                      min={12}
-                      max={42}
-                      value={form.fontSizePx}
-                      onChange={(e) => patchForm({ fontSizePx: Number(e.target.value) })}
-                    />
-                  </label>
-                  <label className="settings-row">
-                    Line height
-                    <input
-                      type="number"
-                      min={1}
-                      max={2.5}
-                      step={0.05}
-                      value={form.lineHeight}
-                      onChange={(e) => patchForm({ lineHeight: Number(e.target.value) })}
-                    />
-                  </label>
-                </div>
-
-                <div className="settings-section">
-                  <p className="label">Window</p>
-                  <label className="settings-row">
-                    Top offset
-                    <input
-                      type="number"
-                      min={0}
-                      max={800}
-                      value={form.topOffset}
-                      onChange={(e) => patchForm({ topOffset: Number(e.target.value) })}
-                    />
-                  </label>
-                  <label className="settings-row">
-                    Width
-                    <input
-                      type="number"
-                      min={320}
-                      max={2000}
-                      value={form.windowWidth}
-                      onChange={(e) => patchForm({ windowWidth: Number(e.target.value) })}
-                    />
-                  </label>
-                  <label className="settings-row">
-                    Height
-                    <input
-                      type="number"
-                      min={140}
-                      max={1200}
-                      value={form.windowHeight}
-                      onChange={(e) => patchForm({ windowHeight: Number(e.target.value) })}
-                    />
-                  </label>
-                  <label className="settings-row">
-                    Align
-                    <select
-                      value={form.horizontalAlign}
-                      onChange={(e) =>
-                        patchForm({ horizontalAlign: e.target.value as HorizontalAlign })
-                      }
-                    >
-                      <option value="left">left</option>
-                      <option value="center">center</option>
-                      <option value="right">right</option>
-                    </select>
-                  </label>
-                  <label className="settings-row">
-                    Display
-                    <select
-                      value={form.displayMode}
-                      onChange={(e) =>
-                        patchForm({
-                          displayMode: e.target.value as OverlaySettings["displayMode"],
-                        })
-                      }
-                    >
-                      <option value="compact">compact</option>
-                      <option value="expanded">expanded</option>
-                    </select>
-                  </label>
-                  <label className="settings-row">
-                    <input
-                      type="checkbox"
-                      checked={form.alwaysOnTop}
-                      onChange={(e) => patchForm({ alwaysOnTop: e.target.checked })}
-                    />
-                    Always on top
-                  </label>
-                  <label className="settings-row">
-                    <input
-                      type="checkbox"
-                      checked={form.skipTaskbar}
-                      onChange={(e) => patchForm({ skipTaskbar: e.target.checked })}
-                    />
-                    Hide from taskbar
-                  </label>
-                  <label className="settings-row">
-                    <input
-                      type="checkbox"
-                      checked={form.frameless}
-                      onChange={(e) => patchForm({ frameless: e.target.checked })}
-                    />
-                    Frameless
-                  </label>
-                  <label className="settings-row">
-                    <input
-                      type="checkbox"
-                      checked={form.clickThrough}
-                      onChange={(e) => patchForm({ clickThrough: e.target.checked })}
-                    />
-                    Click-through (applied after Settings closes)
-                  </label>
-                  <p className="hint">
-                    Click-through stays off while Settings is open so controls remain clickable.
-                  </p>
-                </div>
-
-                <div className="settings-section">
-                  <p className="label">Audio input</p>
-                  <p className="hint">
-                    System audio uses Windows WASAPI loopback. User-started only — not covert.
-                  </p>
-                  <label className="settings-row">
-                    Mode
-                    <select
-                      value={form.audioInputMode}
-                      disabled={listening || testingMic || testingSys}
-                      onChange={(e) =>
-                        patchForm({ audioInputMode: e.target.value as AudioInputMode })
-                      }
-                    >
-                      <option value="microphone">Microphone only</option>
-                      <option value="system">System audio only</option>
-                      <option value="both">Microphone + system</option>
-                    </select>
-                  </label>
-                  <div className="settings-row">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void listAudioDevices()
-                          .then(setAudioDevices)
-                          .catch((err) =>
-                            setApplyMsg({
-                              ok: false,
-                              text: err instanceof Error ? err.message : String(err),
-                            })
-                          );
-                      }}
-                    >
-                      Refresh devices
-                    </button>
-                  </div>
-                  <label className="settings-row">
-                    Playback (loopback)
-                    <select
-                      value={form.playbackDeviceId}
-                      disabled={listening || testingSys}
-                      onChange={(e) => patchForm({ playbackDeviceId: e.target.value })}
-                    >
-                      <option value="">Default playback</option>
-                      {audioDevices
-                        .filter((d) => d.kind === "output")
-                        .map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.name}
-                            {d.is_default ? " (default)" : ""}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-
-                  <div className="settings-row">
-                    <div className="level-block">
-                      <div className="level-label-row">
-                        <span>Mic {Math.round(micReading.percent)}%</span>
-                        <button
-                          type="button"
-                          disabled={listening || testingSys}
-                          onClick={() => {
-                            void (async () => {
-                              if (testingMic) {
-                                await micTestRef.current?.stop();
-                                micTestRef.current = null;
-                                setTestingMic(false);
-                                micPumpRef.current.stop();
-                                return;
-                              }
-                              try {
-                                setTestingMic(true);
-                                micTestRef.current = await startMicLevelTest((r) =>
-                                  micPumpRef.current.push(r)
-                                );
-                              } catch (err) {
-                                setTestingMic(false);
-                                setMicReading({
-                                  rms: 0,
-                                  peak: 0,
-                                  percent: 0,
-                                  available: false,
-                                });
-                                setApplyMsg({
-                                  ok: false,
-                                  text: err instanceof Error ? err.message : String(err),
-                                });
-                              }
-                            })();
-                          }}
-                        >
-                          {testingMic ? "Stop mic test" : "Test mic"}
-                        </button>
-                      </div>
-                      <div
-                        className={`level-bar${micReading.available ? "" : " unavailable"}`}
-                        title={
-                          micReading.available
-                            ? `rms ${micReading.rms.toFixed(4)}`
-                            : "unavailable"
-                        }
-                      >
-                        <span style={{ width: `${micReading.percent}%` }} />
+                {settingsTab === "general" && (
+                  <>
+                    <div className="settings-section">
+                      <p className="label">Appearance</p>
+                      <div className="settings-grid-2">
+                        <label className="field-stack">
+                          Theme
+                          <select
+                            value={form.themePreference}
+                            onChange={(e) =>
+                              patchForm({
+                                themePreference: e.target.value as ThemePreference,
+                              })
+                            }
+                          >
+                            <option value="system">System</option>
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                          </select>
+                        </label>
+                        <label className="field-stack">
+                          Opacity
+                          <div className="range-inline">
+                            <input
+                              type="range"
+                              min={0.25}
+                              max={1}
+                              step={0.05}
+                              value={form.opacity}
+                              onChange={(e) => onOpacityInput(Number(e.target.value))}
+                            />
+                            <span className="range-value">
+                              {Math.round(form.opacity * 100)}%
+                            </span>
+                          </div>
+                        </label>
+                        <label className="field-stack">
+                          Font size (px)
+                          <input
+                            type="number"
+                            min={12}
+                            max={42}
+                            value={form.fontSizePx}
+                            onChange={(e) =>
+                              patchForm({ fontSizePx: Number(e.target.value) })
+                            }
+                          />
+                        </label>
+                        <label className="field-stack">
+                          Line height
+                          <input
+                            type="number"
+                            min={1}
+                            max={2.5}
+                            step={0.05}
+                            value={form.lineHeight}
+                            onChange={(e) =>
+                              patchForm({ lineHeight: Number(e.target.value) })
+                            }
+                          />
+                        </label>
                       </div>
                     </div>
-                    <div className="level-block">
-                      <div className="level-label-row">
-                        <span>System {Math.round(sysReading.percent)}%</span>
-                        <button
-                          type="button"
-                          disabled={listening || testingMic || !inTauri}
-                          onClick={() => {
-                            void (async () => {
-                              if (testingSys) {
-                                await sysTestRef.current?.stop();
-                                sysTestRef.current = null;
-                                setTestingSys(false);
-                                sysPumpRef.current.stop();
-                                return;
-                              }
-                              try {
-                                setTestingSys(true);
-                                sysTestRef.current = await startSystemLevelTest(
-                                  form.playbackDeviceId || null,
-                                  (r) => sysPumpRef.current.push(r)
-                                );
-                              } catch (err) {
-                                setTestingSys(false);
-                                setSysReading({
-                                  rms: 0,
-                                  peak: 0,
-                                  percent: 0,
-                                  available: false,
-                                });
-                                setApplyMsg({
-                                  ok: false,
-                                  text: err instanceof Error ? err.message : String(err),
-                                });
-                              }
-                            })();
-                          }}
-                        >
-                          {testingSys ? "Stop system test" : "Test system"}
-                        </button>
+
+                    <div className="settings-section">
+                      <p className="label">Window</p>
+                      <div className="settings-grid-3">
+                        <label className="field-stack">
+                          Width
+                          <input
+                            type="number"
+                            min={320}
+                            max={2000}
+                            value={form.windowWidth}
+                            onChange={(e) =>
+                              patchForm({ windowWidth: Number(e.target.value) })
+                            }
+                          />
+                        </label>
+                        <label className="field-stack">
+                          Height
+                          <input
+                            type="number"
+                            min={140}
+                            max={1200}
+                            value={form.windowHeight}
+                            onChange={(e) =>
+                              patchForm({ windowHeight: Number(e.target.value) })
+                            }
+                          />
+                        </label>
+                        <label className="field-stack">
+                          Top offset
+                          <input
+                            type="number"
+                            min={0}
+                            max={800}
+                            value={form.topOffset}
+                            onChange={(e) =>
+                              patchForm({ topOffset: Number(e.target.value) })
+                            }
+                          />
+                        </label>
                       </div>
-                      <div
-                        className={`level-bar${sysReading.available ? "" : " unavailable"}`}
-                        title={
-                          sysReading.available
-                            ? `rms ${sysReading.rms.toFixed(4)}`
-                            : inTauri
-                              ? "unavailable"
-                              : "desktop only"
-                        }
-                      >
-                        <span style={{ width: `${sysReading.percent}%` }} />
+                      <div className="settings-grid-2">
+                        <label className="field-stack">
+                          Align
+                          <select
+                            value={form.horizontalAlign}
+                            onChange={(e) =>
+                              patchForm({
+                                horizontalAlign: e.target.value as HorizontalAlign,
+                              })
+                            }
+                          >
+                            <option value="left">Left</option>
+                            <option value="center">Center</option>
+                            <option value="right">Right</option>
+                          </select>
+                        </label>
+                        <label className="field-stack">
+                          Display mode
+                          <select
+                            value={form.displayMode}
+                            onChange={(e) =>
+                              patchForm({
+                                displayMode: e.target
+                                  .value as OverlaySettings["displayMode"],
+                              })
+                            }
+                          >
+                            <option value="compact">Compact</option>
+                            <option value="expanded">Expanded</option>
+                          </select>
+                        </label>
                       </div>
-                    </div>
-                  </div>
-                  <p className="hint">
-                    Meters use real PCM RMS/peak. Speak or play audio while testing / listening.
-                    Independent sources — no simulated motion.
-                  </p>
-                </div>
-
-                <div className="settings-section">
-                  <p className="label">Transcription</p>
-                  <label className="settings-row">
-                    STT provider
-                    <select
-                      value={form.sttProvider}
-                      onChange={(e) =>
-                        patchForm({
-                          sttProvider: e.target.value as OverlaySettings["sttProvider"],
-                        })
-                      }
-                    >
-                      <option value="auto">auto</option>
-                      <option value="web-speech">web-speech</option>
-                      <option value="local-http">local-http</option>
-                    </select>
-                  </label>
-                  <label className="settings-row">
-                    STT backend URL (FastAPI)
-                    <input
-                      value={form.localSttUrl}
-                      onChange={(e) => patchForm({ localSttUrl: e.target.value })}
-                      placeholder="http://127.0.0.1:8787"
-                    />
-                  </label>
-                  <label className="settings-row">
-                    Pause before submit (ms)
-                    <input
-                      type="number"
-                      min={200}
-                      max={3000}
-                      value={form.pauseMs}
-                      onChange={(e) => patchForm({ pauseMs: Number(e.target.value) })}
-                    />
-                  </label>
-                  <label className="settings-row">
-                    <input
-                      type="checkbox"
-                      checked={form.autoSubmitOnSilence}
-                      disabled={listening}
-                      onChange={(e) =>
-                        patchForm({ autoSubmitOnSilence: e.target.checked })
-                      }
-                    />
-                    Commit utterance on silence (still gated by trigger mode)
-                  </label>
-                  <label className="settings-row">
-                    Auto-submit trigger
-                    <select
-                      value={form.questionTriggerMode}
-                      disabled={listening}
-                      onChange={(e) =>
-                        patchForm({
-                          questionTriggerMode: e.target.value as OverlaySettings["questionTriggerMode"],
-                        })
-                      }
-                    >
-                      <option value="questionsOnly">
-                        Questions only (saves LLM quota)
-                      </option>
-                      <option value="everyUtterance">
-                        Every utterance (legacy)
-                      </option>
-                      <option value="manual">Manual — Ask button only</option>
-                    </select>
-                  </label>
-                  <p className="hint">
-                    Default: only questions and explain prompts auto-submit after
-                    silence. Statements, filler (“okay”, “thanks”), and short
-                    fragments are ignored. Duplicate questions within 20s and a
-                    short cooldown between submits also block auto-submit. A new
-                    detected question cancels the in-flight answer.
-                  </p>
-                  <label className="settings-row">
-                    Auto-submit cooldown (ms)
-                    <input
-                      type="number"
-                      min={0}
-                      max={30000}
-                      value={form.autoSubmitCooldownMs}
-                      disabled={listening || form.questionTriggerMode === "manual"}
-                      onChange={(e) =>
-                        patchForm({
-                          autoSubmitCooldownMs: Number(e.target.value) || 0,
-                        })
-                      }
-                    />
-                  </label>
-                </div>
-
-                <div className="settings-section">
-                  <p className="label">Retrieval</p>
-                  <p className="hint">
-                    Default is lexical (ngram/FTS) — no model download. Semantic
-                    embeddings use BGE-small (~130MB download + CPU encode). Must
-                    match backend embed_enabled (ngram-hash = off, bge-small = on).
-                  </p>
-                  <label className="settings-row">
-                    Embeddings
-                    <select
-                      value={
-                        form.embeddingProvider === "bge-small"
-                          ? "bge-small"
-                          : "ngram-hash"
-                      }
-                      onChange={(e) =>
-                        patchForm({
-                          embeddingProvider: e.target.value as OverlaySettings["embeddingProvider"],
-                        })
-                      }
-                    >
-                      <option value="ngram-hash">Off — ngram/FTS only (default)</option>
-                      <option value="bge-small">
-                        On — BGE-small semantic (~130MB)
-                      </option>
-                    </select>
-                  </label>
-                  <label className="settings-row">
-                    <input
-                      type="checkbox"
-                      checked={form.rerankEnabled}
-                      onChange={(e) =>
-                        patchForm({ rerankEnabled: e.target.checked })
-                      }
-                    />
-                    Cross-encoder rerank (off by default; ~80MB, 12 candidates)
-                  </label>
-                  <label className="settings-row">
-                    KB relevance threshold
-                    <input
-                      type="number"
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={form.kbRelevanceThreshold}
-                      onChange={(e) =>
-                        patchForm({
-                          kbRelevanceThreshold: Number(e.target.value),
-                        })
-                      }
-                    />
-                  </label>
-                  <p className="hint">
-                    Default 0.5 (FTS/concept). Below this → LLM fallback when no
-                    exact match. Dense weak-hit floor is 0.72 on the backend.
-                  </p>
-                </div>
-
-                <div className="settings-section">
-                  <p className="label">AI provider</p>
-                  <p className="hint">
-                    Preference: {activeLlm.preferenceLabel} · {activeLlm.model}.
-                    Auto chain tries Groq → Gemini → OpenRouter → Ollama (skips
-                    providers without keys). Pure OpenRouter / Ollama never cross
-                    providers. Timing line shows actual response provider
-                    {activeLlm.allowsFallback ? " (fallback enabled)" : ""}.
-                  </p>
-                  <label className="settings-row">
-                    Provider
-                    <select
-                      value={toProviderChoice(form.llmProviderMode)}
-                      onChange={(e) =>
-                        switchLlmProvider(e.target.value as LlmProviderChoice)
-                      }
-                    >
-                      <option value="chain">
-                        Auto chain (Groq→Gemini→OpenRouter→Ollama)
-                      </option>
-                      <option value="openrouter">OpenRouter only</option>
-                      <option value="ollama">Ollama only</option>
-                    </select>
-                  </label>
-                  <p className="hint">
-                    Tauri stores provider keys in the Windows OS keyring. Groq
-                    and Gemini keys for a browser/manual backend must be set via
-                    RAG_GROQ_API_KEY or RAG_GEMINI_API_KEY. OpenRouter can also
-                    be saved in its section below.
-                  </p>
-                  <label className="settings-row">
-                    Groq model
-                    <input
-                      value={form.groqModel}
-                      onChange={(e) => patchForm({ groqModel: e.target.value })}
-                      placeholder="llama-3.1-8b-instant"
-                    />
-                  </label>
-                  {inTauri && (
-                    <>
-                      <label className="settings-row">
-                        Groq API key
-                        <input
-                          type="password"
-                          autoComplete="new-password"
-                          aria-label="Groq API key"
-                          value={providerKeyDrafts.groq}
-                          onChange={(e) => {
-                            setProviderKeyDrafts((current) => ({
-                              ...current,
-                              groq: e.target.value,
-                            }));
-                            setProviderKeyMessage("");
-                          }}
-                        />
-                      </label>
-                      <div className="settings-row">
-                        <button
-                          type="button"
-                          disabled={!providerKeyDrafts.groq.trim()}
-                          onClick={() => void onSaveProviderKey("groq")}
-                        >
-                          Save Groq key
-                        </button>
-                        <button type="button" onClick={() => void onClearProviderKey("groq")}>
-                          Clear Groq key
-                        </button>
-                        <span className="hint">
-                          Key: {providerCredMeta.groq?.hasKey ? "keyring" : "none"}
-                        </span>
+                      <div className="settings-check-grid">
+                        <label className="settings-check">
+                          <input
+                            type="checkbox"
+                            checked={form.alwaysOnTop}
+                            onChange={(e) =>
+                              patchForm({ alwaysOnTop: e.target.checked })
+                            }
+                          />
+                          Always on top
+                        </label>
+                        <label className="settings-check">
+                          <input
+                            type="checkbox"
+                            checked={form.skipTaskbar}
+                            onChange={(e) =>
+                              patchForm({ skipTaskbar: e.target.checked })
+                            }
+                          />
+                          Hide from taskbar
+                        </label>
+                        <label className="settings-check">
+                          <input
+                            type="checkbox"
+                            checked={form.frameless}
+                            onChange={(e) =>
+                              patchForm({ frameless: e.target.checked })
+                            }
+                          />
+                          Frameless window
+                        </label>
+                        <label className="settings-check">
+                          <input
+                            type="checkbox"
+                            checked={form.clickThrough}
+                            onChange={(e) =>
+                              patchForm({ clickThrough: e.target.checked })
+                            }
+                          />
+                          Click-through
+                        </label>
+                        <label className="settings-check">
+                          <input
+                            type="checkbox"
+                            checked={form.ghostMode}
+                            disabled={!inTauri}
+                            onChange={(e) =>
+                              patchForm({ ghostMode: e.target.checked })
+                            }
+                          />
+                          Ghost mode (hide from screen share)
+                        </label>
                       </div>
-                    </>
-                  )}
-                  <label className="settings-row">
-                    Gemini model
-                    <input
-                      value={form.geminiModel}
-                      onChange={(e) => patchForm({ geminiModel: e.target.value })}
-                      placeholder="gemini-4-neon"
-                    />
-                  </label>
-                  {inTauri && (
-                    <>
-                      <label className="settings-row">
-                        Gemini API key
-                        <input
-                          type="password"
-                          autoComplete="new-password"
-                          aria-label="Gemini API key"
-                          value={providerKeyDrafts.gemini}
-                          onChange={(e) => {
-                            setProviderKeyDrafts((current) => ({
-                              ...current,
-                              gemini: e.target.value,
-                            }));
-                            setProviderKeyMessage("");
-                          }}
-                        />
-                      </label>
-                      <div className="settings-row">
-                        <button
-                          type="button"
-                          disabled={!providerKeyDrafts.gemini.trim()}
-                          onClick={() => void onSaveProviderKey("gemini")}
-                        >
-                          Save Gemini key
-                        </button>
-                        <button type="button" onClick={() => void onClearProviderKey("gemini")}>
-                          Clear Gemini key
-                        </button>
-                        <span className="hint">
-                          Key: {providerCredMeta.gemini?.hasKey ? "keyring" : "none"}
-                        </span>
-                      </div>
-                    </>
-                  )}
-                  {providerKeyMessage && (
-                    <p className="hint" role="status">
-                      {providerKeyMessage}
-                    </p>
-                  )}
-                  <label className="settings-row">
-                    Answer length
-                    <select
-                      value={form.answerLengthMode}
-                      onChange={(e) =>
-                        patchForm({
-                          answerLengthMode: e.target.value as AnswerLengthMode,
-                        })
-                      }
-                    >
-                      {(Object.keys(ANSWER_LENGTH_LIMITS) as AnswerLengthMode[]).map(
-                        (k) => (
-                          <option key={k} value={k}>
-                            {ANSWER_LENGTH_LIMITS[k].label} ({ANSWER_LENGTH_LIMITS[k].hint})
-                          </option>
-                        )
-                      )}
-                    </select>
-                  </label>
-                  <p className="hint">
-                    Default Quick. Cross-provider fallback modes removed from UI — pick one
-                    provider; errors surface if that provider is down.
-                  </p>
-
-                  <p className="label">OpenRouter</p>
-                  <div className="settings-row">
-                    <button type="button" onClick={() => void onSaveKey()}>
-                      Save API key
-                    </button>
-                    <button type="button" onClick={() => void onClearKey()}>
-                      Clear key
-                    </button>
-                    <span className="hint">
-                      {credMeta
-                        ? `Key: ${credMeta.hasKey ? credMeta.source : "none"}`
-                        : ""}
-                    </span>
-                  </div>
-                  <label className="settings-row">
-                    Model
-                    <input
-                      value={form.primaryModel}
-                      onChange={(e) => patchForm({ primaryModel: e.target.value })}
-                      placeholder="openai/gpt-4o-mini"
-                    />
-                  </label>
-                  <label className="settings-row">
-                    Fallback model (same provider)
-                    <input
-                      value={form.fallbackModel}
-                      onChange={(e) => patchForm({ fallbackModel: e.target.value })}
-                      placeholder="openai/gpt-4o-mini"
-                    />
-                  </label>
-                  <p className="hint">
-                    OpenRouter uses saved key + model above. Empty model →{" "}
-                    {activeLlm.choice === "openrouter"
-                      ? activeLlm.model
-                      : "openai/gpt-4o-mini"}
-                    .
-                  </p>
-
-                  <p className="label">Ollama (local)</p>
-                  <label className="settings-row">
-                    Base URL
-                    <input
-                      value={form.ollamaBaseUrl}
-                      onChange={(e) => patchForm({ ollamaBaseUrl: e.target.value })}
-                      placeholder="http://127.0.0.1:11434/v1"
-                    />
-                  </label>
-                  <label className="settings-row">
-                    Model
-                    <select
-                      value={form.ollamaModel}
-                      onChange={(e) => patchForm({ ollamaModel: e.target.value })}
-                    >
-                      {!ollamaModels.includes(form.ollamaModel) && (
-                        <option value={form.ollamaModel}>{form.ollamaModel}</option>
-                      )}
-                      {ollamaModels.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                      <option value="qwen2.5:3b">qwen2.5:3b</option>
-                      <option value="qwen2.5:7b-instruct">qwen2.5:7b-instruct</option>
-                    </select>
-                  </label>
-                  <label className="settings-row">
-                    Keep-alive
-                    <input
-                      value={form.ollamaKeepAlive}
-                      onChange={(e) => patchForm({ ollamaKeepAlive: e.target.value })}
-                      placeholder="30m"
-                    />
-                  </label>
-                  <div className="settings-row">
-                    <button
-                      type="button"
-                      disabled={ollamaTesting}
-                      onClick={() => {
-                        void (async () => {
-                          setOllamaTesting(true);
-                          setOllamaStatus("Testing…");
-                          const st = await testOllamaConnection(form.ollamaBaseUrl);
-                          setOllamaStatus(st.detail);
-                          setOllamaModels(st.models);
-                          setOllamaTesting(false);
-                        })();
-                      }}
-                    >
-                      {ollamaTesting ? "Testing…" : "Test Ollama"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={ollamaTesting}
-                      onClick={() => {
-                        void listOllamaModels(form.ollamaBaseUrl).then((ms) => {
-                          setOllamaModels(ms);
-                          setOllamaStatus(
-                            ms.length ? `Models: ${ms.join(", ")}` : "No models listed"
-                          );
-                        });
-                      }}
-                    >
-                      Refresh models
-                    </button>
-                  </div>
-                  {ollamaStatus && <p className="hint">{ollamaStatus}</p>}
-                  <p className="hint">
-                    OpenAI-compatible stream at /v1. Default model qwen2.5:3b. Does not pull
-                    models or start containers.
-                  </p>
-
-                  <label className="settings-row">
-                    <input
-                      type="checkbox"
-                      checked={form.sendPersonalContextToLlm}
-                      onChange={(e) =>
-                        patchForm({ sendPersonalContextToLlm: e.target.checked })
-                      }
-                    />
-                    Send personal context to LLM
-                  </label>
-                  <p className="hint">
-                    Manage resume / personal docs under Knowledge Base → Personal.
-                  </p>
-                </div>
-
-                <div className="settings-section">
-                  <p className="label">
-                    Diagnostics{" "}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowDiagnostics((v) => !v);
-                        void refreshSetup();
-                        setPipelineDiag(summarizePipelineMarks());
-                      }}
-                    >
-                      {showDiagnostics ? "Hide" : "Show"}
-                    </button>
-                  </p>
-                  <label className="settings-row">
-                    <input
-                      type="checkbox"
-                      checked={form.showLatencySummary}
-                      onChange={(e) =>
-                        patchForm({ showLatencySummary: e.target.checked })
-                      }
-                    />
-                    Show question latency summary
-                  </label>
-                  <p className="hint">
-                    Off by default. Compact stage timings only — no transcript or answer
-                    text.
-                  </p>
-                  {showDiagnostics && (
-                    <>
-                      <p className="hint">STT: {sttStatus?.detail ?? "—"}</p>
                       <p className="hint">
-                        Audio prep: <strong>{audioPrep.state}</strong> — {audioPrep.detail}
-                        {audioPrep.stt
-                          ? ` · STT ${audioPrep.stt.ok ? "up" : "down"}${
-                              audioPrep.stt.modelLoaded ? "+model" : ""
-                            }`
-                          : ""}
+                        Ghost mode excludes the window from screen shares and recordings
+                        (Windows WDA_EXCLUDEFROMCAPTURE). Click-through pauses while panels
+                        are open.
                       </p>
-                      {audioPrep.errors.length > 0 && (
-                        <ul className="setup-list">
-                          {audioPrep.errors.map((e) => (
-                            <li key={e} className="missing">
-                              {e}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+                    </div>
+                  </>
+                )}
+
+                {settingsTab === "audio" && (
+                  <>
+                    <div className="settings-section">
+                      <p className="label">Audio Input</p>
+                      <label className="settings-row">
+                        <span className="field-label">Input source</span>
+                        <select
+                          value={form.audioInputMode}
+                          disabled={listening || testingMic || testingSys}
+                          onChange={(e) =>
+                            patchForm({
+                              audioInputMode: e.target.value as AudioInputMode,
+                            })
+                          }
+                        >
+                          <option value="microphone">Microphone only</option>
+                          <option value="system">System audio only (WASAPI)</option>
+                          <option value="both">Microphone + System</option>
+                        </select>
+                      </label>
                       <div className="settings-row">
+                        <span className="field-label">Playback device</span>
+                        <select
+                          value={form.playbackDeviceId}
+                          disabled={listening || testingSys}
+                          onChange={(e) =>
+                            patchForm({ playbackDeviceId: e.target.value })
+                          }
+                        >
+                          <option value="">Default playback</option>
+                          {audioDevices
+                            .filter((d) => d.kind === "output")
+                            .map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.name}
+                                {d.is_default ? " (default)" : ""}
+                              </option>
+                            ))}
+                        </select>
                         <button
                           type="button"
                           onClick={() => {
-                            void retryAudioPrep({
-                              localSttUrl: form.localSttUrl,
-                              audioInputMode: form.audioInputMode,
-                              warmupModel: true,
-                            }).then((snap) => {
-                              setAudioDevices(snap.devices);
-                              setPipelineDiag(summarizePipelineMarks());
+                            void listAudioDevices()
+                              .then(setAudioDevices)
+                              .catch((err) =>
+                                setApplyMsg({
+                                  ok: false,
+                                  text:
+                                    err instanceof Error ? err.message : String(err),
+                                })
+                              );
+                          }}
+                        >
+                          Refresh
+                        </button>
+                      </div>
+
+                      <div className="settings-row">
+                        <div className="level-block">
+                          <div className="level-label-row">
+                            <span>Mic {Math.round(micReading.percent)}%</span>
+                            <button
+                              type="button"
+                              disabled={listening || testingSys}
+                              onClick={() => {
+                                void (async () => {
+                                  if (testingMic) {
+                                    await micTestRef.current?.stop();
+                                    micTestRef.current = null;
+                                    setTestingMic(false);
+                                    micPumpRef.current.stop();
+                                    return;
+                                  }
+                                  try {
+                                    setTestingMic(true);
+                                    micTestRef.current = await startMicLevelTest((r) =>
+                                      micPumpRef.current.push(r)
+                                    );
+                                  } catch (err) {
+                                    setTestingMic(false);
+                                    setMicReading({
+                                      rms: 0,
+                                      peak: 0,
+                                      percent: 0,
+                                      available: false,
+                                    });
+                                    setApplyMsg({
+                                      ok: false,
+                                      text:
+                                        err instanceof Error
+                                          ? err.message
+                                          : String(err),
+                                    });
+                                  }
+                                })();
+                              }}
+                            >
+                              {testingMic ? "Stop test" : "Test mic"}
+                            </button>
+                          </div>
+                          <div
+                            className={`level-bar${micReading.available ? "" : " unavailable"}`}
+                            title={
+                              micReading.available
+                                ? `rms ${micReading.rms.toFixed(4)}`
+                                : "unavailable"
+                            }
+                          >
+                            <span style={{ width: `${micReading.percent}%` }} />
+                          </div>
+                        </div>
+                        <div className="level-block">
+                          <div className="level-label-row">
+                            <span>System {Math.round(sysReading.percent)}%</span>
+                            <button
+                              type="button"
+                              disabled={listening || testingMic || !inTauri}
+                              onClick={() => {
+                                void (async () => {
+                                  if (testingSys) {
+                                    await sysTestRef.current?.stop();
+                                    sysTestRef.current = null;
+                                    setTestingSys(false);
+                                    sysPumpRef.current.stop();
+                                    return;
+                                  }
+                                  try {
+                                    setTestingSys(true);
+                                    sysTestRef.current = await startSystemLevelTest(
+                                      form.playbackDeviceId || null,
+                                      (r) => sysPumpRef.current.push(r)
+                                    );
+                                  } catch (err) {
+                                    setTestingSys(false);
+                                    setSysReading({
+                                      rms: 0,
+                                      peak: 0,
+                                      percent: 0,
+                                      available: false,
+                                    });
+                                    setApplyMsg({
+                                      ok: false,
+                                      text:
+                                        err instanceof Error
+                                          ? err.message
+                                          : String(err),
+                                    });
+                                  }
+                                })();
+                              }}
+                            >
+                              {testingSys ? "Stop test" : "Test system"}
+                            </button>
+                          </div>
+                          <div
+                            className={`level-bar${sysReading.available ? "" : " unavailable"}`}
+                            title={
+                              sysReading.available
+                                ? `rms ${sysReading.rms.toFixed(4)}`
+                                : inTauri
+                                  ? "unavailable"
+                                  : "desktop only"
+                            }
+                          >
+                            <span style={{ width: `${sysReading.percent}%` }} />
+                          </div>
+                        </div>
+                      </div>
+                      <p className="hint">
+                        User-started capture via Windows WASAPI loopback; speak or play
+                        audio to test levels.
+                      </p>
+                    </div>
+
+                    <div className="settings-section">
+                      <p className="label">Speech-to-Text & Auto-Submit</p>
+                      <label className="settings-row">
+                        <span className="field-label">STT provider</span>
+                        <select
+                          value={form.sttProvider}
+                          onChange={(e) =>
+                            patchForm({
+                              sttProvider: e.target
+                                .value as OverlaySettings["sttProvider"],
+                            })
+                          }
+                        >
+                          <option value="auto">Auto (Local first)</option>
+                          <option value="web-speech">Browser (Web Speech)</option>
+                          <option value="local-http">Local Whisper (FastAPI)</option>
+                        </select>
+                      </label>
+                      <label className="settings-row">
+                        <span className="field-label">STT backend URL</span>
+                        <input
+                          type="text"
+                          value={form.localSttUrl}
+                          onChange={(e) => patchForm({ localSttUrl: e.target.value })}
+                          placeholder="http://127.0.0.1:8787"
+                        />
+                      </label>
+                      <div className="settings-grid-2">
+                        <label className="field-stack">
+                          Pause before submit (ms)
+                          <input
+                            type="number"
+                            min={200}
+                            max={3000}
+                            value={form.pauseMs}
+                            onChange={(e) =>
+                              patchForm({ pauseMs: Number(e.target.value) })
+                            }
+                          />
+                        </label>
+                        <label className="field-stack">
+                          Auto-submit cooldown (ms)
+                          <input
+                            type="number"
+                            min={0}
+                            max={30000}
+                            value={form.autoSubmitCooldownMs}
+                            disabled={listening || form.questionTriggerMode === "manual"}
+                            onChange={(e) =>
+                              patchForm({
+                                autoSubmitCooldownMs: Number(e.target.value) || 0,
+                              })
+                            }
+                          />
+                        </label>
+                      </div>
+                      <label className="settings-row">
+                        <span className="field-label">Auto-submit trigger</span>
+                        <select
+                          value={form.questionTriggerMode}
+                          disabled={listening}
+                          onChange={(e) =>
+                            patchForm({
+                              questionTriggerMode: e.target
+                                .value as OverlaySettings["questionTriggerMode"],
+                            })
+                          }
+                        >
+                          <option value="questionsOnly">
+                            Questions only (saves quota)
+                          </option>
+                          <option value="everyUtterance">Every utterance</option>
+                          <option value="manual">Manual — Ask button only</option>
+                        </select>
+                      </label>
+                      <label className="settings-check">
+                        <input
+                          type="checkbox"
+                          checked={form.autoSubmitOnSilence}
+                          disabled={listening}
+                          onChange={(e) =>
+                            patchForm({ autoSubmitOnSilence: e.target.checked })
+                          }
+                        />
+                        Commit utterance on silence (gated by trigger mode)
+                      </label>
+                      <label className="settings-check">
+                        <input
+                          type="checkbox"
+                          checked={form.sttVocabBiasEnabled}
+                          onChange={(e) =>
+                            patchForm({ sttVocabBiasEnabled: e.target.checked })
+                          }
+                        />
+                        Bias Whisper toward technical vocabulary (Next.js, Node.js, TypeScript, etc.)
+                      </label>
+                      {form.sttVocabBiasEnabled && (
+                        <div className="settings-grid-2">
+                          <label className="field-stack">
+                            STT initial prompt (blank = KB default)
+                            <input
+                              type="text"
+                              value={form.sttInitialPrompt}
+                              onChange={(e) =>
+                                patchForm({ sttInitialPrompt: e.target.value })
+                              }
+                              placeholder="Auto from KB topics & tags"
+                            />
+                          </label>
+                          <label className="field-stack">
+                            STT hotwords (blank = KB default)
+                            <input
+                              type="text"
+                              value={form.sttHotwords}
+                              onChange={(e) =>
+                                patchForm({ sttHotwords: e.target.value })
+                              }
+                              placeholder="Next.js, Node.js, TypeScript, ..."
+                            />
+                          </label>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {settingsTab === "ai" && (
+                  <>
+                    <div className="settings-section">
+                      <p className="label">AI Provider</p>
+                      <div className="settings-grid-2">
+                        <label className="field-stack">
+                          Provider mode
+                          <select
+                            value={toProviderChoice(form.llmProviderMode)}
+                            onChange={(e) =>
+                              switchLlmProvider(e.target.value as LlmProviderChoice)
+                            }
+                          >
+                            <option value="chain">
+                              Auto chain (Groq → Gemini → OpenRouter → Ollama)
+                            </option>
+                            <option value="openrouter">OpenRouter only</option>
+                            <option value="ollama">Ollama only</option>
+                          </select>
+                        </label>
+                        <label className="field-stack">
+                          Answer length
+                          <select
+                            value={form.answerLengthMode}
+                            onChange={(e) =>
+                              patchForm({
+                                answerLengthMode: e.target.value as AnswerLengthMode,
+                              })
+                            }
+                          >
+                            {(
+                              Object.keys(ANSWER_LENGTH_LIMITS) as AnswerLengthMode[]
+                            ).map((k) => (
+                              <option key={k} value={k}>
+                                {ANSWER_LENGTH_LIMITS[k].label} (
+                                {ANSWER_LENGTH_LIMITS[k].hint})
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+                      <p className="hint">
+                        Auto chain tries configured providers in order (Groq → Gemini →
+                        OpenRouter → Ollama) before tokens start. OpenRouter only and
+                        Ollama only stay on that single provider without crossing over.
+                      </p>
+                      <label className="settings-check">
+                        <input
+                          type="checkbox"
+                          checked={form.sendPersonalContextToLlm}
+                          onChange={(e) =>
+                            patchForm({ sendPersonalContextToLlm: e.target.checked })
+                          }
+                        />
+                        Send personal resume context to LLM (manage under Knowledge Base → Personal)
+                      </label>
+                      {providerKeyMessage && (
+                        <p className="hint ok-msg" role="status">
+                          {providerKeyMessage}
+                        </p>
+                      )}
+                      {!inTauri && (
+                        <p className="hint">
+                          Browser mode uses backend env vars for Groq/Gemini
+                          (RAG_GROQ_API_KEY, RAG_GEMINI_API_KEY).
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="provider-card">
+                      <div className="provider-card-head">
+                        <p className="label">Groq</p>
+                        <span
+                          className={`status-pill${providerCredMeta.groq?.hasKey ? " ok" : ""}`}
+                        >
+                          {providerCredMeta.groq?.hasKey ? "Key saved" : "No key"}
+                        </span>
+                      </div>
+                      <label className="settings-row">
+                        <span className="field-label">Model</span>
+                        <input
+                          type="text"
+                          list="groq-model-suggestions"
+                          value={form.groqModel}
+                          onChange={(e) => patchForm({ groqModel: e.target.value })}
+                          placeholder="llama-3.1-8b-instant"
+                        />
+                        <datalist id="groq-model-suggestions">
+                          {FAST_MODEL_SUGGESTIONS.groq.map((m) => (
+                            <option key={m} value={m} />
+                          ))}
+                        </datalist>
+                      </label>
+                      {isReasoningModelName(form.groqModel) && (
+                        <p className="hint warn">
+                          Reasoning models (e.g. gpt-oss, o1/o3, r1, qwq) usually have a slower
+                          first token for live use.
+                        </p>
+                      )}
+                      {inTauri && (
+                        <div className="settings-row">
+                          <span className="field-label">API key</span>
+                          <input
+                            type="password"
+                            autoComplete="new-password"
+                            aria-label="Groq API key"
+                            placeholder={
+                              providerCredMeta.groq?.hasKey
+                                ? "•••••••• (saved in keyring)"
+                                : "gsk_..."
+                            }
+                            value={providerKeyDrafts.groq}
+                            onChange={(e) => {
+                              setProviderKeyDrafts((c) => ({
+                                ...c,
+                                groq: e.target.value,
+                              }));
+                              setProviderKeyMessage("");
+                            }}
+                          />
+                          <button
+                            type="button"
+                            disabled={!providerKeyDrafts.groq.trim()}
+                            onClick={() => void onSaveProviderKey("groq")}
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!providerCredMeta.groq?.hasKey}
+                            onClick={() => void onClearProviderKey("groq")}
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="provider-card">
+                      <div className="provider-card-head">
+                        <p className="label">Gemini</p>
+                        <span
+                          className={`status-pill${providerCredMeta.gemini?.hasKey ? " ok" : ""}`}
+                        >
+                          {providerCredMeta.gemini?.hasKey ? "Key saved" : "No key"}
+                        </span>
+                      </div>
+                      <label className="settings-row">
+                        <span className="field-label">Model</span>
+                        <input
+                          type="text"
+                          list="gemini-model-suggestions"
+                          value={form.geminiModel}
+                          onChange={(e) => patchForm({ geminiModel: e.target.value })}
+                          placeholder="gemini-4-neon"
+                        />
+                        <datalist id="gemini-model-suggestions">
+                          {FAST_MODEL_SUGGESTIONS.gemini.map((m) => (
+                            <option key={m} value={m} />
+                          ))}
+                        </datalist>
+                      </label>
+                      {isReasoningModelName(form.geminiModel) && (
+                        <p className="hint warn">
+                          Reasoning models (e.g. gpt-oss, o1/o3, r1, qwq) usually have a slower
+                          first token for live use.
+                        </p>
+                      )}
+                      {inTauri && (
+                        <div className="settings-row">
+                          <span className="field-label">API key</span>
+                          <input
+                            type="password"
+                            autoComplete="new-password"
+                            aria-label="Gemini API key"
+                            placeholder={
+                              providerCredMeta.gemini?.hasKey
+                                ? "•••••••• (saved in keyring)"
+                                : "AIza..."
+                            }
+                            value={providerKeyDrafts.gemini}
+                            onChange={(e) => {
+                              setProviderKeyDrafts((c) => ({
+                                ...c,
+                                gemini: e.target.value,
+                              }));
+                              setProviderKeyMessage("");
+                            }}
+                          />
+                          <button
+                            type="button"
+                            disabled={!providerKeyDrafts.gemini.trim()}
+                            onClick={() => void onSaveProviderKey("gemini")}
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!providerCredMeta.gemini?.hasKey}
+                            onClick={() => void onClearProviderKey("gemini")}
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="provider-card">
+                      <div className="provider-card-head">
+                        <p className="label">OpenRouter</p>
+                        <span
+                          className={`status-pill${credMeta?.hasKey ? " ok" : ""}`}
+                        >
+                          {credMeta?.hasKey
+                            ? `Saved (${credMeta.source})`
+                            : "No key"}
+                        </span>
+                      </div>
+                      <div className="settings-grid-2">
+                        <label className="field-stack">
+                          Model
+                          <input
+                            type="text"
+                            list="openrouter-model-suggestions"
+                            value={form.primaryModel}
+                            onChange={(e) => patchForm({ primaryModel: e.target.value })}
+                            placeholder="openai/gpt-4o-mini"
+                          />
+                        </label>
+                        <label className="field-stack">
+                          Fallback model
+                          <input
+                            type="text"
+                            list="openrouter-model-suggestions"
+                            value={form.fallbackModel}
+                            onChange={(e) => patchForm({ fallbackModel: e.target.value })}
+                            placeholder="openai/gpt-4o-mini"
+                          />
+                        </label>
+                        <datalist id="openrouter-model-suggestions">
+                          {FAST_MODEL_SUGGESTIONS.openrouter.map((m) => (
+                            <option key={m} value={m} />
+                          ))}
+                        </datalist>
+                      </div>
+                      {(isReasoningModelName(form.primaryModel) ||
+                        isReasoningModelName(form.fallbackModel)) && (
+                        <p className="hint warn">
+                          Reasoning models (e.g. gpt-oss, o1/o3, r1, qwq) usually have a slower
+                          first token for live use.
+                        </p>
+                      )}
+                      <div className="settings-row">
+                        <span className="field-label">API key</span>
+                        <input
+                          type="password"
+                          autoComplete="new-password"
+                          aria-label="OpenRouter API key"
+                          placeholder={
+                            credMeta?.hasKey
+                              ? `•••••••• (${credMeta.source})`
+                              : "sk-or-..."
+                          }
+                          value={providerKeyDrafts.openrouter}
+                          onChange={(e) => {
+                            setProviderKeyDrafts((c) => ({
+                              ...c,
+                              openrouter: e.target.value,
+                            }));
+                            setProviderKeyMessage("");
+                          }}
+                        />
+                        <button
+                          type="button"
+                          disabled={!providerKeyDrafts.openrouter.trim()}
+                          onClick={() => void onSaveKey()}
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!credMeta?.hasKey}
+                          onClick={() => void onClearKey()}
+                        >
+                          Clear
+                        </button>
+                      </div>
+                      <p className="hint">
+                        Key storage: the browser build stores the OpenRouter key in{" "}
+                        <code>localStorage</code>, while the desktop app stores it in
+                        the operating system keyring.
+                      </p>
+                    </div>
+
+                    <div className="provider-card">
+                      <div className="provider-card-head">
+                        <p className="label">Ollama (Local)</p>
+                        {ollamaStatus && <span className="hint">{ollamaStatus}</span>}
+                      </div>
+                      <label className="settings-row">
+                        <span className="field-label">Base URL</span>
+                        <input
+                          type="text"
+                          value={form.ollamaBaseUrl}
+                          onChange={(e) =>
+                            patchForm({ ollamaBaseUrl: e.target.value })
+                          }
+                          placeholder="http://127.0.0.1:11434/v1"
+                        />
+                      </label>
+                      <div className="settings-grid-2">
+                        <label className="field-stack">
+                          Model
+                          <select
+                            value={form.ollamaModel}
+                            onChange={(e) =>
+                              patchForm({ ollamaModel: e.target.value })
+                            }
+                          >
+                            {!ollamaModels.includes(form.ollamaModel) && (
+                              <option value={form.ollamaModel}>
+                                {form.ollamaModel}
+                              </option>
+                            )}
+                            {ollamaModels.map((m) => (
+                              <option key={m} value={m}>
+                                {m}
+                              </option>
+                            ))}
+                            {FAST_MODEL_SUGGESTIONS.ollama
+                              .filter(
+                                (m) => m !== form.ollamaModel && !ollamaModels.includes(m)
+                              )
+                              .map((m) => (
+                                <option key={`sug-${m}`} value={m}>
+                                  {m}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                        {isReasoningModelName(form.ollamaModel) && (
+                          <p className="hint warn">
+                            Reasoning models usually have a slower first token for live use.
+                          </p>
+                        )}
+                        <label className="field-stack">
+                          Keep-alive
+                          <input
+                            type="text"
+                            value={form.ollamaKeepAlive}
+                            onChange={(e) =>
+                              patchForm({ ollamaKeepAlive: e.target.value })
+                            }
+                            placeholder="30m"
+                          />
+                        </label>
+                      </div>
+                      <div className="settings-row">
+                        <button
+                          type="button"
+                          disabled={ollamaTesting}
+                          onClick={() => {
+                            void (async () => {
+                              setOllamaTesting(true);
+                              setOllamaStatus("Testing…");
+                              const st = await testOllamaConnection(
+                                form.ollamaBaseUrl
+                              );
+                              setOllamaStatus(st.detail);
+                              setOllamaModels(st.models);
+                              setOllamaTesting(false);
+                            })();
+                          }}
+                        >
+                          {ollamaTesting ? "Testing…" : "Test connection"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={ollamaTesting}
+                          onClick={() => {
+                            void listOllamaModels(form.ollamaBaseUrl).then((ms) => {
+                              setOllamaModels(ms);
+                              setOllamaStatus(
+                                ms.length
+                                  ? `${ms.length} model(s) loaded`
+                                  : "No models found"
+                              );
                             });
                           }}
                         >
-                          Retry audio prep
+                          Refresh models
                         </button>
                       </div>
+                    </div>
+
+                    <div className="settings-section">
+                      <p className="label">Retrieval</p>
+                      <div className="settings-grid-2">
+                        <label className="field-stack">
+                          Embeddings
+                          <select
+                            value={
+                              form.embeddingProvider === "bge-small"
+                                ? "bge-small"
+                                : "ngram-hash"
+                            }
+                            onChange={(e) =>
+                              patchForm({
+                                embeddingProvider: e.target
+                                  .value as OverlaySettings["embeddingProvider"],
+                              })
+                            }
+                          >
+                            <option value="ngram-hash">
+                              Off — lexical FTS only
+                            </option>
+                            <option value="bge-small">
+                              On — BGE-small semantic (~130MB)
+                            </option>
+                          </select>
+                        </label>
+                        <label className="field-stack">
+                          KB relevance threshold
+                          <input
+                            type="number"
+                            min={0}
+                            max={1}
+                            step={0.05}
+                            value={form.kbRelevanceThreshold}
+                            onChange={(e) =>
+                              patchForm({
+                                kbRelevanceThreshold: Number(e.target.value),
+                              })
+                            }
+                          />
+                        </label>
+                      </div>
+                      <label className="settings-check">
+                        <input
+                          type="checkbox"
+                          checked={form.rerankEnabled}
+                          onChange={(e) =>
+                            patchForm({ rerankEnabled: e.target.checked })
+                          }
+                        />
+                        Cross-encoder rerank (~80MB download, top 12 candidates)
+                      </label>
+                    </div>
+                  </>
+                )}
+
+                {settingsTab === "diagnostics" && (
+                  <div className="settings-section">
+                    <label className="settings-check">
+                      <input
+                        type="checkbox"
+                        checked={form.showLatencySummary}
+                        onChange={(e) =>
+                          patchForm({ showLatencySummary: e.target.checked })
+                        }
+                      />
+                      Show timing bar below answers
+                    </label>
+                    <p className="hint">STT: {sttStatus?.detail ?? "—"}</p>
+                    <p className="hint">
+                      Audio prep: <strong>{audioPrep.state}</strong> —{" "}
+                      {audioPrep.detail}
+                      {audioPrep.stt
+                        ? ` · STT ${audioPrep.stt.ok ? "up" : "down"}${
+                            audioPrep.stt.modelLoaded ? "+model" : ""
+                          }`
+                        : ""}
+                    </p>
+                    {audioPrep.errors.length > 0 && (
                       <ul className="setup-list">
-                        {setupItems.map((item) => (
-                          <li key={item.id} className={item.ok ? "ok" : "missing"}>
-                            <strong>{item.ok ? "OK" : "MISSING"}</strong> — {item.title}
-                            {!item.ok && <span className="setup-fix">{item.fix}</span>}
+                        {audioPrep.errors.map((e) => (
+                          <li key={e} className="missing">
+                            {e}
                           </li>
                         ))}
                       </ul>
-                      {shortcutHint && <p className="hint">{shortcutHint}</p>}
+                    )}
+                    <div className="settings-row">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void retryAudioPrep({
+                            localSttUrl: form.localSttUrl,
+                            audioInputMode: form.audioInputMode,
+                            warmupModel: true,
+                          }).then((snap) => {
+                            setAudioDevices(snap.devices);
+                            setPipelineDiag(summarizePipelineMarks());
+                          });
+                        }}
+                      >
+                        Retry audio prep
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void refreshSetup();
+                          setPipelineDiag(summarizePipelineMarks());
+                        }}
+                      >
+                        Refresh status
+                      </button>
+                    </div>
+                    <ul className="setup-list">
+                      {setupItems.map((item) => (
+                        <li key={item.id} className={item.ok ? "ok" : "missing"}>
+                          <strong>{item.ok ? "OK" : "MISSING"}</strong> — {item.title}
+                          {!item.ok && <span className="setup-fix">{item.fix}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                    {shortcutHint && <p className="hint">Shortcuts: {shortcutHint}</p>}
+                    <details className="kb-details-box">
+                      <summary>Timings & STT limits ({getSttTimings().length} samples)</summary>
                       <p className="label">Local STT limits</p>
-                      <pre className="diag-pre">{JSON.stringify(LOCAL_STT_LIMITS, null, 2)}</pre>
+                      <pre className="diag-pre">
+                        {JSON.stringify(LOCAL_STT_LIMITS, null, 2)}
+                      </pre>
                       <p className="label">Pipeline marks</p>
                       <pre className="diag-pre">
                         {pipelineDiag || summarizePipelineMarks()}
                       </pre>
                       <p className="label">STT stage timings</p>
-                      <pre className="diag-pre">{sttDiag || summarizeSttTimings()}</pre>
-                      <p className="hint">Samples: {getSttTimings().length}</p>
+                      <pre className="diag-pre">
+                        {sttDiag || summarizeSttTimings()}
+                      </pre>
                       {form.showLatencySummary && (
                         <>
                           <p className="label">Question latency</p>
@@ -2276,16 +2848,20 @@ export default function App() {
                           </p>
                         </>
                       )}
-                    </>
-                  )}
-                  {inTauri && (
-                    <div className="settings-row">
-                      <button type="button" className="danger-btn" onClick={() => void appQuit()}>
-                        Exit app
-                      </button>
-                    </div>
-                  )}
-                </div>
+                    </details>
+                    {inTauri && (
+                      <div className="settings-row" style={{ marginTop: 12 }}>
+                        <button
+                          type="button"
+                          className="danger-btn"
+                          onClick={() => void appQuit()}
+                        >
+                          Exit app
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="settings-footer">
@@ -2294,7 +2870,9 @@ export default function App() {
                 </button>
                 <span className="spacer" />
                 {applyMsg && (
-                  <p className={`apply-msg${applyMsg.ok ? "" : " fail"}`}>{applyMsg.text}</p>
+                  <p className={`apply-msg${applyMsg.ok ? "" : " fail"}`}>
+                    {applyMsg.text}
+                  </p>
                 )}
                 <button
                   type="button"
@@ -2310,74 +2888,137 @@ export default function App() {
         )}
       </div>
 
-      <footer className="overlay-footer">
-        <button
-          type="button"
-          className="primary"
-          disabled={finalizing || starting}
-          onClick={() => void toggleListen()}
-        >
-          {finalizing
-            ? "Finalizing…"
-            : starting
-              ? "Starting…"
-              : listening
-                ? "Stop mic"
-                : "Start mic"}
-        </button>
-        <button type="button" onClick={clearSession}>
-          Clear
-        </button>
-        {!compact && (
-          <input
-            type="text"
-            className="draft-input ask-draft"
-            value={draft}
-            placeholder="Type question…"
-            aria-label="Manual question"
-            title="Enter submits via same Ask pipeline as mic"
-            disabled={finalizing || starting}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-              e.preventDefault();
-              onManualSubmit();
-            }}
-          />
-        )}
-        {!compact && (
-          <button type="button" onClick={onManualSubmit} disabled={finalizing || starting}>
-            Ask
-          </button>
-        )}
-        {!compact && (
+      {!panelOpen && (
+        <footer className="overlay-footer">
           <button
             type="button"
-            title="Re-ask with Detailed length (~180–250 tokens)"
-            onClick={onAskDetailed}
+            className={listening ? "icon-btn danger-btn" : "icon-btn primary"}
+            aria-label={
+              finalizing
+                ? "Finalizing"
+                : starting
+                  ? "Starting"
+                  : listening
+                    ? "Stop mic"
+                    : "Start mic"
+            }
+            title={
+              finalizing
+                ? "Finalizing…"
+                : starting
+                  ? "Starting…"
+                  : `${listening ? "Stop mic" : "Start mic"} (${DEFAULT_SHORTCUTS.toggleListen})`
+            }
             disabled={finalizing || starting}
+            onClick={() => void toggleListen()}
           >
-            More detail
+            <UiIcon name={listening ? "micOff" : "mic"} />
           </button>
-        )}
-        <button type="button" onClick={() => scrollAnswer("up")}>
-          ↑
-        </button>
-        <button type="button" onClick={() => scrollAnswer("down")}>
-          ↓
-        </button>
-        <label className="opacity-ctrl">
-          Opacity
-          <input
-            type="range"
-            min={0.25}
-            max={1}
-            step={0.05}
-            value={settings.opacity}
-            onChange={(e) => onOpacityInput(Number(e.target.value))}
-          />
-        </label>
-      </footer>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Clear"
+            title={`Clear (${DEFAULT_SHORTCUTS.clear})`}
+            onClick={clearSession}
+          >
+            <UiIcon name="clear" />
+          </button>
+          {!compact && (
+            <input
+              ref={draftInputRef}
+              type="text"
+              className="draft-input ask-draft"
+              value={draft}
+              placeholder="Ask anything…"
+              aria-label="Manual question"
+              title="Enter submits question"
+              disabled={finalizing || starting}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                onManualSubmit();
+              }}
+            />
+          )}
+          {!compact && (
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Ask"
+              title="Ask (Enter)"
+              onClick={onManualSubmit}
+              disabled={finalizing || starting}
+            >
+              <UiIcon name="send" />
+            </button>
+          )}
+          {!compact && (
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="More detail"
+              title={`More detail (${DEFAULT_SHORTCUTS.moreDetail})`}
+              onClick={onAskDetailed}
+              disabled={finalizing || starting}
+            >
+              <UiIcon name="detail" />
+            </button>
+          )}
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Scroll up"
+            title={`Scroll up (${DEFAULT_SHORTCUTS.scrollUp})`}
+            onClick={() => scrollAnswer("up")}
+          >
+            <UiIcon name="up" />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Scroll down"
+            title={`Scroll down (${DEFAULT_SHORTCUTS.scrollDown})`}
+            onClick={() => scrollAnswer("down")}
+          >
+            <UiIcon name="down" />
+          </button>
+          <label
+            className="opacity-ctrl"
+            title={`Opacity: ${Math.round(settings.opacity * 100)}%`}
+          >
+            <UiIcon name="opacity" />
+            <input
+              type="range"
+              aria-label="Overlay opacity"
+              min={0.25}
+              max={1}
+              step={0.05}
+              value={settings.opacity}
+              onChange={(e) => onOpacityInput(Number(e.target.value))}
+            />
+          </label>
+        </footer>
+      )}
+      {!panelOpen && (
+        <div className="shortcut-bar" aria-label="Keyboard shortcuts">
+          <span>
+            <kbd>{DEFAULT_SHORTCUTS.toggleListen}</kbd> Mic
+          </span>
+          <span>
+            <kbd>{DEFAULT_SHORTCUTS.clear}</kbd> Clear
+          </span>
+          <span>
+            <kbd>{DEFAULT_SHORTCUTS.toggleWindow}</kbd> Hide
+          </span>
+          <span>
+            <kbd>{DEFAULT_SHORTCUTS.toggleClickThrough}</kbd> Click-through
+          </span>
+          <span>
+            <kbd>{DEFAULT_SHORTCUTS.openSettings}</kbd> Settings
+          </span>
+        </div>
+      )}
     </div>
   );
 }

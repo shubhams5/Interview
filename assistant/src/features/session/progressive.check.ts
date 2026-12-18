@@ -26,7 +26,7 @@ function assert(cond: unknown, msg: string): void {
     enhancing: true,
   });
   assert(answerDisplayText(s, false).includes("lexical"), "KB visible");
-  assert(answerSourceLabel(s) === "KB answer", "KB badge");
+  assert(answerSourceLabel(s) === "KB Grounded", "KB badge");
   assert(s.enhancing === true, "enhancing flag");
 
   // Stale enhance ignored
@@ -43,11 +43,11 @@ function assert(cond: unknown, msg: string): void {
     enhanceError: "Enhancement failed: timeout",
   });
   assert(s.answer === "Promise KB answer", "KB kept on fail");
-  assert(answerSourceLabel(s) === "KB answer", "still KB");
+  assert(answerSourceLabel(s) === "KB Grounded", "still KB");
   assert(Boolean(s.enhanceError), "non-blocking fail status");
 }
 
-// AI enhanced label after stream
+// Hybrid (KB + LLM) label after stream
 {
   let s = beginSubmit(createSession(), "Q");
   s = applyComplete(s, s.requestId, s.clearEpoch, {
@@ -55,7 +55,7 @@ function assert(cond: unknown, msg: string): void {
     mode: "ai-enhanced",
     enhancing: false,
   });
-  assert(answerSourceLabel(s) === "AI enhanced", "AI badge");
+  assert(answerSourceLabel(s) === "Hybrid (KB + LLM)", "Hybrid badge");
 }
 
 console.log("progressive.check: ok");

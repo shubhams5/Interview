@@ -1,0 +1,494 @@
+{
+  "generatedAt": "2026-12-18T05:49:20.723Z",
+  "sourceFile": "data/questions.v2.json",
+  "totalRecords": 824,
+  "topicsChecked": 19,
+  "missingCount": 13,
+  "findings": [
+    {
+      "topic": "First Round Strategy",
+      "recordCount": 6,
+      "existingDefinitionSample": [
+        "What is the main objective for the first technical round?",
+        "What is the golden rule while explaining technical work?"
+      ],
+      "missingBasicDefinitions": []
+    },
+    {
+      "topic": "First Round Intro",
+      "recordCount": 5,
+      "existingDefinitionSample": [],
+      "missingBasicDefinitions": []
+    },
+    {
+      "topic": "Current Project",
+      "recordCount": 21,
+      "existingDefinitionSample": [
+        "Explain the architecture.",
+        "Why microservices for this system?",
+        "What is Meta Ops (CI Manager), and how does it fit inside Tensai V3?",
+        "Explain MetaOps."
+      ],
+      "missingBasicDefinitions": []
+    },
+    {
+      "topic": "AI Experience",
+      "recordCount": 50,
+      "existingDefinitionSample": [
+        "What is RAG?",
+        "Why use RAG?",
+        "Explain your AI knowledge pipeline.",
+        "What is chunking and why is it needed?",
+        "Why Elasticsearch for AI retrieval workloads?"
+      ],
+      "missingBasicDefinitions": []
+    },
+    {
+      "topic": "JavaScript",
+      "recordCount": 21,
+      "existingDefinitionSample": [
+        "Explain Event Loop.",
+        "Explain Hoisting.",
+        "Explain Closures.",
+        "What is callback hell?",
+        "What is a Promise?"
+      ],
+      "missingBasicDefinitions": [
+        "What is JavaScript?"
+      ]
+    },
+    {
+      "topic": "Node js",
+      "recordCount": 101,
+      "existingDefinitionSample": [
+        "What is libuv?",
+        "What is EventEmitter in Node.js?",
+        "Explain the phases of the Node.js event loop in detail.",
+        "Why Node.js for backend engineering?",
+        "What is HTTP?"
+      ],
+      "missingBasicDefinitions": [
+        "What is Node.js?"
+      ]
+    },
+    {
+      "topic": "NestJS",
+      "recordCount": 37,
+      "existingDefinitionSample": [
+        "Why NestJS?",
+        "What is a module in NestJS?",
+        "What is dependency injection in NestJS?",
+        "What is a provider in NestJS?",
+        "What is the lifecycle of a NestJS provider?"
+      ],
+      "missingBasicDefinitions": [
+        "What is NestJS?"
+      ]
+    },
+    {
+      "topic": "TypeScript",
+      "recordCount": 21,
+      "existingDefinitionSample": [
+        "What is type narrowing?",
+        "Explain Record, Required, and ReturnType.",
+        "What is the never type?",
+        "Why enable TypeScript strict mode?",
+        "What is the difference between compile-time and runtime errors in TypeScript?"
+      ],
+      "missingBasicDefinitions": [
+        "What is TypeScript?"
+      ]
+    },
+    {
+      "topic": "React",
+      "recordCount": 87,
+      "existingDefinitionSample": [
+        "Why React?",
+        "What is Virtual DOM?",
+        "What is conditional rendering?",
+        "What is one-way data flow in React?",
+        "What is prop drilling?"
+      ],
+      "missingBasicDefinitions": [
+        "What is React?"
+      ]
+    },
+    {
+      "topic": "Next js",
+      "recordCount": 27,
+      "existingDefinitionSample": [
+        "What is SSR in Next.js?",
+        "What is hydration?",
+        "What is ISR in Next.js?",
+        "What is next/image used for?",
+        "What is middleware in Next.js?"
+      ],
+      "missingBasicDefinitions": [
+        "What is Next.js?"
+      ]
+    },
+    {
+      "topic": "Frontend and UI",
+      "recordCount": 44,
+      "existingDefinitionSample": [
+        "Why does semantic HTML matter, and which elements do you use for page structure?",
+        "What is utility-first CSS with Tailwind, and how do you avoid unmanageable class lists?",
+        "What is web accessibility, and what does WCAG 2.2 AA mean in day-to-day work?",
+        "What is the first rule of ARIA, and when do you actually need ARIA?",
+        "What is a design system, and how do you keep UI consistent across applications?"
+      ],
+      "missingBasicDefinitions": []
+    },
+    {
+      "topic": "SQL",
+      "recordCount": 37,
+      "existingDefinitionSample": [
+        "Why not index every column?",
+        "What is a composite index and how do you order columns?",
+        "What is a covering index?",
+        "What is the N+1 query problem?",
+        "What is a CTE?"
+      ],
+      "missingBasicDefinitions": [
+        "What is SQL?"
+      ]
+    },
+    {
+      "topic": "MongoDB",
+      "recordCount": 3,
+      "existingDefinitionSample": [],
+      "missingBasicDefinitions": [
+        "What is MongoDB?"
+      ]
+    },
+    {
+      "topic": "Docker",
+      "recordCount": 13,
+      "existingDefinitionSample": [
+        "Why Docker?",
+        "Why multi-stage builds?",
+        "Why use .dockerignore?",
+        "What is Docker networking / bridge network?"
+      ],
+      "missingBasicDefinitions": [
+        "What is Docker?"
+      ]
+    },
+    {
+      "topic": "DevOps",
+      "recordCount": 119,
+      "existingDefinitionSample": [
+        "Why do you want to move into DevOps?",
+        "Why Kubernetes?",
+        "What is a Pod?",
+        "Explain Pod, Deployment and Service in Kubernetes.",
+        "What is HPA?"
+      ],
+      "missingBasicDefinitions": [
+        "What is Kubernetes?",
+        "What is Redis?"
+      ]
+    },
+    {
+      "topic": "System Design",
+      "recordCount": 70,
+      "existingDefinitionSample": [
+        "Why use an API gateway?",
+        "Why use a load balancer?",
+        "Why Microservices?",
+        "What is Event-driven architecture?",
+        "Why does CI Manager write to Elasticsearch one document at a time with immediate refresh instead of bulk, and where do you use scroll?"
+      ],
+      "missingBasicDefinitions": [
+        "What is GraphQL?",
+        "What is WebSocket?"
+      ]
+    },
+    {
+      "topic": "Coding",
+      "recordCount": 106,
+      "existingDefinitionSample": [
+        "Why use Context for API data instead of props?",
+        "Explain client-side vs server-side pagination.",
+        "What is wrong with useEffect(() => { fetchUsers(); }); without a dependency array?",
+        "What is wrong with users.map(user => { <div>{user.name}</div> });?",
+        "Why does setCount(count + 1); setCount(count + 1); only increment once?"
+      ],
+      "missingBasicDefinitions": []
+    },
+    {
+      "topic": "HR Behavioral",
+      "recordCount": 41,
+      "existingDefinitionSample": [
+        "Why are you looking for a change?",
+        "Why this company?",
+        "Why should we hire you?",
+        "What is one weakness and how are you improving it?",
+        "Why a lead role, and not just a senior individual contributor?"
+      ],
+      "missingBasicDefinitions": []
+    },
+    {
+      "topic": "Questions to Ask Interviewers",
+      "recordCount": 15,
+      "existingDefinitionSample": [
+        "What is the biggest technical challenge the team faces right now?"
+      ],
+      "missingBasicDefinitions": []
+    }
+  ],
+  "proposedRecords": [
+    {
+      "topic": "JavaScript",
+      "category": "Core JavaScript",
+      "question": "What is JavaScript?",
+      "answer": "JavaScript is a dynamically typed, single-threaded, event-driven programming language used across browsers and server runtimes like Node.js for interactive web UIs and backend services.",
+      "difficulty": "Easy",
+      "aliases": [
+        "Explain JavaScript",
+        "JavaScript overview"
+      ],
+      "tags": [
+        "JavaScript",
+        "JS"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    },
+    {
+      "topic": "Node js",
+      "category": "Node Backend Core",
+      "question": "What is Node.js?",
+      "answer": "Node.js is an open-source, cross-platform JavaScript runtime built on Chrome's V8 engine and libuv's non-blocking event loop for scalable backend services and APIs.",
+      "difficulty": "Easy",
+      "aliases": [
+        "Explain Node.js",
+        "NodeJS overview"
+      ],
+      "tags": [
+        "Node.js",
+        "JavaScript",
+        "libuv"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    },
+    {
+      "topic": "NestJS",
+      "category": "NestJS Architecture",
+      "question": "What is NestJS?",
+      "answer": "NestJS is a TypeScript-first Node.js backend framework inspired by Angular that uses modules, decorators, and dependency injection to build structured, testable APIs and microservices.",
+      "difficulty": "Easy",
+      "aliases": [
+        "Explain NestJS",
+        "What is Nest.js?"
+      ],
+      "tags": [
+        "NestJS",
+        "TypeScript",
+        "Node.js"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    },
+    {
+      "topic": "TypeScript",
+      "category": "TypeScript Fundamentals",
+      "question": "What is TypeScript?",
+      "answer": "TypeScript is a statically typed superset of JavaScript that compiles to plain JavaScript, catching type errors at build time and improving refactoring and IDE tooling in large codebases.",
+      "difficulty": "Easy",
+      "aliases": [
+        "Explain TypeScript"
+      ],
+      "tags": [
+        "TypeScript",
+        "JavaScript"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    },
+    {
+      "topic": "React",
+      "category": "React Core",
+      "question": "What is React?",
+      "answer": "React is a declarative JavaScript library for building component-based user interfaces using a virtual DOM, unidirectional data flow, and hooks for state and side effects.",
+      "difficulty": "Easy",
+      "aliases": [
+        "What is React.js?",
+        "Explain React"
+      ],
+      "tags": [
+        "React",
+        "UI",
+        "JavaScript"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    },
+    {
+      "topic": "Next js",
+      "category": "Next.js Basics",
+      "question": "What is Next.js?",
+      "answer": "Next.js is a full-stack React framework with file-based routing, Server Components, SSR, SSG, ISR, and API/Route Handlers for production web applications.",
+      "difficulty": "Easy",
+      "aliases": [
+        "Explain Next.js",
+        "NextJS overview"
+      ],
+      "tags": [
+        "Next.js",
+        "React",
+        "SSR"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    },
+    {
+      "topic": "SQL",
+      "category": "SQL Fundamentals",
+      "question": "What is SQL?",
+      "answer": "SQL (Structured Query Language) is the standard declarative language for defining schemas, querying, and managing data in relational databases like PostgreSQL and MySQL.",
+      "difficulty": "Easy",
+      "aliases": [
+        "Explain SQL",
+        "What is PostgreSQL?"
+      ],
+      "tags": [
+        "SQL",
+        "PostgreSQL",
+        "Database"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    },
+    {
+      "topic": "MongoDB",
+      "category": "MongoDB Fundamentals",
+      "question": "What is MongoDB?",
+      "answer": "MongoDB is a document-oriented NoSQL database that stores flexible JSON-like BSON documents with dynamic schemas, indexing, aggregation pipelines, and horizontal sharding.",
+      "difficulty": "Easy",
+      "aliases": [
+        "Explain MongoDB",
+        "What is NoSQL?"
+      ],
+      "tags": [
+        "MongoDB",
+        "NoSQL",
+        "Database"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    },
+    {
+      "topic": "Docker",
+      "category": "Docker Basics",
+      "question": "What is Docker?",
+      "answer": "Docker is a containerization platform that packages an application and its dependencies into lightweight, portable images that run consistently across development and production.",
+      "difficulty": "Easy",
+      "aliases": [
+        "Explain Docker"
+      ],
+      "tags": [
+        "Docker",
+        "Containers"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    },
+    {
+      "topic": "DevOps",
+      "category": "Kubernetes Core",
+      "question": "What is Kubernetes?",
+      "answer": "Kubernetes (K8s) is a container orchestration platform that automates scheduling, scaling, self-healing, service discovery, and rolling deployments for containerized workloads.",
+      "difficulty": "Easy",
+      "aliases": [
+        "Explain Kubernetes",
+        "What is K8s?"
+      ],
+      "tags": [
+        "Kubernetes",
+        "K8s",
+        "DevOps"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    },
+    {
+      "topic": "DevOps",
+      "category": "Caching & Messaging",
+      "question": "What is Redis?",
+      "answer": "Redis is an in-memory key-value data store used for low-latency caching, rate limiting, session storage, pub/sub messaging, and distributed locks.",
+      "difficulty": "Easy",
+      "aliases": [
+        "Explain Redis"
+      ],
+      "tags": [
+        "Redis",
+        "Caching",
+        "DevOps"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    },
+    {
+      "topic": "System Design",
+      "category": "API Design",
+      "question": "What is GraphQL?",
+      "answer": "GraphQL is a strongly typed query language and runtime for APIs that lets clients request the exact fields they need from a single endpoint, avoiding over- and under-fetching.",
+      "difficulty": "Easy",
+      "aliases": [
+        "Explain GraphQL"
+      ],
+      "tags": [
+        "GraphQL",
+        "API",
+        "System Design"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    },
+    {
+      "topic": "System Design",
+      "category": "Real-Time Communication",
+      "question": "What is WebSocket?",
+      "answer": "WebSocket is a full-duplex, persistent communication protocol over a single TCP connection enabling low-latency bidirectional messaging between client and server.",
+      "difficulty": "Easy",
+      "aliases": [
+        "Explain WebSocket",
+        "What are WebSockets?"
+      ],
+      "tags": [
+        "WebSocket",
+        "System Design"
+      ],
+      "companies": [],
+      "code": "",
+      "references": [],
+      "source": "kb-gap-proposal"
+    }
+  ]
+}

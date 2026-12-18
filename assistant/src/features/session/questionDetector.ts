@@ -40,11 +40,18 @@ export const DEFAULT_SUBMIT_COOLDOWN_MS = 3_000;
 export const MIN_UTTERANCE_CHARS = 8;
 
 export function cleanQuestionTranscript(text: string): string {
-  return text
+  let s = text
     .replace(/\[(?:mic|system)\]\s*/gi, " ")
-    .replace(/^\s*(?:next\s+question\s+is\s*)+/i, "")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/^\s*(?:next\s+question\s+is\s*)+/i, "");
+  for (let i = 0; i < 3; i += 1) {
+    const next = s.replace(
+      /^\s*(?:(?:question|q)\s*\d+\s*[:.)-]\s*|\d+[.)]\s+|[•*-]\s+)/i,
+      ""
+    );
+    if (next === s) break;
+    s = next;
+  }
+  return s.replace(/\s+/g, " ").trim();
 }
 
 export function normalizeUtterance(s: string): string {

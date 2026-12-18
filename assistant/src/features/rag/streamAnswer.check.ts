@@ -110,4 +110,21 @@ function assert(cond: unknown, msg: string): asserts cond {
   assert(a.text === "KB draft" && !a.fallbackToAsk && a.kbImmediate, "kb fallback");
 }
 
+// 7) Meta captures rawTranscript and interpretedQuestion
+{
+  let a = createStreamAccum();
+  a = reduceStreamEvent(a, {
+    event: "meta",
+    use_llm: true,
+    answer_type: "llm_generated",
+    diagnostics: {
+      retrieval_ms: 12,
+      original: "What is next dot j s?",
+      normalized_transcript: "What is Next.js?",
+    },
+  });
+  assert(a.rawTranscript === "What is next dot j s?", "raw transcript");
+  assert(a.interpretedQuestion === "What is Next.js?", "interpreted question");
+}
+
 console.log("streamAnswer.check: ok");

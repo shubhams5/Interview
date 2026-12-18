@@ -207,3 +207,60 @@ def test_health_reports_state(stt_app):
     ready = client.get("/api/v1/ready")
     assert ready.status_code == 200
     assert "stt_loaded" in ready.json()
+
+
+def _silence_bytes(seconds: float = 1.0, sr: int = 16000) -> bytes:
+    n = int(sr * seconds)
+    return b"\x00\x00\x00\x00" * n
+
+
+def test_silence_skipped_and_final_reuses_fresh_partial(stt_app):
+    client, main_mod, stt_routes, set_token_getter = stt_app
+    fake = InstantFake()
+    store = SttSessionStore(max_sessions=8, ttl_s=60.0)
+    stt_routes.bind(fake, store, upload_limit=8_000_000, max_sec=60.0, window_s=8.0)
+    main_mod.state.stt = fake
+    set_token_getter(lambda: TOKEN)
+
+    sid = "opt-1"
+    # Pure silence partial should not call Whisper
+    r_sil = client.post(
+        f"/session/{sid}/audio?final=0",
+        content=_silence_bytes(1.0),
+        headers={**AUTH, "X-Sample-Rate": "16000"},
+    )
+    assert r_sil.status_code == 200
+    assert r_sil.json()["text"] == ""
+    assert fake.calls == 0
+
+    # Leading silence + 1.0s speech -> leading silence trimmed before transcribe
+    r_sp = client.post(
+        f"/session/{sid}/audio?final=0",
+        content=_silence_bytes(2.0) + _pcm_bytes(1.0),
+        headers={**AUTH, "X-Sample-Rate": "16000"},
+    )
+    assert r_sp.status_code == 200
+    assert r_sp.json()["text"] == "hello world"
+    assert fake.calls == 1
+    assert fake.last_size <= int(1.3 * 16000)
+
+    # Final with no new speech reuses cached partial with 0 extra transcribe calls
+    r_fin = client.post(
+        f"/session/{sid}/audio?final=1",
+        content=_silence_bytes(0.5),
+        headers={**AUTH, "X-Sample-Rate": "16000"},
+    )
+    assert r_fin.status_code == 200
+    assert r_fin.json()["text"] == "hello world"
+    assert r_fin.json()["infer_ms"] == 0.0
+    assert fake.calls == 1
+
+    # Final with new speech DOES re-run transcribe
+    r_new = client.post(
+        f"/session/{sid}/audio?final=1",
+        content=_pcm_bytes(1.0),
+        headers={**AUTH, "X-Sample-Rate": "16000"},
+    )
+    assert r_new.status_code == 200
+    assert r_new.json()["text"] == "hello world"
+    assert fake.calls == 2

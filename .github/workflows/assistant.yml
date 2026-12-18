@@ -74,6 +74,9 @@ jobs:
         working-directory: .
         run: node assistant/scripts/kb_sync.mjs && node assistant/scripts/kb_sync.mjs --check
 
+      - name: Run spoken-variant & prompt regressions
+        run: pytest tests/test_spoken_variant_routing.py tests/test_speech_normalization_rag.py tests/test_prompt_regressions.py -q
+
       - name: Run pytest
         run: pytest -q
 

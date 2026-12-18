@@ -114,6 +114,91 @@ class LlmHttpError(RuntimeError):
         self.diag = diag
 
 
+_REASONING_MODEL_MARKERS = (
+    "gpt-oss",
+    "deepseek-r1",
+    "qwq",
+    "-thinking",
+    "reasoning",
+    "/o1",
+    "/o3",
+    "/o4",
+    "o1-",
+    "o3-",
+    "o4-",
+)
+
+
+def _is_reasoning_model(model: str) -> bool:
+    m = (model or "").strip().lower()
+    return m in {"o1", "o3", "o4", "r1"} or any(
+        marker in m for marker in _REASONING_MODEL_MARKERS
+    )
+
+
+def _effective_max_tokens(model: str, max_tokens: int) -> int:
+    """Give reasoning models extra completion headroom so hidden reasoning never truncates the answer."""
+    if _is_reasoning_model(model):
+        return max(max_tokens, min(max_tokens * 3, 1600))
+    return max_tokens
+
+
+def _default_reasoning_body(base_url: str, model: str) -> dict[str, Any]:
+    """Send lowest reasoning effort for reasoning models on supported providers."""
+    if not _is_reasoning_model(model):
+        return {}
+    url = (base_url or "").lower()
+    if "openrouter.ai" in url:
+        return {"reasoning": {"effort": "low"}}
+    if any(h in url for h in ("api.groq.com", "generativelanguage.googleapis.com", "api.openai.com")):
+        return {"reasoning_effort": "low"}
+    return {}
+
+
+def _parse_http_error(
+    status_code: int, body_text: str, model: str, diag: ParseDiag
+) -> LlmHttpError:
+    """Extract sanitized provider error, surfacing model-not-found explicitly."""
+    et: Optional[str] = "http_error"
+    code: Optional[str] = str(status_code)
+    msg = (body_text or "")[:200]
+    try:
+        parsed = json.loads(body_text)
+        if isinstance(parsed, dict) and parsed.get("error") is not None:
+            et, parsed_code, parsed_msg = _sanitize_error_obj(parsed["error"])
+            if parsed_code:
+                code = parsed_code
+            if parsed_msg:
+                msg = parsed_msg
+    except Exception:  # noqa: BLE001
+        pass
+
+    if "bearer " in msg.lower() or "sk-" in msg:
+        msg = "[redacted provider message]"
+
+    low_msg = msg.lower()
+    is_model_missing = status_code in (400, 404) and (
+        (code or "").lower() == "model_not_found"
+        or (
+            "model" in low_msg
+            and any(
+                w in low_msg
+                for w in ("not found", "does not exist", "unknown", "not_found", "decommissioned", "invalid model")
+            )
+        )
+    )
+    if is_model_missing:
+        diag.error_type = "model_not_found"
+        diag.error_code = code or str(status_code)
+        diag.fallback_reason = "model_not_found"
+        return LlmHttpError(f"Model not found ({model}): {msg}", diag)
+
+    diag.error_type = et or "http_error"
+    diag.error_code = code or str(status_code)
+    diag.fallback_reason = f"http_{status_code}"
+    return LlmHttpError(f"LLM HTTP {status_code}: {msg!r}", diag)
+
+
 async def stream_chat_completions(
     *,
     base_url: str,
@@ -131,9 +216,10 @@ async def stream_chat_completions(
         "model": model,
         "messages": messages,
         "stream": True,
-        "max_tokens": max_tokens,
+        "max_tokens": _effective_max_tokens(model, max_tokens),
         "temperature": temperature,
     }
+    payload.update(_default_reasoning_body(base_url, model))
     if extra_body:
         payload.update(extra_body)
     headers = {
@@ -153,14 +239,14 @@ async def stream_chat_completions(
                         getattr(resp, "headers", None)
                     )
                     body = await resp.aread()
-                    snippet = body[:200].decode("utf-8", errors="replace")
-                    diag.error_type = "http_error"
-                    diag.error_code = str(resp.status_code)
-                    diag.fallback_reason = f"http_{resp.status_code}"
-                    _log_diag("stream_reject", diag)
-                    raise LlmHttpError(
-                        f"LLM HTTP {resp.status_code}: {snippet!r}", diag
+                    err = _parse_http_error(
+                        resp.status_code,
+                        body.decode("utf-8", errors="replace"),
+                        model,
+                        diag,
                     )
+                    _log_diag("stream_reject", diag)
+                    raise err
                 gen_id: Optional[str] = None
                 finish: Optional[str] = None
                 yielded = 0
@@ -245,9 +331,10 @@ async def complete_chat_completions(
         "model": model,
         "messages": messages,
         "stream": False,
-        "max_tokens": max_tokens,
+        "max_tokens": _effective_max_tokens(model, max_tokens),
         "temperature": temperature,
     }
+    payload.update(_default_reasoning_body(base_url, model))
     if extra_body:
         payload.update(extra_body)
     headers = {
@@ -266,15 +353,9 @@ async def complete_chat_completions(
                 diag.retry_after_s = _retry_after_from_headers(
                     getattr(resp, "headers", None)
                 )
-                # Keep short body snippet in exception; never log Authorization
-                snippet = (resp.text or "")[:200]
-                diag.error_type = "http_error"
-                diag.error_code = str(resp.status_code)
-                diag.fallback_reason = f"http_{resp.status_code}"
+                err = _parse_http_error(resp.status_code, resp.text or "", model, diag)
                 _log_diag("complete_reject", diag)
-                raise LlmHttpError(
-                    f"LLM HTTP {resp.status_code}: {snippet!r}", diag
-                )
+                raise err
             try:
                 obj = resp.json()
             except Exception as e:  # noqa: BLE001

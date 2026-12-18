@@ -35,6 +35,7 @@ use tauri::{
 };
 
 static CLICK_THROUGH: AtomicBool = AtomicBool::new(false);
+static GHOST_MODE: AtomicBool = AtomicBool::new(true);
 static ALLOW_EXIT: AtomicBool = AtomicBool::new(false);
 static TRAY_BUILT: AtomicBool = AtomicBool::new(false);
 /// Last opacity alpha 0–255. Win32 style changes (click-through / show) drop LWA_ALPHA — restore this.
@@ -47,7 +48,35 @@ fn emit_cmd(app: &AppHandle, action: &str) {
     let _ = app.emit(CMD_EVENT, action);
 }
 
-/// Re-apply stored layered alpha after WS_EX_* changes (otherwise opacity jumps to fully opaque).
+fn apply_ghost_affinity(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE,
+        };
+        let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+        let hwnd = hwnd.0 as windows_sys::Win32::Foundation::HWND;
+        let affinity = if enabled {
+            WDA_EXCLUDEFROMCAPTURE
+        } else {
+            WDA_NONE
+        };
+        let ok = unsafe { SetWindowDisplayAffinity(hwnd, affinity) };
+        if ok == 0 {
+            return Err("SetWindowDisplayAffinity failed".into());
+        }
+        return Ok(());
+    }
+
+    #[cfg(not(windows))]
+    {
+        window
+            .set_content_protected(enabled)
+            .map_err(|e| e.to_string())
+    }
+}
+
+/// Re-apply stored layered alpha + ghost capture affinity after WS_EX_* changes.
 fn reapply_opacity(window: &WebviewWindow) {
     #[cfg(windows)]
     {
@@ -65,10 +94,11 @@ fn reapply_opacity(window: &WebviewWindow) {
             SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
             let _ = SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA);
         }
+        let _ = apply_ghost_affinity(window, GHOST_MODE.load(Ordering::SeqCst));
     }
     #[cfg(not(windows))]
     {
-        let _ = window;
+        let _ = apply_ghost_affinity(window, GHOST_MODE.load(Ordering::SeqCst));
     }
 }
 
@@ -132,6 +162,7 @@ fn set_window_opacity(window: WebviewWindow, opacity: f64) -> Result<(), String>
                 return Err("SetLayeredWindowAttributes failed".into());
             }
         }
+        let _ = apply_ghost_affinity(&window, GHOST_MODE.load(Ordering::SeqCst));
         return Ok(());
     }
 
@@ -229,7 +260,16 @@ fn set_skip_taskbar(window: WebviewWindow, skip: bool) -> Result<(), String> {
 fn set_decorations(window: WebviewWindow, decorations: bool) -> Result<(), String> {
     window
         .set_decorations(decorations)
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    reapply_opacity(&window);
+    Ok(())
+}
+
+#[tauri::command]
+fn set_ghost_mode(window: WebviewWindow, enabled: bool) -> Result<bool, String> {
+    GHOST_MODE.store(enabled, Ordering::SeqCst);
+    apply_ghost_affinity(&window, enabled)?;
+    Ok(enabled)
 }
 
 /// Place teleprompter on primary/current monitor. Clamps inside work area.
@@ -396,7 +436,9 @@ fn register_shortcuts(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>>
                 let mods = Modifiers::CONTROL | Modifiers::SHIFT;
                 let vis = Shortcut::new(Some(mods), Code::KeyA);
                 let click = Shortcut::new(Some(mods), Code::Space);
-                let listen = Shortcut::new(Some(mods), Code::KeyL);
+                let listen = Shortcut::new(Some(mods), Code::KeyS);
+                let more_detail = Shortcut::new(Some(mods), Code::KeyD);
+                let clear = Shortcut::new(Some(mods), Code::KeyX);
                 let settings = Shortcut::new(Some(mods), Code::Comma);
                 let scroll_up = Shortcut::new(Some(mods), Code::ArrowUp);
                 let scroll_down = Shortcut::new(Some(mods), Code::ArrowDown);
@@ -412,6 +454,10 @@ fn register_shortcuts(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>>
                     }
                 } else if shortcut == &listen {
                     emit_cmd(app, "toggle-listen");
+                } else if shortcut == &more_detail {
+                    emit_cmd(app, "more-detail");
+                } else if shortcut == &clear {
+                    emit_cmd(app, "clear");
                 } else if shortcut == &settings {
                     show_main(app);
                     emit_cmd(app, "open-settings");
@@ -426,22 +472,22 @@ fn register_shortcuts(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>>
             .build(),
     )?;
 
-    // global_shortcut::Error is not Into<tauri::Error> — map manually
     let gs = app.global_shortcut();
-    gs.register(Shortcut::new(Some(mods), Code::KeyA))
-        .map_err(|e| e.to_string())?;
-    gs.register(Shortcut::new(Some(mods), Code::Space))
-        .map_err(|e| e.to_string())?;
-    gs.register(Shortcut::new(Some(mods), Code::KeyL))
-        .map_err(|e| e.to_string())?;
-    gs.register(Shortcut::new(Some(mods), Code::Comma))
-        .map_err(|e| e.to_string())?;
-    gs.register(Shortcut::new(Some(mods), Code::ArrowUp))
-        .map_err(|e| e.to_string())?;
-    gs.register(Shortcut::new(Some(mods), Code::ArrowDown))
-        .map_err(|e| e.to_string())?;
-    gs.register(Shortcut::new(Some(mods), Code::KeyQ))
-        .map_err(|e| e.to_string())?;
+    for code in [
+        Code::KeyA,
+        Code::Space,
+        Code::KeyS,
+        Code::KeyD,
+        Code::KeyX,
+        Code::Comma,
+        Code::ArrowUp,
+        Code::ArrowDown,
+        Code::KeyQ,
+    ] {
+        if let Err(err) = gs.register(Shortcut::new(Some(mods), code)) {
+            eprintln!("[shortcuts] failed to register {code:?}: {err}");
+        }
+    }
 
     Ok(())
 }
@@ -449,6 +495,7 @@ fn register_shortcuts(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>>
 fn apply_initial_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = set_window_opacity(window.clone(), 0.9);
+        let _ = apply_ghost_affinity(&window, GHOST_MODE.load(Ordering::SeqCst));
         let _ = window.set_skip_taskbar(true);
         let _ = window.set_always_on_top(true);
         // Default teleprompter placement — frontend may refine from saved settings
@@ -472,6 +519,7 @@ pub fn run() {
             toggle_overlay_visible,
             set_skip_taskbar,
             set_decorations,
+            set_ghost_mode,
             position_teleprompter,
             app_quit,
             secret_set,

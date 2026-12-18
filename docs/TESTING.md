@@ -68,7 +68,8 @@ npm run e2e:smoke
 
 | Command | Covers |
 |---------|--------|
-| `pytest -q` | Full suite (~240+) |
+| `pytest -q` | Full suite (~330+) |
+| `pytest tests/test_spoken_variant_routing.py tests/test_speech_normalization_rag.py tests/test_prompt_regressions.py -q` | Spoken-term normalization, prompt regressions, and 40+ variant routing on frozen + generated KB |
 | `pytest tests/test_e2e_hermetic.py -q` | Step 10 hermetic e2e: ready/health, auth reject, STT happy path, KB bypass LLM, 429 fallback, stream + latency |
 | `pytest tests/test_step9_security.py -q` | Token required, identity, secrets migration |
 | `pytest tests/test_stt_*.py -q` | STT window / latest-wins / API |
@@ -82,7 +83,13 @@ Individual modules under `tests/` map to retrieval, KB routing, orchestrator, im
 On `assistant/**`, `data/**`, `scripts/**` changes:
 
 1. **Assistant frontend** — `npm ci` → `kb:sync` → `kb:check` → `lint` → `build` → `check:all`
-2. **Assistant python-rag** — install deps → KB sync check → `pytest -q` → `npm run e2e:smoke` (hermetic)
+2. **Assistant python-rag** — install deps → KB sync check → spoken-variant & prompt gate → `pytest -q` → `npm run e2e:smoke` (hermetic)
+
+## Diagnostic & gap scripts (local)
+
+* `node assistant/scripts/kb_gap_check.mjs` — checks `data/questions.v2.json` topics for missing basic definitions and writes `data/kb-gap-proposal.json` without editing the KB.
+* `python assistant/python-rag/scripts/bench_stt_prompt.py` — measures Faster-Whisper latency with and without `initial_prompt` + `hotwords`.
+* `python assistant/python-rag/scripts/profile_stt.py` — profiles cold vs warm VAD, inference, and post-processing latencies.
 
 Repo-wide question validation: `.github/workflows/validate.yml` → `node scripts/validate-questions-v2.js`.
 

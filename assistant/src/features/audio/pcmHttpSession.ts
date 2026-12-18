@@ -47,6 +47,8 @@ export class PcmHttpSession {
   private finals: string[] = [];
   private sawSample = false;
   private sawSpeech = false;
+  private hasUnsentSpeech = false;
+  private bufferedSamples = 0;
   private postedOnce = false;
 
   private partialCbs = new Set<(text: string, source: AudioSourceId) => void>();
@@ -122,6 +124,8 @@ export class PcmHttpSession {
     this.finals = [];
     this.sawSample = false;
     this.sawSpeech = false;
+    this.hasUnsentSpeech = false;
+    this.bufferedSamples = 0;
     this.postedOnce = false;
     this.dirtyPartial = false;
     this.firstFlushTimer = window.setTimeout(() => {
@@ -150,12 +154,22 @@ export class PcmHttpSession {
     }
     await this.waitIdle(12_000);
     const needsFlush =
-      this.pcmChunks.length > 0 ||
-      Boolean(this.pendingPartial?.trim()) ||
-      (this.speechStartedAt != null && !this.combinedFinals().trim());
+      this.sawSpeech && (this.hasUnsentSpeech || !this.combinedFinals().trim());
     if (needsFlush) {
       await this.flush(true);
       await this.waitIdle(12_000);
+    } else if (this.sawSpeech && !this.hasUnsentSpeech && this.pendingPartial.trim()) {
+      const committed = applyTranscriptResponse(
+        { type: "final", text: this.pendingPartial },
+        true,
+        this.lastCommitted,
+        this.pendingPartial
+      );
+      this.lastCommitted = committed.lastCommitted;
+      this.pendingPartial = committed.pendingPartial;
+      if (committed.kind === "final" && committed.utterance) {
+        this.finals.push(committed.utterance);
+      }
     }
     const text = this.combinedFinals();
     const sid = this.sessionId;
@@ -171,11 +185,23 @@ export class PcmHttpSession {
       this.sawSample = true;
       markOnce("first_audio_sample_received", this.source);
     }
-    this.pcmChunks.push(new Float32Array(samples));
+    const copy = new Float32Array(samples);
+    this.pcmChunks.push(copy);
+    this.bufferedSamples += copy.length;
     const rms = rmsHint ?? calcRms(samples);
-    if (!this.sawSpeech && rms >= this.silenceRms) {
-      this.sawSpeech = true;
-      markOnce("first_non_silent_audio_received", this.source);
+    if (rms >= this.silenceRms) {
+      this.hasUnsentSpeech = true;
+      if (!this.sawSpeech) {
+        this.sawSpeech = true;
+        markOnce("first_non_silent_audio_received", this.source);
+      }
+    } else if (!this.sawSpeech) {
+      // Keep only a short 0.5s pre-roll while silent so we never upload pure silence.
+      const maxPreRoll = Math.floor(LOCAL_STT_LIMITS.sampleRate * 0.5);
+      while (this.bufferedSamples > maxPreRoll && this.pcmChunks.length > 1) {
+        const dropped = this.pcmChunks.shift()!;
+        this.bufferedSamples -= dropped.length;
+      }
     }
     this.levelCbs.forEach((cb) => cb(rms, this.source));
     this.trackEnergy(rms);
@@ -218,12 +244,33 @@ export class PcmHttpSession {
       silenceMs >= this.silenceCommitMs &&
       speechMs >= LOCAL_STT_LIMITS.minSpeechMs
     ) {
-      await this.flush(true);
+      if (!this.hasUnsentSpeech && this.pendingPartial.trim() && !this.sending) {
+        this.emitFinalText(this.pendingPartial);
+      } else {
+        await this.flush(true);
+      }
       this.speechStartedAt = null;
       this.silenceStartedAt = null;
       return;
     }
-    if (this.pcmChunks.length) await this.flush(false);
+    if (this.pcmChunks.length && this.hasUnsentSpeech) await this.flush(false);
+  }
+
+  private emitFinalText(rawText: string): void {
+    const applied = applyTranscriptResponse(
+      { type: "final", text: rawText },
+      true,
+      this.lastCommitted,
+      this.pendingPartial
+    );
+    this.lastCommitted = applied.lastCommitted;
+    this.pendingPartial = applied.pendingPartial;
+    if (applied.kind === "final" && applied.utterance) {
+      activeQuestionLatency.markOnce("final_text");
+      this.finals.push(applied.utterance);
+      this.partialCbs.forEach((cb) => cb(applied.utterance!, this.source));
+      this.finalCbs.forEach((cb) => cb(applied.utterance!, this.source));
+    }
   }
 
   private async flush(isFinal: boolean): Promise<void> {
@@ -261,7 +308,10 @@ export class PcmHttpSession {
     if (!this.pcmChunks.length && !isFinal) return;
 
     const chunks = this.pcmChunks;
+    const hadSpeech = this.hasUnsentSpeech;
     this.pcmChunks = [];
+    this.bufferedSamples = 0;
+    this.hasUnsentSpeech = false;
     const merged = mergePcmChunks(chunks);
     if (!this.postedOnce) {
       this.postedOnce = true;
@@ -294,7 +344,11 @@ export class PcmHttpSession {
       );
       this.lastCommitted = applied.lastCommitted;
       this.pendingPartial = applied.pendingPartial;
-      if (applied.kind === "skipped" || applied.kind === "empty") return;
+      if (applied.kind === "skipped") {
+        if (hadSpeech) this.hasUnsentSpeech = true;
+        return;
+      }
+      if (applied.kind === "empty") return;
       markOnce("first_transcript_received", `${applied.text.length} chars`);
       activeQuestionLatency.markOnce("first_partial_text");
       if (applied.kind === "partial") {
@@ -308,6 +362,7 @@ export class PcmHttpSession {
         this.finalCbs.forEach((cb) => cb(applied.utterance!, this.source));
       }
     } catch (err) {
+      if (hadSpeech) this.hasUnsentSpeech = true;
       if (!this.want && !isFinal) return;
       this.errorCbs.forEach((cb) =>
         cb(err instanceof Error ? err : new Error(String(err)), this.source)

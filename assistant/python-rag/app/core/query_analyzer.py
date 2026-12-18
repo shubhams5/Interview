@@ -3,7 +3,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from app.core.normalize import clean_transcript_text, fingerprint_question, normalize_query
+from app.core.normalize import (
+    clean_transcript_text,
+    fingerprint_question,
+    normalize_query,
+    normalize_speech_with_details,
+)
 
 COMPARE_RE = re.compile(
     r"\b(difference|differences|differ|vs\.?|versus|compare|comparison|between)\b",
@@ -45,7 +50,7 @@ _LEAD_STRIP = re.compile(
     r"describe(?:\s+how)?|"
     r"define|"
     r"compare"
-    r")\s+(?:a|an|the\s+)?",
+    r")\s+(?:(?:a|an|the)\s+)?",
     re.I,
 )
 
@@ -55,12 +60,14 @@ _TRAILING_FILLER = re.compile(
 )
 
 _QUALIFIER_PATS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"\bnode\.?js\b", re.I), "Node.js"),
+    (re.compile(r"\bnext\.?js\b|\bnextjs\b", re.I), "Next.js"),
+    (re.compile(r"\bnode\.?js\b|\bnodejs\b", re.I), "Node.js"),
+    (re.compile(r"\bexpress\.?js\b|\bexpressjs\b", re.I), "Express.js"),
     (re.compile(r"\bjava\s*script\b", re.I), "JavaScript"),
     (re.compile(r"\btype\s*script\b", re.I), "TypeScript"),
-    (re.compile(r"\breact(?:\.?js)?\b", re.I), "React"),
+    (re.compile(r"\breact(?:\.?js)?\b|\breactjs\b", re.I), "React"),
     (re.compile(r"\bpython\b", re.I), "Python"),
-    (re.compile(r"\bnest\.?js\b", re.I), "NestJS"),
+    (re.compile(r"\bnest\.?js\b|\bnestjs\b", re.I), "NestJS"),
     (re.compile(r"\bkubernetes\b|\bk8s\b", re.I), "Kubernetes"),
     (re.compile(r"\bmongo(?:db)?\b", re.I), "MongoDB"),
     (re.compile(r"\bpostgres(?:ql)?\b", re.I), "PostgreSQL"),
@@ -74,7 +81,13 @@ _CONCEPT_CORE = re.compile(
     r"authentication|authorization|jwt|pod|scheduling|cluster|"
     r"worker\s+threads?|dead\s+letter|rate\s+limit(?:ing)?|"
     r"load\s+balanc(?:er|ing)?|components?|libuv|indexes?|"
-    r"component\s+state|props\s+vs\s+state"
+    r"component\s+state|props\s+vs\s+state|"
+    r"server\s+actions?|server\s+components?|client\s+components?|"
+    r"app\s+router|pages\s+router|route\s+handlers?|"
+    r"ssr|ssg|isr|csr|server[\s-]+side\s+rendering|static\s+(?:site\s+)?generation|"
+    r"hydration|partial\s+prerendering|caching|routing|metadata|"
+    r"guards?|pipes?|interceptors?|decorators?|modules?|providers?|controllers?|"
+    r"exception\s+filters?|streams?|buffers?|child\s+process"
     r")\b",
     re.I,
 )
@@ -90,6 +103,8 @@ class QueryAnalysis:
     needs_synthesis: bool = False
     reason: str = ""
     fingerprint: str = ""
+    normalized_transcript: str = ""
+    matched_aliases: list[str] = field(default_factory=list)
 
 
 def _dedupe_keep(items: list[str]) -> list[str]:
@@ -108,21 +123,26 @@ def _split_compare_concepts(q: str) -> tuple[list[str], list[str]]:
     chunk = m.group(1) if m else q
     # Trailing "in React" etc. on whole chunk
     in_m = re.search(
-        r"\s+in\s+(react|node\.?js|javascript|typescript|nestjs|python)\s*$",
+        r"\s+in\s+(next\.?js|nextjs|react(?:\.?js)?|node\.?js|nodejs|express\.?js|"
+        r"java\s*script|js|type\s*script|nest\.?js|nestjs|python|kubernetes|k8s|"
+        r"mongo(?:db)?|postgres(?:ql)?|sql)\s*$",
         chunk,
         re.I,
     )
     if in_m:
         raw = in_m.group(1)
-        for pat, label in _QUALIFIER_PATS:
-            if pat.search(raw):
-                quals.append(label)
-                break
+        if raw.strip().lower() == "js":
+            quals.append("JavaScript")
+        else:
+            for pat, label in _QUALIFIER_PATS:
+                if pat.search(raw):
+                    quals.append(label)
+                    break
         chunk = chunk[: in_m.start()]
 
     # Strip lead words only — keep vs/versus for the split below
     chunk = re.sub(
-        r"\b(difference|differences|differ|compare|comparison|what is|the|a|an)\b",
+        r"\b(difference|differences|differ|compare|comparison|what is|explain|describe|define|the|a|an)\b",
         " ",
         chunk,
         flags=re.I,
@@ -153,19 +173,23 @@ def _split_compare_concepts(q: str) -> tuple[list[str], list[str]]:
 def _extract_qualifiers(text: str) -> tuple[str, list[str]]:
     qualifiers: list[str] = []
     in_m = re.search(
-        r"\s+in\s+(node\.?js|java\s*script|type\s*script|react(?:\.?js)?|python|"
-        r"nest\.?js|kubernetes|k8s|mongo(?:db)?|postgres(?:ql)?)\s*$",
+        r"\s+in\s+(next\.?js|nextjs|node\.?js|nodejs|express\.?js|expressjs|"
+        r"java\s*script|js|type\s*script|react(?:\.?js)?|reactjs|python|"
+        r"nest\.?js|nestjs|kubernetes|k8s|mongo(?:db)?|postgres(?:ql)?|sql)\s*$",
         text,
         re.I,
     )
     if in_m:
         raw = in_m.group(1)
-        for pat, label in _QUALIFIER_PATS:
-            if pat.fullmatch(raw.strip()) or pat.search(raw):
-                qualifiers.append(label)
-                break
+        if raw.strip().lower() == "js":
+            qualifiers.append("JavaScript")
         else:
-            qualifiers.append(raw.strip())
+            for pat, label in _QUALIFIER_PATS:
+                if pat.fullmatch(raw.strip()) or pat.search(raw):
+                    qualifiers.append(label)
+                    break
+            else:
+                qualifiers.append(raw.strip())
         text = (text[: in_m.start()] + text[in_m.end() :]).strip()
 
     remainder = text
@@ -181,6 +205,13 @@ def _extract_qualifiers(text: str) -> tuple[str, list[str]]:
                 qualifiers.append(label)
             remainder = trial
     remainder = re.sub(r"\s+", " ", remainder).strip(" .?")
+    # If the entire remaining subject is a bare technology (e.g. "What is Next.js?"),
+    # keep it as the primary concept AND record its technology qualifier.
+    for pat, label in _QUALIFIER_PATS:
+        if label == "SQL":
+            continue
+        if pat.fullmatch(remainder) and label not in qualifiers:
+            qualifiers.append(label)
     return remainder, qualifiers
 
 
@@ -219,76 +250,120 @@ def _trouble_concepts(q: str) -> list[str]:
 
 
 def analyze_query(question: str) -> QueryAnalysis:
-    original = clean_transcript_text(question)
-    normalized = normalize_query(original)
-    fp = fingerprint_question(original)
+    speech = normalize_speech_with_details(question)
+    original = speech.original
+    normalized_transcript = speech.normalized
+    normalized = normalize_query(normalized_transcript)
+    fp = fingerprint_question(normalized_transcript)
+    matched_aliases = list(speech.matched_aliases)
 
-    if TROUBLE_RE.search(original):
-        concepts = _trouble_concepts(original)
-        _, quals = _extract_qualifiers(normalized)
+    def _make(
+        *,
+        intent: str,
+        concepts: list[str],
+        qualifiers: list[str],
+        needs_synthesis: bool,
+        reason: str,
+    ) -> QueryAnalysis:
         return QueryAnalysis(
             original=original,
             normalized=normalized,
+            normalized_transcript=normalized_transcript,
+            matched_aliases=matched_aliases,
+            intent=intent,
+            concepts=concepts,
+            qualifiers=qualifiers,
+            needs_synthesis=needs_synthesis,
+            reason=reason,
+            fingerprint=fp,
+        )
+
+    if TROUBLE_RE.search(normalized_transcript):
+        concepts = _trouble_concepts(normalized_transcript)
+        _, quals = _extract_qualifiers(normalized)
+        return _make(
             intent="troubleshooting",
             concepts=concepts,
             qualifiers=quals,
             needs_synthesis=True,
             reason="Troubleshooting — require aligned diagnostic evidence",
-            fingerprint=fp,
         )
 
-    if COMPARE_RE.search(original):
-        concepts, quals = _split_compare_concepts(original)
+    if COMPARE_RE.search(normalized_transcript):
+        concepts, quals = _split_compare_concepts(normalized_transcript)
         # Also peel qualifiers from full normalized string
         _, more = _extract_qualifiers(normalized)
         for q in more:
             if q not in quals:
                 quals.append(q)
+        # If every compared side is a known technology (e.g. Next.js vs React), record both qualifiers
+        if concepts:
+            side_quals: list[str] = []
+            for c in concepts:
+                matched_label = next(
+                    (label for pat, label in _QUALIFIER_PATS if pat.fullmatch(c.strip())),
+                    None,
+                )
+                if matched_label is None:
+                    side_quals = []
+                    break
+                if matched_label not in side_quals:
+                    side_quals.append(matched_label)
+            for sq in side_quals:
+                if sq not in quals:
+                    quals.append(sq)
         if len(concepts) >= 2:
-            return QueryAnalysis(
-                original=original,
-                normalized=normalized,
+            return _make(
                 intent="comparison",
                 concepts=concepts,
                 qualifiers=quals,
                 needs_synthesis=True,
                 reason=f"Comparison across: {', '.join(concepts)}",
-                fingerprint=fp,
             )
 
-    if SCENARIO_RE.search(original):
-        concepts = _scenario_concepts(original)
+    if SCENARIO_RE.search(normalized_transcript):
+        concepts = _scenario_concepts(normalized_transcript)
         _, quals = _extract_qualifiers(normalized)
-        return QueryAnalysis(
-            original=original,
-            normalized=normalized,
+        return _make(
             intent="scenario",
             concepts=concepts,
             qualifiers=quals,
             needs_synthesis=True,
             reason="Scenario / design question — multi-evidence retrieval",
-            fingerprint=fp,
         )
 
-    followup = _RELATIONAL_FOLLOWUP.search(normalized)
+    followup = _RELATIONAL_FOLLOWUP.search(normalized_transcript)
     if followup:
-        primary_question = normalized[: followup.start() + 1]
+        primary_question = normalize_query(normalized_transcript[: followup.start() + 1])
         concept, qualifiers = _definition_concept(primary_question)
         if concept:
-            return QueryAnalysis(
-                original=original,
-                normalized=normalized,
+            return _make(
                 intent="definition_followup",
                 concepts=[concept],
                 qualifiers=qualifiers,
                 needs_synthesis=True,
                 reason="Definition with relational follow-up — synthesize answer",
-                fingerprint=fp,
             )
 
-    concept, qualifiers = _definition_concept(normalized)
+    # Multi-sentence self-correction (e.g. "What are API routes in the next? What are API routes in Next.js?"):
+    # use the final complete question when it is a standalone ask.
+    parts = [p.strip() for p in re.split(r"(?<=[?.!])\s+", normalized_transcript) if p.strip()]
+    target_norm = normalized
+    if (
+        len(parts) >= 2
+        and len(parts[-1].split()) >= 3
+        and re.match(
+            r"^(?:what|why|how|when|where|which|who|explain|describe|define|compare|can|could|would|should|is|are|do|does)\b",
+            parts[-1],
+            re.I,
+        )
+    ):
+        target_norm = normalize_query(parts[-1])
+        fp = fingerprint_question(parts[-1])
+
+    concept, qualifiers = _definition_concept(target_norm)
     # Tighten well-known subjects so FTS/concept cover hit the right rows
-    low = original.lower()
+    low = normalized
     if re.search(r"temporal\s+dead\s+zone|\btdz\b", low):
         concept = "temporal dead zone"
     elif re.search(r"\bindexes?\b", low) and re.search(
@@ -317,15 +392,12 @@ def analyze_query(question: str) -> QueryAnalysis:
         if "JavaScript" not in qualifiers:
             qualifiers.append("JavaScript")
     concepts = [concept] if concept else []
-    return QueryAnalysis(
-        original=original,
-        normalized=normalized,
+    return _make(
         intent="definition" if concepts else "general",
         concepts=concepts,
         qualifiers=qualifiers,
         needs_synthesis=False,
         reason="Single-concept / definition intent",
-        fingerprint=fp,
     )
 
 

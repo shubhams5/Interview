@@ -51,6 +51,7 @@ export type SidecarAskResult = {
   diagnostics: {
     original: string;
     normalized: string;
+    normalized_transcript?: string;
     intent: string;
     concepts: string[];
     candidates: Array<{
@@ -66,6 +67,12 @@ export type SidecarAskResult = {
     retrieval_ms: number;
     rerank_ms?: number;
     methods?: Record<string, number>;
+    matched_aliases?: string[];
+    selected_evidence_ids?: string[];
+    rejection_reason?: string;
+    decision?: string;
+    llm_provider?: string;
+    llm_model?: string;
   };
   generation_ms?: number | null;
   error?: string | null;
@@ -400,4 +407,24 @@ export async function syncRetrievalSettingsToBackend(input: {
     }),
   });
   if (!r.ok) throw new Error(`retrieval settings ${r.status}: ${await r.text()}`);
+}
+
+export async function syncSttSettingsToBackend(input: {
+  vocabBiasEnabled: boolean;
+  initialPrompt?: string;
+  hotwords?: string;
+}): Promise<void> {
+  const healthy = await fetchSidecarHealth();
+  if (!healthy.ok) return;
+  const { baseUrl, token } = await resolveEndpoint();
+  const r = await fetch(`${baseUrl}/api/v1/stt/settings`, {
+    method: "PUT",
+    headers: await authHeaders(token),
+    body: JSON.stringify({
+      vocab_bias_enabled: input.vocabBiasEnabled,
+      initial_prompt: input.initialPrompt ?? "",
+      hotwords: input.hotwords ?? "",
+    }),
+  });
+  if (!r.ok) throw new Error(`stt settings ${r.status}: ${await r.text()}`);
 }

@@ -4,5 +4,296 @@
     "Explain the event loop.",
     "Explain event loop in JavaScript.",
     "What is the JavaScript event loop?"
+  ],
+  "next-js-next-js-basics-125ydcz": [
+    "SSR vs SSG?"
+  ],
+  "mod-react-19-and-compiler-04": [
+    "Server Component vs Client Component?"
+  ],
+  "node-js-node-runtime-1vv6efo": [
+    "What are streams in Node.js?",
+    "What are streams and backpressure?"
+  ],
+  "jd-react-patterns-and-errors-02": [
+    "Why are keys important in lists?"
+  ],
+  "react-hooks-and-optimization-qoetcm": [
+    "What is useRef used for?"
+  ],
+  "react-hooks-and-optimization-1jtqet0": [
+    "When should React.memo be used?"
+  ],
+  "nestjs-nestjs-architecture-9zp6q5": [
+    "What are providers in NestJS?",
+    "What are provider scopes in NestJS, and why do they matter?"
+  ],
+  "nestjs-nestjs-architecture-1dpml30": [
+    "How do you unit test a NestJS service?"
+  ],
+  "coding-sql-coding-1z0ktqg": [
+    "Find second highest salary.",
+    "Second highest salary (handles ties and no second value)"
+  ],
+  "hr-behavioral-star-02": [
+    "How do you handle disagreements with teammates?",
+    "How do you handle a technical disagreement?"
+  ],
+  "hr-behavioral-star-14": [
+    "How do you handle pressure?",
+    "How do you handle a tight deadline with a growing scope?"
+  ],
+  "prep-fit-six-vs-eight-years": [
+    "The posting asks for 8+ years and you have about six. How do you fit?"
+  ],
+  "prep-lead-estimates-scope": [
+    "Scenario: product wants a feature in two weeks, but it needs four."
+  ],
+  "prep-lead-disagreement-po-team": [
+    "Scenario: you disagree with a senior engineer's technical decision."
+  ],
+  "prep-arch-rest-grpc-graphql-messaging": [
+    "When do you choose gRPC over REST?"
+  ],
+  "prep-arch-saga-consistency": [
+    "Scenario: order, payment and inventory are separate services. How do you keep them consistent?"
+  ],
+  "prep-arch-microservices-observability": [
+    "What does observability mean in practice for a Node.js service?"
+  ],
+  "prep-redis-uses-and-pitfalls": [
+    "What are Redis data structures, persistence and eviction used for?"
+  ],
+  "prep-kafka-duplicates-exactly-once": [
+    "What delivery guarantees do message systems give, and what about exactly-once?"
+  ],
+  "prep-int-payment-gateway": [
+    "How did you design payments and billing in your e-commerce and billing systems?"
+  ],
+  "prep-res-kyc-flow-failure": [
+    "Scenario: a KYC flow has liveness detection, a DigiLocker call, a database update and an email or SMS. How do you build it, and what if one step fails?"
+  ],
+  "prep-nestjs-large-monorepo-structure": [
+    "How would you structure a large NestJS application?"
+  ],
+  "prep-react-review-pitfalls": [
+    "What are the common `useEffect` pitfalls?"
+  ],
+  "prep-pg-transactions-isolation-deadlocks": [
+    "Explain isolation levels and deadlocks."
+  ],
+  "prep-pg-scale-connections-reads": [
+    "How does connection pooling work, and what happens when a Node service exhausts the pool?"
+  ],
+  "prep-pg-zero-downtime-migrations": [
+    "How do you change a database schema with zero downtime?"
+  ],
+  "prep-sec-microservices-auth-oidc-mtls": [
+    "How do services authenticate to each other?"
+  ],
+  "prep-sec-multitenant-authz-opa": [
+    "How do you handle authorisation across microservices?"
+  ],
+  "prep-sec-web-vulnerabilities-owasp": [
+    "How do you apply the OWASP Top 10 to a Node.js API?",
+    "How do you prevent SQL injection, XSS, CSRF and CORS problems?"
+  ],
+  "prep-sec-azure-k8s-secrets": [
+    "How do you manage secrets?"
+  ],
+  "prep-cicd-react-nestjs-aks-pipeline": [
+    "Describe a CI/CD pipeline for a Node.js application.",
+    "Scenario: design a CI/CD pipeline for a React and Node.js application."
+  ],
+  "prep-test-microservices-strategy": [
+    "What is your testing strategy?"
+  ],
+  "prep-docker-nodejs-best-practices": [
+    "What makes a good Dockerfile for a Node.js application?"
+  ],
+  "prep-k8s-developer-essentials": [
+    "What Kubernetes essentials should a backend developer know?"
+  ],
+  "prep-k8s-zero-downtime-rollback": [
+    "Scenario: how do you deploy to Kubernetes with zero downtime?",
+    "What is your rollback strategy?"
+  ],
+  "prep-code-dsa-merge-intervals": [
+    "Merge overlapping alarm intervals into incidents."
+  ],
+  "jd-delivery-git-and-reviews-04": [
+    "How do you mentor developers?"
+  ],
+  "devops-int-collaboration-02": [
+    "How do you lead during a production incident?"
+  ],
+  "system-design-architecture-scenarios-16ix1x0": [
+    "How would you design a multi-tenant SaaS platform?"
+  ],
+  "nestjs-nest-request-pipeline-ce36402": [
+    "How do you handle validation and errors consistently in NestJS?"
+  ],
+  "react-hooks-and-optimization-8y6j6h": [
+    "How do you optimise React performance?",
+    "How do you improve React performance?"
+  ],
+  "mod-react-19-and-compiler-07": [
+    "How do you test a React application?",
+    "How do you test React components?"
+  ],
+  "jd-architecture-and-design-systems-01": [
+    "When would you consider micro-frontends?"
+  ],
+  "devops-int-databases-and-cloud-02": [
+    "How do you tune a slow PostgreSQL query?"
+  ],
+  "node-js-api-design-and-security-1yhh0hx": [
+    "What are your rules for designing a good REST API on a large platform?"
+  ],
+  "system-design-scalability-and-reliability-9sgbs3": [
+    "What is an API gateway or backend-for-frontend, and when do you use one?"
+  ],
+  "devops-int-troubleshooting-01": [
+    "A pod is in CrashLoopBackOff, or users get 502 errors after a release. What do you do?",
+    "After a release, a pod is in CrashLoopBackOff."
+  ],
+  "nestjs-modern-nestjs-55f227d": [
+    "How do you manage configuration and environments?"
+  ],
+  "hr-behavioral-star-11": [
+    "Tell me about a time you led a piece of work without formal authority."
+  ],
+  "hr-behavioral-star-05": [
+    "Tell me about a mistake or a production incident you were responsible for."
+  ],
+  "hr-behavioral-star-10": [
+    "Tell me about a time you improved performance or a process measurably."
+  ],
+  "hr-behavioral-star-08": [
+    "How do you work when requirements are unclear?"
+  ],
+  "TENSAI-004": [
+    "Explain Tensai and the CI Manager dashboard, and what you built."
+  ],
+  "TENSAI-063": [
+    "What did you actually do to optimise the ServiceNow calls, and how did you measure the improvement?"
+  ],
+  "snr-arch-01": [
+    "Walk me through the architecture of the ServiceNow RAG chatbot."
+  ],
+  "snr-embed-02": [
+    "Why ELSER together with keyword search, and why not dense embeddings?"
+  ],
+  "snr-chunk-03": [
+    "How did you choose your chunking strategy?"
+  ],
+  "snr-eval-01": [
+    "How do you evaluate the quality of the answers?"
+  ],
+  "snr-ingest-02": [
+    "How does the weekly refresh work, and how do you avoid duplicates?"
+  ],
+  "TENSAI-065": [
+    "How do you defend a metric on your resume?"
+  ],
+  "node-js-node-runtime-s44aiz": [
+    "What is the libuv thread pool, and what uses it?"
+  ],
+  "node-js-node-runtime-1kd2gl7": [
+    "When would you use cluster, worker threads or child processes?"
+  ],
+  "typescript-typescript-fundamentals-18fppcl": [
+    "What is the difference between `unknown` and `any`, and what is a type guard?"
+  ],
+  "system-design-architecture-scenarios-ntv5o1": [
+    "Design a notification service that sends millions of messages a day."
+  ],
+  "mod-modern-node-js-06": [
+    "What does observability mean in practice for a Node.js service?"
+  ],
+  "mod-modern-node-js-03": [
+    "When would you choose Express, NestJS or Fastify?"
+  ],
+  "coding-node-coding-p7egzr": [
+    "Write an Express rate-limiting middleware."
+  ],
+  "coding-node-coding-14tlff7": [
+    "Write JWT authentication and role-check middleware."
+  ],
+  "coding-node-coding-1718afu": [
+    "Handle errors in async Express routes with a central error handler.",
+    "Write an Express middleware that logs request time and a central error handler"
+  ],
+  "first-round-intro-two-minute-introduction-gs4rpi": [
+    "Tell me about yourself for this role."
+  ],
+  "mod-modern-typescript-04": [
+    "The backend changes a response shape and the frontend breaks at runtime even though TypeScript compiled. How do you prevent it?"
+  ],
+  "devops-int-troubleshooting-05": [
+    "Memory grows until the pod is OOMKilled."
+  ],
+  "mod-modern-node-js-07": [
+    "Every deployment drops a few in-flight requests. Why, and how do you fix it?"
+  ],
+  "system-design-design-framework-1rzzwnc": [
+    "Should we split our monolith into microservices?"
+  ],
+  "sql-query-optimization-16ac1r7": [
+    "What is the N+1 query problem and how do you fix it?"
+  ],
+  "node-js-caching-kejpx6": [
+    "A product page hits the database on every view. Where do you cache, and how do you invalidate?"
+  ],
+  "node-js-caching-1aq7tqe": [
+    "A popular cache key expires and thousands of requests hit the database at once."
+  ],
+  "system-design-architecture-scenarios-6rb3a2": [
+    "Design rate limiting for a public API."
+  ],
+  "devops-nginx-62epl4": [
+    "How does load balancing work, and what about sessions?"
+  ],
+  "jd-rest-api-integration-02": [
+    "Where should the frontend store auth tokens?"
+  ],
+  "node-js-security-1vflf4d": [
+    "Explain encryption basics: hashing vs encryption vs encoding."
+  ],
+  "devops-int-devsecops-04": [
+    "A critical vulnerability is reported in a dependency."
+  ],
+  "TENSAI-049": [
+    "Your ServiceNow integration makes too many API calls and hits rate limits."
+  ],
+  "snr-ops-02": [
+    "The RAG chatbot gave a wrong answer. How do you debug it?"
+  ],
+  "TENSAI-070": [
+    "A dashboard like CI Manager loads slowly with a lot of data."
+  ],
+  "coding-utilities-fhul42": [
+    "Flatten a nested array"
+  ],
+  "coding-javascript-coding-1hd7kw8": [
+    "Deep clone an object"
+  ],
+  "coding-javascript-coding-1gp0pvr": [
+    "Implement `Promise.all`"
+  ],
+  "coding-utilities-pno2yq": [
+    "Throttle a function"
+  ],
+  "coding-javascript-coding-13v17cj": [
+    "Memoize a function"
+  ],
+  "react-hooks-and-optimization-barypa": [
+    "Write a `useDebounce` hook and use it for search"
+  ],
+  "coding-debugging-505hnx": [
+    "Find the bugs in this component"
+  ],
+  "coding-sql-coding-168m4fc": [
+    "Find duplicate emails"
   ]
 }

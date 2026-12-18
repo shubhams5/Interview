@@ -7,6 +7,7 @@ from typing import Optional
 import numpy as np
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from app.security import verify_token
 from app.speech.stt.engine import SttEngine
@@ -160,6 +161,21 @@ def _windowed_pcm(
     return total
 
 
+def _trim_edge_silence(pcm: np.ndarray, sample_rate: int) -> Optional[np.ndarray]:
+    """Drop pure silence before first and after last speech (keep 0.2s roll). Returns None if silent."""
+    active = np.flatnonzero(np.abs(pcm) >= 0.002)
+    if active.size == 0:
+        return None
+    pad = int(sample_rate * 0.2)
+    start = max(0, int(active[0]) - pad)
+    end = min(pcm.shape[0], int(active[-1]) + 1 + pad)
+    return pcm[start:end]
+
+
+# Backward-compat alias for internal callers
+_trim_leading_silence = _trim_edge_silence
+
+
 def _transcribe_loop(
     eng: SttEngine,
     store: SttSessionStore,
@@ -178,11 +194,19 @@ def _transcribe_loop(
         elif not is_final and total.shape[0] < int(sample_rate * 0.5):
             text, infer_ms = "", 0.0
         else:
-            try:
-                text, infer_ms = eng.transcribe(total, language="en")
-            except Exception as e:  # noqa: BLE001
-                log.error("transcribe failed sid=%s: %s", sid, e)
-                raise HTTPException(status_code=503, detail=str(e)) from e
+            trimmed = _trim_leading_silence(total, sample_rate)
+            if trimmed is None or trimmed.size == 0:
+                text, infer_ms = "", 0.0
+                if not is_final:
+                    store.set_partial_result(sid, text)
+            else:
+                try:
+                    text, infer_ms = eng.transcribe(trimmed, language="en")
+                except Exception as e:  # noqa: BLE001
+                    log.error("transcribe failed sid=%s: %s", sid, e)
+                    raise HTTPException(status_code=503, detail=str(e)) from e
+                if not is_final:
+                    store.set_partial_result(sid, text)
         if is_final:
             break
         if not infer_gate.after_partial(sid):
@@ -236,9 +260,19 @@ async def session_audio(
     if is_final:
         infer_gate.begin_final(sid)
         try:
-            text, infer_ms = _transcribe_loop(
-                eng, store, sid, sample_rate, window_s, is_final=True
-            )
+            cached = store.get_fresh_partial(sid)
+            if cached is not None:
+                text, infer_ms = cached, 0.0
+            else:
+                text, infer_ms = await run_in_threadpool(
+                    _transcribe_loop,
+                    eng,
+                    store,
+                    sid,
+                    sample_rate,
+                    window_s,
+                    is_final=True,
+                )
             # Commit utterance: clear buffer so next starts empty
             store.clear(sid)
             return JSONResponse(
@@ -255,8 +289,14 @@ async def session_audio(
         )
 
     try:
-        text, infer_ms = _transcribe_loop(
-            eng, store, sid, sample_rate, window_s, is_final=False
+        text, infer_ms = await run_in_threadpool(
+            _transcribe_loop,
+            eng,
+            store,
+            sid,
+            sample_rate,
+            window_s,
+            is_final=False,
         )
     except HTTPException:
         infer_gate.abandon_partial(sid)
