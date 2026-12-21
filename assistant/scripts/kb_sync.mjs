@@ -288,16 +288,19 @@ function writeOutputs(records, orphans, privateMeta = {}) {
   return meta;
 }
 
-function checkStale() {
-  if (!fs.existsSync(OUT_PATH) || !fs.existsSync(META_PATH)) {
-    console.error("kb:check FAIL — missing data/kb/records.jsonl or records.meta.json; run kb:sync");
-    process.exit(1);
+export function checkStale({ exitOnFail = true } = {}) {
+  if (!fs.existsSync(OUT_PATH) || !fs.existsSync(META_PATH) || !fs.existsSync(PUBLIC_PATH)) {
+    console.error("kb:check FAIL — missing data/kb/records.jsonl, records.meta.json, or public copy; run kb:sync");
+    if (exitOnFail) process.exit(1);
+    return { ok: false, count: 0 };
   }
   const { records, orphans } = buildRecords();
   const expectedHash = contentHash(records);
   const meta = readJson(META_PATH, {});
   const onDisk = loadJsonl(OUT_PATH);
+  const publicDisk = loadJsonl(PUBLIC_PATH);
   const diskHash = contentHash(onDisk);
+  const publicHash = contentHash(publicDisk);
   const diskIds = onDisk.map((r) => r.id).sort().join(",");
   const expectIds = records.map((r) => r.id).sort().join(",");
 
@@ -312,7 +315,7 @@ function checkStale() {
     console.error("kb:check FAIL — id set drift vs questions.v2.json");
     ok = false;
   }
-  if (diskHash !== expectedHash || meta.contentHash !== expectedHash) {
+  if (diskHash !== expectedHash || meta.contentHash !== expectedHash || publicHash !== expectedHash) {
     console.error("kb:check FAIL — content hash stale; run npm run kb:sync");
     ok = false;
   }
@@ -321,10 +324,14 @@ function checkStale() {
       `kb:check WARN — ${orphans.length} unmapped orphan id(s); see data/kb/orphan-report.json`
     );
   }
-  if (!ok) process.exit(1);
+  if (!ok) {
+    if (exitOnFail) process.exit(1);
+    return { ok: false, count: onDisk.length };
+  }
   console.log(
     `kb:check OK — ${records.length} records, hash=${expectedHash.slice(0, 12)}…`
   );
+  return { ok: true, count: records.length };
 }
 
 function sync() {
@@ -356,5 +363,8 @@ function sync() {
   }
 }
 
-if (checkOnly) checkStale();
-else sync();
+const isEntry = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isEntry) {
+  if (checkOnly) checkStale();
+  else sync();
+}

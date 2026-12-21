@@ -7,15 +7,21 @@ import {
   calcRms,
   mergePcmChunks,
   postSessionAudio,
-} from "./sttHttpCore";
-import { resolveSttAuthHeaders, sttAuthHeaders, syncSidecarStorage } from "./sttAuth";
-import { LOCAL_STT_LIMITS } from "./sttLimits";
+} from "./sttHttpCore.ts";
+import { resolveSttAuthHeaders, sttAuthHeaders, syncSidecarStorage } from "./sttAuth.ts";
+import {
+  getEffectiveSttLimits,
+  LOCAL_STT_LIMITS,
+  resetEffectiveSttLimits,
+  syncSttLimitsFromBackend,
+} from "./sttLimits.ts";
 
 function assert(cond: unknown, msg: string): asserts cond {
   if (!cond) throw new Error(msg);
 }
 
-assert(LOCAL_STT_LIMITS.maxBufferSec === 8, "window 8s");
+assert(LOCAL_STT_LIMITS.maxWindowSec === 8, "window 8s");
+assert(LOCAL_STT_LIMITS.maxUtteranceSec === 60, "utterance cap 60s");
 assert(LOCAL_STT_LIMITS.chunkMs === 600, "partial interval 600ms");
 
 const a = new Float32Array([1, 2]);
@@ -67,24 +73,52 @@ assert(authHeaders.Authorization === "Bearer tok-init", "resolveSttAuthHeaders u
 
 const origFetch = globalThis.fetch;
 let calls = 0;
-globalThis.fetch = (async (_url, init) => {
+const seenUrls: string[] = [];
+globalThis.fetch = (async (url, init) => {
   calls += 1;
+  seenUrls.push(String(url));
   const auth = (init?.headers as Record<string, string> | undefined)?.Authorization;
   assert(auth === "Bearer tok-init", `expected Bearer tok-init, got ${auth}`);
+  if (String(url).endsWith("/api/v1/stt/settings")) {
+    return new Response(
+      JSON.stringify({
+        max_window_s: 10,
+        max_utterance_s: 75,
+        partial_interval_ms: 500,
+        silence_commit_ms: 1100,
+        min_speech_ms: 350,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+  }
   return new Response(JSON.stringify({ type: "final", text: "ok" }), {
     status: 200,
     headers: { "Content-Type": "application/json" },
   });
 }) as typeof fetch;
 
-const resp = await postSessionAudio({
+const respPartial = await postSessionAudio({
+  baseUrl: "http://127.0.0.1:8787/api/v1/stt",
+  sessionId: "s1",
+  pcm: new Float32Array([0.1, 0.2]),
+  isFinal: false,
+});
+assert(seenUrls[0].includes("final=0&max_sec=8"), `partial should send max_sec=8, got ${seenUrls[0]}`);
+assert(respPartial.text === "ok", "partial response ok");
+
+const respFinal = await postSessionAudio({
   baseUrl: "http://127.0.0.1:8787/api/v1/stt",
   sessionId: "s1",
   pcm: new Float32Array([0.1, 0.2]),
   isFinal: true,
-  maxBufferSec: 8,
 });
-assert(calls === 1 && resp.text === "ok", "postSessionAudio sends resolved Bearer token");
+assert(seenUrls[1].includes("final=1&max_sec=60"), `final should send max_sec=60, got ${seenUrls[1]}`);
+assert(calls === 2 && respFinal.text === "ok", "postSessionAudio sends resolved Bearer token");
+
+const synced = await syncSttLimitsFromBackend("http://127.0.0.1:8787/api/v1/stt");
+assert(synced.maxWindowSec === 10 && synced.maxUtteranceSec === 75, "synced limits from backend");
+assert(getEffectiveSttLimits().silenceCommitMs === 1100, "effective limits updated");
+resetEffectiveSttLimits();
 globalThis.fetch = origFetch;
 
 console.log("sttHttpCore.check: ok");

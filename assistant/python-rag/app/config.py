@@ -63,8 +63,9 @@ class Settings(BaseSettings):
         "Next.js, Node.js, TypeScript, NestJS, React, PostgreSQL, "
         "MongoDB, Kubernetes, Docker, GraphQL, Redis"
     )
-    # Current-utterance rolling window (seconds); replaces old fixed 12s default
+    # Current-utterance rolling preview window + full-utterance cap (seconds)
     stt_max_window_s: float = 8.0
+    stt_max_utterance_s: float = 60.0
     stt_max_upload_bytes: int = 8_000_000
     stt_max_audio_sec: float = 60.0
     stt_max_sessions: int = 32

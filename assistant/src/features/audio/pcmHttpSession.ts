@@ -8,7 +8,11 @@ import {
   postSessionAudio,
   sleep,
 } from "../transcription/sttHttpCore";
-import { LOCAL_STT_LIMITS } from "../transcription/sttLimits";
+import {
+  getEffectiveSttLimits,
+  LOCAL_STT_LIMITS,
+  syncSttLimitsFromBackend,
+} from "../transcription/sttLimits";
 import { recordSttTiming } from "../transcription/timings";
 import { checkSttHealth, getCachedSttHealth } from "./sttHealth";
 import type { AudioSourceId } from "./types";
@@ -23,11 +27,17 @@ export type Unsubscribe = () => void;
 export class PcmHttpSession {
   private readonly baseUrl: string;
   private readonly source: AudioSourceId;
-  private readonly chunkMs: number;
-  private readonly firstChunkMs: number;
-  private readonly silenceRms: number;
-  private readonly silenceCommitMs: number;
-  private readonly maxBufferSec: number;
+  private chunkMs: number;
+  private firstChunkMs: number;
+  private silenceRms: number;
+  private silenceCommitMs: number;
+  private minSpeechMs: number;
+  private maxWindowSec: number;
+  private maxUtteranceSec: number;
+  private readonly customChunkMs?: number;
+  private readonly customSilenceCommitMs?: number;
+  private readonly customMaxWindowSec?: number;
+  private readonly customMaxUtteranceSec?: number;
   private readonly skipProbe: boolean;
 
   private want = false;
@@ -65,6 +75,7 @@ export class PcmHttpSession {
       silenceRms?: number;
       silenceCommitMs?: number;
       maxBufferSec?: number;
+      maxUtteranceSec?: number;
       autoCommitOnSilence?: boolean;
       /** Skip /health when Phase-1 already verified server */
       skipProbe?: boolean;
@@ -72,11 +83,18 @@ export class PcmHttpSession {
   ) {
     this.source = source;
     this.baseUrl = (opts.baseUrl || "http://127.0.0.1:8787").replace(/\/$/, "");
-    this.chunkMs = opts.chunkMs ?? LOCAL_STT_LIMITS.chunkMs;
-    this.firstChunkMs = opts.firstChunkMs ?? LOCAL_STT_LIMITS.firstChunkMs;
-    this.silenceRms = opts.silenceRms ?? LOCAL_STT_LIMITS.silenceRms;
-    this.silenceCommitMs = opts.silenceCommitMs ?? LOCAL_STT_LIMITS.silenceCommitMs;
-    this.maxBufferSec = opts.maxBufferSec ?? LOCAL_STT_LIMITS.maxBufferSec;
+    const limits = getEffectiveSttLimits();
+    this.customChunkMs = opts.chunkMs;
+    this.customSilenceCommitMs = opts.silenceCommitMs;
+    this.customMaxWindowSec = opts.maxBufferSec;
+    this.customMaxUtteranceSec = opts.maxUtteranceSec;
+    this.chunkMs = opts.chunkMs ?? limits.chunkMs;
+    this.firstChunkMs = opts.firstChunkMs ?? limits.firstChunkMs;
+    this.silenceRms = opts.silenceRms ?? limits.silenceRms;
+    this.silenceCommitMs = opts.silenceCommitMs ?? limits.silenceCommitMs;
+    this.minSpeechMs = limits.minSpeechMs;
+    this.maxWindowSec = opts.maxBufferSec ?? limits.maxWindowSec;
+    this.maxUtteranceSec = opts.maxUtteranceSec ?? limits.maxUtteranceSec;
     this.autoCommitOnSilence = opts.autoCommitOnSilence ?? true;
     this.skipProbe = opts.skipProbe ?? false;
   }
@@ -113,6 +131,12 @@ export class PcmHttpSession {
         throw new Error(`Local STT not reachable at ${this.baseUrl}`);
       }
     }
+    const synced = await syncSttLimitsFromBackend(this.baseUrl);
+    this.chunkMs = this.customChunkMs ?? synced.chunkMs;
+    this.silenceCommitMs = this.customSilenceCommitMs ?? synced.silenceCommitMs;
+    this.minSpeechMs = synced.minSpeechMs;
+    this.maxWindowSec = this.customMaxWindowSec ?? synced.maxWindowSec;
+    this.maxUtteranceSec = this.customMaxUtteranceSec ?? synced.maxUtteranceSec;
     await this.stop();
     this.want = true;
     this.sessionId = `${this.source}-${Date.now()}`;
@@ -242,7 +266,7 @@ export class PcmHttpSession {
       this.autoCommitOnSilence &&
       this.speechStartedAt != null &&
       silenceMs >= this.silenceCommitMs &&
-      speechMs >= LOCAL_STT_LIMITS.minSpeechMs
+      speechMs >= this.minSpeechMs
     ) {
       if (!this.hasUnsentSpeech && this.pendingPartial.trim() && !this.sending) {
         this.emitFinalText(this.pendingPartial);
@@ -328,7 +352,7 @@ export class PcmHttpSession {
         sessionId: this.sessionId,
         pcm: merged,
         isFinal,
-        maxBufferSec: this.maxBufferSec,
+        maxBufferSec: isFinal ? this.maxUtteranceSec : this.maxWindowSec,
         extraHeaders: { "X-Audio-Source": this.source },
         timingLabel: `${this.source}-http`,
       });

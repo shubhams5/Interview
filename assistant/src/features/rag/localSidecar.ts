@@ -6,6 +6,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauriRuntime } from "../setup/runtime";
 import { syncSidecarStorage } from "../transcription/sttAuth";
+import { applyBackendSttLimits } from "../transcription/sttLimits";
 
 /** @deprecated use `migrateKbToSidecar` from `features/kb/kbApi` */
 export { migrateKbToSidecar } from "../kb/kbApi";
@@ -222,7 +223,7 @@ export type LlmProviderMode =
   | "chain";
 
 export type SidecarAskOpts = {
-  answerLength?: "quick" | "balanced" | "detailed";
+  answerLength?: "auto" | "quick" | "balanced" | "detailed";
   personal?: string;
   signal?: AbortSignal;
   providerMode?: LlmProviderMode;
@@ -234,7 +235,7 @@ export type SidecarAskOpts = {
 function askBody(question: string, opts?: SidecarAskOpts) {
   return {
     question,
-    answer_length: opts?.answerLength || "quick",
+    answer_length: opts?.answerLength || "auto",
     include_personal_context: Boolean(opts?.personal),
     personal_context: opts?.personal || null,
     stream: false,
@@ -389,14 +390,120 @@ export async function isSidecarReady(): Promise<boolean> {
   return Boolean(h.ok);
 }
 
-/** Keep FE embeddingProvider / rerank / threshold consistent with backend. */
+export interface BackendRetrievalSettings {
+  embed_enabled: boolean;
+  rerank_enabled: boolean;
+  rerank_candidates: number;
+  retrieval_limit: number;
+  context_limit: number;
+  kb_relevance_threshold: number;
+  kb_dense_threshold: number;
+  fe_embedding_provider?: string;
+}
+
+export interface BackendSttSettings {
+  model: string;
+  device: "cpu" | "cuda" | "auto";
+  compute_type: "int8" | "float16" | "float32" | "int8_float16";
+  state: string;
+  loaded: boolean;
+  error?: string | null;
+  available_models?: string[];
+  restarted?: boolean;
+  vocab_bias_enabled: boolean;
+  initial_prompt: string;
+  hotwords: string;
+  cpu_threads: number;
+  preload: boolean;
+  max_window_s: number;
+  max_utterance_s: number;
+  partial_interval_ms: number;
+  silence_commit_ms: number;
+  min_speech_ms: number;
+  sample_rate: number;
+}
+
+export interface BackendLlmProviderSpec {
+  id: string;
+  label: string;
+  model: string;
+  enabled: boolean;
+  first_token_timeout_s: number;
+  total_timeout_s: number;
+  key_configured: boolean;
+}
+
+export async function fetchBackendRetrievalSettings(): Promise<BackendRetrievalSettings | null> {
+  const healthy = await fetchSidecarHealth();
+  if (!healthy.ok) return null;
+  const { baseUrl, token } = await resolveEndpoint();
+  const r = await fetch(`${baseUrl}/api/v1/retrieval/settings`, {
+    headers: await authHeaders(token),
+    signal: AbortSignal.timeout(2500),
+  });
+  if (!r.ok) return null;
+  return (await r.json()) as BackendRetrievalSettings;
+}
+
+export async function fetchBackendSttSettings(): Promise<BackendSttSettings | null> {
+  const healthy = await fetchSidecarHealth();
+  if (!healthy.ok) return null;
+  const { baseUrl, token } = await resolveEndpoint();
+  const r = await fetch(`${baseUrl}/api/v1/stt/settings`, {
+    headers: await authHeaders(token),
+    signal: AbortSignal.timeout(2500),
+  });
+  if (!r.ok) return null;
+  const body = (await r.json()) as BackendSttSettings;
+  applyBackendSttLimits(body);
+  return body;
+}
+
+export async function fetchBackendLlmProviders(): Promise<BackendLlmProviderSpec[] | null> {
+  const healthy = await fetchSidecarHealth();
+  if (!healthy.ok) return null;
+  const { baseUrl, token } = await resolveEndpoint();
+  const r = await fetch(`${baseUrl}/api/v1/llm/providers`, {
+    headers: await authHeaders(token),
+    signal: AbortSignal.timeout(2500),
+  });
+  if (!r.ok) return null;
+  const body = (await r.json()) as { providers?: BackendLlmProviderSpec[] };
+  return Array.isArray(body.providers) ? body.providers : null;
+}
+
+export async function syncProviderTimeoutsToBackend(
+  providerId: string,
+  firstTokenTimeoutS: number,
+  totalTimeoutS: number,
+): Promise<BackendLlmProviderSpec[]> {
+  const { baseUrl, token } = await resolveEndpoint();
+  const r = await fetch(`${baseUrl}/api/v1/llm/providers`, {
+    method: "PUT",
+    headers: await authHeaders(token),
+    body: JSON.stringify({
+      provider_id: providerId,
+      first_token_timeout_s: firstTokenTimeoutS,
+      total_timeout_s: totalTimeoutS,
+    }),
+  });
+  if (!r.ok) throw new Error(`provider timeout (${providerId}) ${r.status}: ${await r.text()}`);
+  const body = (await r.json()) as { registry?: BackendLlmProviderSpec[] };
+  return body.registry ?? [];
+}
+
+/** Keep FE embeddingProvider / rerank / retrieval limits consistent with backend. */
 export async function syncRetrievalSettingsToBackend(input: {
   embeddingProvider: "ngram-hash" | "bge-small" | "none";
   rerankEnabled?: boolean;
   kbRelevanceThreshold?: number;
-}): Promise<void> {
+  kbDenseThreshold?: number;
+  retrievalLimit?: number;
+  contextLimit?: number;
+  rerankCandidates?: number;
+}): Promise<BackendRetrievalSettings | null> {
   const healthy = await fetchSidecarHealth();
-  if (!healthy.ok) return;
+  if (!healthy.ok) return null;
   const { baseUrl, token } = await resolveEndpoint();
   const embed_enabled = input.embeddingProvider === "bge-small";
   const r = await fetch(`${baseUrl}/api/v1/retrieval/settings`, {
@@ -406,18 +513,31 @@ export async function syncRetrievalSettingsToBackend(input: {
       embed_enabled,
       rerank_enabled: Boolean(input.rerankEnabled),
       kb_relevance_threshold: input.kbRelevanceThreshold,
+      kb_dense_threshold: input.kbDenseThreshold,
+      retrieval_limit: input.retrievalLimit,
+      context_limit: input.contextLimit,
+      rerank_candidates: input.rerankCandidates,
     }),
   });
   if (!r.ok) throw new Error(`retrieval settings ${r.status}: ${await r.text()}`);
+  return (await r.json()) as BackendRetrievalSettings;
 }
 
 export async function syncSttSettingsToBackend(input: {
   vocabBiasEnabled: boolean;
   initialPrompt?: string;
   hotwords?: string;
-}): Promise<void> {
+  model?: string;
+  device?: "cpu" | "cuda" | "auto";
+  computeType?: "int8" | "float16" | "float32" | "int8_float16";
+  maxWindowS?: number;
+  maxUtteranceS?: number;
+  partialIntervalMs?: number;
+  silenceCommitMs?: number;
+  minSpeechMs?: number;
+}): Promise<BackendSttSettings | null> {
   const healthy = await fetchSidecarHealth();
-  if (!healthy.ok) return;
+  if (!healthy.ok) return null;
   const { baseUrl, token } = await resolveEndpoint();
   const r = await fetch(`${baseUrl}/api/v1/stt/settings`, {
     method: "PUT",
@@ -426,7 +546,18 @@ export async function syncSttSettingsToBackend(input: {
       vocab_bias_enabled: input.vocabBiasEnabled,
       initial_prompt: input.initialPrompt ?? "",
       hotwords: input.hotwords ?? "",
+      model: input.model,
+      device: input.device,
+      compute_type: input.computeType,
+      max_window_s: input.maxWindowS,
+      max_utterance_s: input.maxUtteranceS,
+      partial_interval_ms: input.partialIntervalMs,
+      silence_commit_ms: input.silenceCommitMs,
+      min_speech_ms: input.minSpeechMs,
     }),
   });
   if (!r.ok) throw new Error(`stt settings ${r.status}: ${await r.text()}`);
+  const body = (await r.json()) as BackendSttSettings;
+  applyBackendSttLimits(body);
+  return body;
 }

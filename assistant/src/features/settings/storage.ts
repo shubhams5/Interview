@@ -15,14 +15,12 @@ export const defaults: OverlaySettings = {
   horizontalAlign: "center",
   fontSizePx: 18,
   lineHeight: 1.45,
-  answerMaxHeightPx: 160,
   displayMode: "compact",
   pauseMs: 450,
+  incompletePauseMs: 2500,
   autoSubmitOnSilence: true,
   questionTriggerMode: "questionsOnly",
   autoSubmitCooldownMs: 3000,
-  fastPathThreshold: 12,
-  hybridCacheThreshold: 0.72,
   embeddingProvider: "ngram-hash",
   rerankEnabled: false,
   kbRelevanceThreshold: 0.5,
@@ -39,7 +37,7 @@ export const defaults: OverlaySettings = {
   ollamaKeepAlive: "30m",
   groqModel: "llama-3.1-8b-instant",
   geminiModel: "gemini-4-neon",
-  answerLengthMode: "quick",
+  answerLengthMode: "auto",
   sendPersonalContextToLlm: false,
   audioInputMode: "microphone",
   playbackDeviceId: "",
@@ -51,7 +49,11 @@ export function loadSettings(): OverlaySettings {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return { ...defaults };
-    const merged = { ...defaults, ...JSON.parse(raw) } as OverlaySettings;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    delete parsed.answerMaxHeightPx;
+    delete parsed.fastPathThreshold;
+    delete parsed.hybridCacheThreshold;
+    const merged = { ...defaults, ...parsed } as OverlaySettings;
     if (merged.geminiModel === "gemini-2.0-flash") {
       merged.geminiModel = defaults.geminiModel;
     }

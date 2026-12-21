@@ -1,7 +1,7 @@
 import { PcmHttpSession } from "../audio/pcmHttpSession";
 import { checkSttHealth, getCachedSttHealth } from "../audio/sttHealth";
 import { recordSttTiming } from "./timings";
-import { LOCAL_STT_LIMITS } from "./sttLimits";
+import { getEffectiveSttLimits, LOCAL_STT_LIMITS } from "./sttLimits";
 import type { TranscriptionProvider, Unsubscribe } from "./types";
 
 export { LOCAL_STT_LIMITS } from "./sttLimits";
@@ -52,10 +52,11 @@ export class LocalHttpSttProvider implements TranscriptionProvider {
 
   constructor(opts: LocalHttpSttOptions = {}) {
     this.baseUrl = (opts.baseUrl || "http://127.0.0.1:8787").replace(/\/$/, "");
-    this.chunkMs = opts.chunkMs ?? LOCAL_STT_LIMITS.chunkMs;
-    this.silenceRms = opts.silenceRms ?? LOCAL_STT_LIMITS.silenceRms;
-    this.silenceCommitMs = opts.silenceCommitMs ?? LOCAL_STT_LIMITS.silenceCommitMs;
-    this.maxBufferSec = opts.maxBufferSec ?? LOCAL_STT_LIMITS.maxBufferSec;
+    const limits = getEffectiveSttLimits();
+    this.chunkMs = opts.chunkMs ?? limits.chunkMs;
+    this.silenceRms = opts.silenceRms ?? limits.silenceRms;
+    this.silenceCommitMs = opts.silenceCommitMs ?? limits.silenceCommitMs;
+    this.maxBufferSec = opts.maxBufferSec ?? limits.maxWindowSec;
     this.autoCommitOnSilence = opts.autoCommitOnSilence ?? true;
   }
 

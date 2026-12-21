@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 class AskRequest(BaseModel):
     question: str
-    answer_length: Literal["quick", "balanced", "detailed"] = "quick"
+    answer_length: Literal["auto", "quick", "balanced", "detailed"] = "auto"
     include_personal_context: bool = False
     personal_context: Optional[str] = None
     topic_hint: Optional[str] = None

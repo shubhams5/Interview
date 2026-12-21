@@ -23,4 +23,20 @@ values.set(
 assert.equal(loadSettings().geminiModel, "custom-model");
 assert.equal(defaults.ghostMode, true);
 assert.equal(loadSettings().ghostMode, true);
+assert.equal(defaults.incompletePauseMs, 2500);
+assert.equal(loadSettings().incompletePauseMs, 2500);
+assert.equal(defaults.answerLengthMode, "auto");
+assert.equal(loadSettings().answerLengthMode, "auto");
+values.set(
+  "interview-assistant:overlay",
+  JSON.stringify({
+    answerMaxHeightPx: 220,
+    fastPathThreshold: 99,
+    hybridCacheThreshold: 0.9,
+  })
+);
+const cleaned = loadSettings() as unknown as Record<string, unknown>;
+assert.equal("answerMaxHeightPx" in cleaned, false);
+assert.equal("fastPathThreshold" in cleaned, false);
+assert.equal("hybridCacheThreshold" in cleaned, false);
 console.log("settings storage migration: ok");

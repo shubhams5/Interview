@@ -8,6 +8,7 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  readFileSync,
   rmSync,
   statSync,
   readdirSync,
@@ -15,6 +16,7 @@ import {
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkStale } from "./kb_sync.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const assistantRoot = join(here, "..");
@@ -66,6 +68,9 @@ if (!existsSync(src) || !statSync(src).isDirectory()) {
   process.exit(1);
 }
 
+// Fail fast if data/kb/records.jsonl is stale vs data/questions.v2.json
+const kbStatus = checkStale({ exitOnFail: true });
+
 rmSync(dest, { recursive: true, force: true });
 mkdirSync(dirname(dest), { recursive: true });
 copyTree(src, dest);
@@ -75,14 +80,27 @@ let kbCopied = false;
 for (const cand of kbSrcCandidates) {
   if (existsSync(cand)) {
     const name = cand.endsWith(".jsonl") ? "records.jsonl" : "questions.v2.json";
-    cpSync(cand, join(dataDest, name));
-    console.log("seed:", relative(assistantRoot, cand), "→", join("resources/data", name));
+    const destFile = join(dataDest, name);
+    cpSync(cand, destFile);
+    const count =
+      name === "records.jsonl"
+        ? readFileSync(destFile, "utf8").split(/\r?\n/).filter((l) => l.trim()).length
+        : JSON.parse(readFileSync(destFile, "utf8")).length;
+    console.log(
+      "seed:",
+      relative(assistantRoot, cand),
+      "→",
+      join("resources/data", name),
+      `(${count} records)`
+    );
     kbCopied = true;
     if (name === "questions.v2.json") break;
   }
 }
 if (!kbCopied) {
   console.warn("warn: no KB seed file found (questions.v2.json / records.jsonl)");
+} else {
+  console.log(`bundled seed record count: ${kbStatus.count}`);
 }
 
 const hint = `Interview Assistant — Python runtime (self-contained Windows installer)

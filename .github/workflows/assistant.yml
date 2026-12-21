@@ -31,10 +31,10 @@ jobs:
           cache-dependency-path: assistant/package-lock.json
 
       - run: npm ci
-      - run: npm run kb:sync
       - run: npm run kb:check
       - run: npm run lint
       - run: npm run build
+      - run: npm run kb:check
       - run: npm run check:all
 
       - name: Privacy term scan (optional)
@@ -70,9 +70,9 @@ jobs:
         with:
           node-version: 22
 
-      - name: Sync KB from questions.v2.json
+      - name: Verify committed KB matches questions.v2.json
         working-directory: .
-        run: node assistant/scripts/kb_sync.mjs && node assistant/scripts/kb_sync.mjs --check
+        run: node assistant/scripts/kb_sync.mjs --check
 
       - name: Run spoken-variant & prompt regressions
         run: pytest tests/test_spoken_variant_routing.py tests/test_speech_normalization_rag.py tests/test_prompt_regressions.py -q

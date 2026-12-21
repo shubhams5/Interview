@@ -1,11 +1,347 @@
 {
-  "count": 1,
+  "count": 49,
   "note": "Previous KB ids absent from questions.v2.json and not mapped in id-aliases.json. Add mappings or accept removal.",
   "orphans": [
     {
-      "id": "private-e2e-only-1",
-      "question": "What is private e2e topic xyzzy?",
-      "topic": "Private",
+      "id": "ai-experience-ai-discussion-48iba8",
+      "question": "What is RAG?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "ai-experience-ai-discussion-ue1ted",
+      "question": "Why use RAG?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "ai-experience-pipeline-components-5sl7ko",
+      "question": "What is chunking and why is it needed?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "ai-experience-pipeline-components-w8dn9u",
+      "question": "What are embeddings?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "current-project-metaops-and-optimization-669ea73",
+      "question": "How did you identify slow queries?",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "current-project-metaops-and-optimization-cf86f33",
+      "question": "How did you optimize slow APIs?",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "current-project-project-deep-dive-229cd32",
+      "question": "Why microservices for this system?",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "current-project-project-deep-dive-4de7cac",
+      "question": "Explain the architecture.",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "first-round-intro-resume-walkthrough-1aro8fy",
+      "question": "Do you work independently end-to-end?",
+      "topic": "First Round Intro",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "first-round-intro-resume-walkthrough-1sptbg1",
+      "question": "What are your current responsibilities?",
+      "topic": "First Round Intro",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-ai-assisted-dev-tools",
+      "question": "How do you use AI-assisted development tools?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-ai-dev-productivity-quality",
+      "question": "How do you get real productivity from AI tools without losing quality?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-ai-dev-review-generated-code",
+      "question": "How do you review AI-generated code?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-ai-dev-team-adoption",
+      "question": "How would you introduce AI tools to your team?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-py-background-scheduled-jobs",
+      "question": "How do you run background and scheduled jobs in Python?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-py-blocking-in-async-def",
+      "question": "What happens if you call blocking code inside an `async def` endpoint?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-py-deploy-fastapi",
+      "question": "How do you deploy a FastAPI service?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-py-fastapi-vs-flask-express",
+      "question": "What makes FastAPI different from Flask or Express?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-py-gil-concurrency",
+      "question": "What is the GIL, and how do you handle concurrency in Python?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-chunking-complex-docs",
+      "question": "How do you handle chunking for complex documents and attachments?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-conversational-followup",
+      "question": "How do you handle follow-up questions in a conversation?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-dense-sparse-hybrid-rrf",
+      "question": "Compare dense, sparse and hybrid retrieval, and explain rank fusion.",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-empty-retrieval-stale-index",
+      "question": "What do you do when retrieval finds nothing useful, or when the index is out of date?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-end-to-end",
+      "question": "Explain retrieval-augmented generation from end to end.",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-evaluation-metrics",
+      "question": "How do you evaluate a RAG system in a measurable way?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-flan-t5-limits-improve",
+      "question": "What are the limits of a model like `flan-t5-base`, and how would you improve answer quality?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-hallucinations-structured-output",
+      "question": "How do you control hallucinations and format the model's output?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-latency-cost-optimization",
+      "question": "How do you reduce latency and cost in a RAG system?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-reranker-cost-role",
+      "question": "What does a reranker do, and what does it cost?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-security-risks",
+      "question": "What security risks does a RAG system have?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-vector-search-dbs",
+      "question": "How do vector search and vector databases work, and what are the options?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-rag-vs-finetuning-long-context",
+      "question": "When would you choose RAG, fine-tuning or a long context window?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-res-kyc-flow-failure",
+      "question": "How did you build the KYC flow, and what happens when a step fails?",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-res-python-vs-nodejs",
+      "question": "Your RAG project is in Python and your other work is in Node.js. How do you compare the two for backend work?",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "prep-res-whatsapp-integration",
+      "question": "How does a WhatsApp-integrated system work, and what problems did you have to handle?",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "snr-ingest-02",
+      "question": "Do you have incremental sync and deletion detection?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "snr-llm-02",
+      "question": "How do you construct the RAG prompt and limit context?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "snr-ops-01",
+      "question": "How do you deploy and test this service?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "snr-ops-02",
+      "question": "How do you troubleshoot empty or bad RAG answers?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "snr-ops-03",
+      "question": "How do you monitor the ingestion pipeline and find out why an article failed?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "snr-scale-01",
+      "question": "What are the main scaling and cost constraints?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "snr-sec-01",
+      "question": "How is the API secured?",
+      "topic": "AI Experience",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "TENSAI-001",
+      "question": "Can you give an overview of Tensai V3's business purpose and overall technical architecture?",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "TENSAI-002",
+      "question": "How does Tensai V3 route and execute System View widgets versus Custom or 360 View widgets?",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "TENSAI-009",
+      "question": "How was AIOps Maps Overview implemented across the frontend and backend, including customer-specific features?",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "TENSAI-010",
+      "question": "How do Automation Scorecard and Bot Drilldown route between IntegrationHub and Airflow, and how are ROI metrics calculated?",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "TENSAI-011",
+      "question": "How do Service Insights and Aging Incidents & Tasks compute aging buckets and trend data, and what legacy pitfalls exist in the codebase?",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "TENSAI-023",
+      "question": "How does the tenant onboarding automation work, and how did it cut setup effort by about 50%?",
+      "topic": "Current Project",
+      "mappedTo": null,
+      "reason": "no entry in data/id-aliases.json"
+    },
+    {
+      "id": "TENSAI-063",
+      "question": "How did you improve API and database query response times by up to 40%?",
+      "topic": "Current Project",
       "mappedTo": null,
       "reason": "no entry in data/id-aliases.json"
     }

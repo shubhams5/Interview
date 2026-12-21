@@ -6,14 +6,15 @@ import os
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
+from app.runtime_settings import RuntimeSettingsStore
 from app.core.answer_generator import AnswerGenerator
 from app.core.reranker import CrossEncoderReranker
 from app.core.retrieval_engine import RetrievalEngine
@@ -54,6 +55,7 @@ class AppState:
     answers: AnswerGenerator
     llm: LlmOrchestrator
     llm_config: ProviderConfigStore
+    runtime_settings: RuntimeSettingsStore
     indexer: EmbeddingIndexer
     stt: SttEngine
     stt_sessions: SttSessionStore
@@ -68,6 +70,8 @@ async def lifespan(app: FastAPI):
     settings.assert_token_required()
     settings.assert_bind_safe()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
+    runtime_store = RuntimeSettingsStore(settings.data_dir)
+    runtime_store.load_into(settings)
     conn = connect(settings.db_path)
     init_db(conn)
     repo = KnowledgeRepository(conn)
@@ -101,6 +105,8 @@ async def lifespan(app: FastAPI):
     registry.update_spec("ollama", {"model": runtime.ollama_model, "base_url": runtime.ollama_base_url})
     registry.update_spec("groq", {"model": runtime.groq_model})
     registry.update_spec("gemini", {"model": runtime.gemini_model})
+    for pid, to_cfg in runtime.provider_timeouts.items():
+        registry.update_spec(pid, to_cfg)
     registry.set_key("openrouter", runtime.openrouter_api_key)
     registry.set_key("groq", runtime.groq_api_key)
     registry.set_key("gemini", runtime.gemini_api_key)
@@ -138,6 +144,7 @@ async def lifespan(app: FastAPI):
         settings.stt_max_upload_bytes,
         max_sec=settings.stt_max_audio_sec,
         window_s=settings.stt_max_window_s,
+        utterance_s=settings.stt_max_utterance_s,
         partial_ms=settings.stt_partial_interval_ms,
         silence_ms=settings.stt_silence_commit_ms,
         min_speech=settings.stt_min_speech_ms,
@@ -152,6 +159,7 @@ async def lifespan(app: FastAPI):
     state.answers = answers
     state.llm = llm
     state.llm_config = llm_config
+    state.runtime_settings = runtime_store
     state.indexer = indexer
     state.stt = stt
     state.stt_sessions = stt_sessions
@@ -438,6 +446,7 @@ async def health_stt():
         "ok": True,
         **st,
         "max_window_s": state.settings.stt_max_window_s,
+        "max_utterance_s": state.settings.stt_max_utterance_s,
         "partial_interval_ms": state.settings.stt_partial_interval_ms,
         "silence_commit_ms": state.settings.stt_silence_commit_ms,
         "min_speech_ms": state.settings.stt_min_speech_ms,
@@ -517,6 +526,8 @@ def _sync_registry_from_cfg() -> None:
     reg.update_spec("ollama", {"model": cfg.ollama_model, "base_url": cfg.ollama_base_url})
     reg.update_spec("groq", {"model": cfg.groq_model})
     reg.update_spec("gemini", {"model": cfg.gemini_model})
+    for pid, to_cfg in cfg.provider_timeouts.items():
+        reg.update_spec(pid, to_cfg)
     reg.set_key("openrouter", cfg.openrouter_api_key)
     reg.set_key("groq", cfg.groq_api_key)
     reg.set_key("gemini", cfg.gemini_api_key)
@@ -593,6 +604,8 @@ class ProviderPatchBody(BaseModel):
     provider_id: str
     enabled: Optional[bool] = None
     model: Optional[str] = None
+    first_token_timeout_s: Optional[float] = Field(default=None, ge=1.0, le=120.0)
+    total_timeout_s: Optional[float] = Field(default=None, ge=2.0, le=300.0)
 
 
 @app.put("/api/v1/llm/providers")
@@ -600,6 +613,22 @@ async def llm_patch_provider(body: ProviderPatchBody, _: None = Depends(verify_t
     pid = (body.provider_id or "").strip().lower()
     if pid not in state.llm.registry.specs:
         raise HTTPException(status_code=404, detail="unknown provider")
+    spec = state.llm.registry.specs[pid]
+    eff_first = (
+        float(body.first_token_timeout_s)
+        if body.first_token_timeout_s is not None
+        else spec.first_token_timeout_s
+    )
+    eff_total = (
+        float(body.total_timeout_s)
+        if body.total_timeout_s is not None
+        else spec.total_timeout_s
+    )
+    if eff_total < eff_first:
+        raise HTTPException(
+            status_code=422,
+            detail="total_timeout_s must be >= first_token_timeout_s",
+        )
     patch: dict[str, Any] = {}
     if body.enabled is not None:
         patch["enabled"] = body.enabled
@@ -610,6 +639,17 @@ async def llm_patch_provider(body: ProviderPatchBody, _: None = Depends(verify_t
             "openrouter_model" if pid == "openrouter" else "ollama_model"
         )
         state.llm_config.save_settings({key: body.model})
+    if body.first_token_timeout_s is not None or body.total_timeout_s is not None:
+        patch["first_token_timeout_s"] = eff_first
+        patch["total_timeout_s"] = eff_total
+        timeouts = {
+            k: dict(v) for k, v in state.llm_config.cfg.provider_timeouts.items()
+        }
+        timeouts[pid] = {
+            "first_token_timeout_s": eff_first,
+            "total_timeout_s": eff_total,
+        }
+        state.llm_config.save_settings({"provider_timeouts": timeouts})
     state.llm.registry.update_spec(pid, patch)
     return {"ok": True, "registry": state.llm.registry.public_list()}
 
@@ -671,9 +711,11 @@ async def activate_models(body: ConsentBody, _: None = Depends(verify_token)):
 class RetrievalSettingsBody(BaseModel):
     embed_enabled: Optional[bool] = None
     rerank_enabled: Optional[bool] = None
-    rerank_candidates: Optional[int] = None
-    kb_relevance_threshold: Optional[float] = None
-    kb_dense_threshold: Optional[float] = None
+    rerank_candidates: Optional[int] = Field(default=None, ge=1, le=40)
+    retrieval_limit: Optional[int] = Field(default=None, ge=1, le=100)
+    context_limit: Optional[int] = Field(default=None, ge=1, le=20)
+    kb_relevance_threshold: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    kb_dense_threshold: Optional[float] = Field(default=None, ge=0.0, le=1.0)
 
 
 @app.get("/api/v1/retrieval/settings")
@@ -686,6 +728,8 @@ async def retrieval_settings_get(_: None = Depends(verify_token)):
         "rerank_model": state.settings.rerank_model,
         "rerank_candidates": state.settings.rerank_candidates,
         "rerank_approx_size": "~80MB cross-encoder; 12 candidates default",
+        "retrieval_limit": state.settings.retrieval_limit,
+        "context_limit": state.settings.context_limit,
         "kb_relevance_threshold": state.settings.kb_relevance_threshold,
         "kb_dense_threshold": state.settings.kb_dense_threshold,
         "fe_embedding_provider": (
@@ -705,15 +749,21 @@ async def retrieval_settings_put(body: RetrievalSettingsBody, _: None = Depends(
         state.settings.rerank_enabled = bool(body.rerank_enabled)
         state.reranker.enabled = bool(body.rerank_enabled)
         if body.rerank_enabled:
-            if state.settings.rerank_candidates > 12:
+            if state.settings.rerank_candidates > 12 and body.rerank_candidates is None:
                 state.settings.rerank_candidates = 12
             state.reranker.try_load()
     if body.rerank_candidates is not None:
-        state.settings.rerank_candidates = max(1, min(40, int(body.rerank_candidates)))
+        state.settings.rerank_candidates = int(body.rerank_candidates)
+    if body.retrieval_limit is not None:
+        state.settings.retrieval_limit = int(body.retrieval_limit)
+    if body.context_limit is not None:
+        state.settings.context_limit = int(body.context_limit)
     if body.kb_relevance_threshold is not None:
         state.settings.kb_relevance_threshold = float(body.kb_relevance_threshold)
     if body.kb_dense_threshold is not None:
         state.settings.kb_dense_threshold = float(body.kb_dense_threshold)
+    if getattr(state, "runtime_settings", None) is not None:
+        state.runtime_settings.save_from(state.settings)
     return await retrieval_settings_get()
 
 
@@ -721,21 +771,66 @@ class SttSettingsBody(BaseModel):
     vocab_bias_enabled: Optional[bool] = None
     initial_prompt: Optional[str] = None
     hotwords: Optional[str] = None
+    model: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    device: Optional[Literal["cpu", "cuda", "auto"]] = None
+    compute_type: Optional[Literal["int8", "float16", "float32", "int8_float16"]] = None
+    max_window_s: Optional[float] = Field(default=None, ge=1.0, le=30.0)
+    max_utterance_s: Optional[float] = Field(default=None, ge=5.0, le=300.0)
+    partial_interval_ms: Optional[int] = Field(default=None, ge=100, le=5000)
+    silence_commit_ms: Optional[int] = Field(default=None, ge=200, le=10000)
+    min_speech_ms: Optional[int] = Field(default=None, ge=50, le=5000)
 
 
-@app.get("/api/v1/stt/settings")
-async def stt_settings_get(_: None = Depends(verify_token)):
+def _stt_settings_payload(*, restarted: bool = False) -> dict[str, Any]:
+    st = state.stt.status()
     return {
+        "model": st["model"],
+        "device": st["device"],
+        "compute_type": st["compute_type"],
+        "state": st["state"],
+        "loaded": st["loaded"],
+        "error": st["error"],
+        "available_models": ["tiny.en", "base.en", "small.en", "medium.en"],
+        "restarted": restarted,
         "vocab_bias_enabled": state.stt.vocab_bias_enabled,
         "initial_prompt": state.stt.initial_prompt,
         "hotwords": state.stt.hotwords,
         "cpu_threads": state.stt.cpu_threads,
         "preload": state.settings.stt_preload,
+        "max_window_s": state.settings.stt_max_window_s,
+        "max_utterance_s": state.settings.stt_max_utterance_s,
+        "partial_interval_ms": state.settings.stt_partial_interval_ms,
+        "silence_commit_ms": state.settings.stt_silence_commit_ms,
+        "min_speech_ms": state.settings.stt_min_speech_ms,
+        "sample_rate": 16000,
     }
+
+
+@app.get("/api/v1/stt/settings")
+async def stt_settings_get(_: None = Depends(verify_token)):
+    return _stt_settings_payload()
 
 
 @app.put("/api/v1/stt/settings")
 async def stt_settings_put(body: SttSettingsBody, _: None = Depends(verify_token)):
+    eff_win = (
+        float(body.max_window_s)
+        if body.max_window_s is not None
+        else float(state.settings.stt_max_window_s)
+    )
+    eff_utt = (
+        float(body.max_utterance_s)
+        if body.max_utterance_s is not None
+        else float(state.settings.stt_max_utterance_s)
+    )
+    if eff_utt < eff_win:
+        raise HTTPException(
+            status_code=422,
+            detail="max_utterance_s must be >= max_window_s",
+        )
+    if body.model is not None and not body.model.strip():
+        raise HTTPException(status_code=422, detail="model must not be empty")
+
     kb_prompt, kb_hotwords = build_kb_stt_vocab(state.repo.list_active(), max_terms=16)
     prompt = (
         (body.initial_prompt.strip() or kb_prompt)
@@ -752,13 +847,55 @@ async def stt_settings_put(body: SttSettingsBody, _: None = Depends(verify_token
         initial_prompt=prompt,
         hotwords=hotwords,
     )
-    return {
-        "vocab_bias_enabled": state.stt.vocab_bias_enabled,
-        "initial_prompt": state.stt.initial_prompt,
-        "hotwords": state.stt.hotwords,
-        "cpu_threads": state.stt.cpu_threads,
-        "preload": state.settings.stt_preload,
-    }
+    if body.model is not None:
+        state.settings.stt_model = body.model.strip()
+    if body.device is not None:
+        state.settings.stt_device = body.device
+    if body.compute_type is not None:
+        state.settings.stt_compute_type = body.compute_type
+    state.settings.stt_max_window_s = eff_win
+    state.settings.stt_max_utterance_s = eff_utt
+    if body.partial_interval_ms is not None:
+        state.settings.stt_partial_interval_ms = int(body.partial_interval_ms)
+    if body.silence_commit_ms is not None:
+        state.settings.stt_silence_commit_ms = int(body.silence_commit_ms)
+    if body.min_speech_ms is not None:
+        state.settings.stt_min_speech_ms = int(body.min_speech_ms)
+
+    bind_stt_routes(
+        state.stt,
+        state.stt_sessions,
+        state.settings.stt_max_upload_bytes,
+        max_sec=max(state.settings.stt_max_audio_sec, state.settings.stt_max_utterance_s),
+        window_s=state.settings.stt_max_window_s,
+        utterance_s=state.settings.stt_max_utterance_s,
+        partial_ms=state.settings.stt_partial_interval_ms,
+        silence_ms=state.settings.stt_silence_commit_ms,
+        min_speech=state.settings.stt_min_speech_ms,
+    )
+
+    restarted = state.stt.reconfigure_model(
+        model_name=body.model,
+        device=body.device,
+        compute_type=body.compute_type,
+    )
+    if (
+        restarted
+        and state.settings.stt_preload
+        and not (
+            os.environ.get("RAG_E2E_FAKE", "").strip().lower()
+            in ("1", "true", "yes")
+        )
+    ):
+        threading.Thread(
+            target=state.stt.preload,
+            name="stt-reconfigure-preload",
+            daemon=True,
+        ).start()
+
+    if getattr(state, "runtime_settings", None) is not None:
+        state.runtime_settings.save_from(state.settings)
+    return _stt_settings_payload(restarted=restarted)
 
 
 @app.get("/api/v1/knowledge/stats", response_model=KnowledgeStats)

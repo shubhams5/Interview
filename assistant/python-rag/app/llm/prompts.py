@@ -15,9 +15,11 @@ def build_messages(
     *,
     raw_transcript: Optional[str] = None,
     topic_hint: Optional[str] = None,
+    max_evidence: int = 6,
 ) -> list[dict[str, str]]:
     blocks = []
-    for i, e in enumerate(evidence[:6], start=1):
+    limit = max(1, int(max_evidence or 6))
+    for i, e in enumerate(evidence[:limit], start=1):
         blocks.append(
             f"[{i}] ({e.role}) topic={e.topic}\nQ: {e.question}\nA: {e.answer[:1500]}"
         )

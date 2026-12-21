@@ -352,6 +352,16 @@ def test_stt_settings_api_requires_auth_and_updates_engine(stt_client):
     assert r_off.status_code == 200
     assert fake.vocab_bias_enabled is False
 
+    r_get = client.get("/api/v1/stt/settings", headers=AUTH)
+    assert r_get.status_code == 200
+    gbody = r_get.json()
+    assert gbody["max_window_s"] == 8.0
+    assert gbody["max_utterance_s"] == 60.0
+    assert gbody["partial_interval_ms"] == 600
+    assert gbody["silence_commit_ms"] == 900
+    assert gbody["min_speech_ms"] == 400
+    assert gbody["sample_rate"] == 16000
+
 
 def test_stt_engine_prefers_bundled_model_dir_and_falls_back_to_hf(tmp_path, monkeypatch):
     import sys

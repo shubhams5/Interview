@@ -101,23 +101,25 @@ def test_infer_gate_latest_wins_unit():
 
 def test_window_cap_respected(stt_app):
     client, main_mod, stt_routes, set_token_getter = stt_app
-    fake = InstantFake()
+    fake = SlowFakeEngine(delay_s=0.0)
     store = SttSessionStore(max_sessions=8, ttl_s=60.0)
-    stt_routes.bind(fake, store, upload_limit=8_000_000, max_sec=60.0, window_s=8.0)
+    stt_routes.bind(fake, store, upload_limit=8_000_000, max_sec=60.0, window_s=8.0, utterance_s=60.0)
     main_mod.state.stt = fake
     set_token_getter(lambda: TOKEN)
 
     sid = "win-1"
-    # 10s of audio with default window 8s → trimmed to <= 8s * 16000
+    # 10s of audio with preview window 8s: partial bounds each transcribe call to <= 8s
+    # while keeping all 10s in the session store for finalization.
     r = client.post(
         f"/session/{sid}/audio?final=0",
         content=_pcm_bytes(10.0),
         headers={**AUTH, "X-Sample-Rate": "16000"},
     )
     assert r.status_code == 200
-    assert fake.calls == 1
-    assert fake.last_size <= 8 * 16000
-    assert fake.last_size >= int(7.5 * 16000)
+    assert fake.calls >= 1
+    assert all(sz <= 8 * 16000 for sz in fake.sizes)
+    stored = store.get_concat(sid)
+    assert stored is not None and stored.shape[0] == 10 * 16000
 
 
 def test_buffer_cleared_on_finalize(stt_app):
@@ -264,3 +266,171 @@ def test_silence_skipped_and_final_reuses_fresh_partial(stt_app):
     assert r_new.status_code == 200
     assert r_new.json()["text"] == "hello world"
     assert fake.calls == 2
+
+
+class SliceTrackingFake(SttEngine):
+    """Fake transcriber that emits deterministic token-tagged words proportional to slice samples."""
+
+    def __init__(self, words_per_call: list[str] | None = None):
+        super().__init__(model_name="fake.en", device="cpu", compute_type="int8")
+        self._model = object()
+        self._state = "ready"
+        self.sizes: list[int] = []
+        self.total_samples_seen = 0
+        self._script = list(words_per_call or [])
+
+    def try_load(self) -> bool:
+        return True
+
+    def transcribe(self, pcm, *, language: str = "en"):
+        n = int(pcm.size)
+        self.sizes.append(n)
+        self.total_samples_seen += n
+        if n < 100:
+            return "", 0.5
+        if self._script:
+            return self._script.pop(0), 5.0
+        # Include exact sample-derived marker + overlap test word to check full coverage
+        sec = round(n / 16000.0, 2)
+        return f"seg-{len(self.sizes)}-{sec}s", 5.0
+
+
+def _speech_with_pauses(seconds: float, pause_every_s: float = 4.0, sr: int = 16000) -> bytes:
+    """Synthesize speech-level sine bursts separated by quiet 200ms pauses."""
+    n = int(sr * seconds)
+    t = np.linspace(0, seconds, n, dtype=np.float32)
+    pcm = (0.12 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
+    pause_len = int(sr * 0.2)
+    pos = int(sr * pause_every_s)
+    while pos + pause_len < n:
+        pcm[pos : pos + pause_len] = 0.0
+        pos += int(sr * pause_every_s)
+    return struct.pack("<" + "f" * n, *pcm.tolist())
+
+
+def test_long_25s_and_55s_utterances_preserve_full_audio_and_bound_partials(stt_app):
+    """Regression: 25s and 55s utterances transcribe all audio while keeping partial slices <= 8s."""
+    client, main_mod, stt_routes, set_token_getter = stt_app
+    set_token_getter(lambda: TOKEN)
+
+    for duration_s, sid in [(25, "long-25s"), (55, "long-55s")]:
+        fake = SliceTrackingFake()
+        store = SttSessionStore(max_sessions=8, ttl_s=60.0)
+        stt_routes.bind(fake, store, upload_limit=8_000_000, max_sec=60.0, window_s=8.0, utterance_s=60.0)
+        main_mod.state.stt = fake
+
+        # Stream in 2.5s chunks (simulating periodic partial uploads) + final 0s tail flush
+        chunk_s = 2.5
+        sent_s = 0.0
+        partial_sizes: list[int] = []
+        while sent_s < duration_s:
+            step = min(chunk_s, duration_s - sent_s)
+            before = len(fake.sizes)
+            r = client.post(
+                f"/session/{sid}/audio?final=0&max_sec=8",
+                content=_speech_with_pauses(step),
+                headers={**AUTH, "X-Sample-Rate": "16000"},
+            )
+            assert r.status_code == 200
+            partial_sizes.extend(fake.sizes[before:])
+            sent_s += step
+
+        # Partial transcribe slices never grow past the 8s preview window
+        assert partial_sizes
+        assert all(sz <= 8 * 16000 for sz in partial_sizes)
+
+        # Stored audio was never trimmed away
+        stored = store.get_concat(sid)
+        assert stored is not None
+        assert stored.shape[0] == duration_s * 16000
+
+        # Finalize with max_sec=60 (up to stt_max_utterance_s)
+        r_fin = client.post(
+            f"/session/{sid}/audio?final=1&max_sec=60",
+            content=b"",
+            headers={**AUTH, "X-Sample-Rate": "16000"},
+        )
+        assert r_fin.status_code == 200
+        final_text = r_fin.json()["text"]
+        committed_calls = [s for s in final_text.split() if s.startswith("seg-")]
+        # Multiple committed chunks + final tail all present (never truncated to last 8s)
+        assert len(committed_calls) >= (duration_s // 8) + 1
+        assert fake.sizes[-1] <= 8 * 16000
+
+
+def test_join_transcript_chunks_dedupes_overlap_and_final_skips_partial_cache_on_long_audio(stt_app):
+    from app.speech.stt.routes import _quietest_cut_index, join_transcript_chunks
+
+    assert join_transcript_chunks("Suppose you are building", "are building a distributed cache") == (
+        "Suppose you are building a distributed cache"
+    )
+    assert join_transcript_chunks("hello world,", "world how are you") == "hello world, how are you"
+    assert join_transcript_chunks("first part", "second part") == "first part second part"
+
+    # Quietest cut picks inside the silent gap
+    sr = 16000
+    pcm = np.full(sr * 6, 0.2, dtype=np.float32)
+    pcm[int(sr * 3.5) : int(sr * 3.8)] = 0.0001
+    cut = _quietest_cut_index(pcm, int(sr * 2.5), int(sr * 5.0), sr)
+    assert int(sr * 3.4) <= cut <= int(sr * 3.9)
+
+    # Final must NOT reuse a cached partial when chunk commitment occurred (does not cover full buffer alone)
+    client, main_mod, stt_routes, set_token_getter = stt_app
+    fake = SliceTrackingFake(
+        words_per_call=[
+            "Suppose you are building",
+            "are building a service",
+            "a service with queues",
+        ]
+    )
+    store = SttSessionStore(max_sessions=8, ttl_s=60.0)
+    stt_routes.bind(fake, store, upload_limit=8_000_000, max_sec=60.0, window_s=8.0, utterance_s=60.0)
+    main_mod.state.stt = fake
+    set_token_getter(lambda: TOKEN)
+
+    sid = "join-1"
+    r_p = client.post(
+        f"/session/{sid}/audio?final=0&max_sec=8",
+        content=_speech_with_pauses(10.0),
+        headers={**AUTH, "X-Sample-Rate": "16000"},
+    )
+    assert r_p.status_code == 200
+    assert r_p.json()["text"] == "Suppose you are building a service"
+    calls_after_partial = len(fake.sizes)
+
+    # Final with pure silence tail still transcribes final tail when covers_full_buffer is False, or joins cleanly
+    r_f = client.post(
+        f"/session/{sid}/audio?final=1&max_sec=60",
+        content=_pcm_bytes(1.0),
+        headers={**AUTH, "X-Sample-Rate": "16000"},
+    )
+    assert r_f.status_code == 200
+    assert len(fake.sizes) == calls_after_partial + 1
+    assert r_f.json()["text"] == "Suppose you are building a service with queues"
+
+
+def test_frontend_stt_limits_defaults_do_not_drift_from_backend_config():
+    import re
+    from pathlib import Path
+    from app.config import Settings
+
+    s = Settings()
+    ts_path = (
+        Path(__file__).resolve().parents[2]
+        / "src"
+        / "features"
+        / "transcription"
+        / "sttLimits.ts"
+    )
+    src = ts_path.read_text(encoding="utf-8")
+
+    def _num(field: str) -> float:
+        m = re.search(rf"\b{field}\s*:\s*(\d+(?:\.\d+)?)", src)
+        assert m is not None, f"Missing {field} in sttLimits.ts"
+        return float(m.group(1))
+
+    assert _num("chunkMs") == float(s.stt_partial_interval_ms)
+    assert _num("silenceCommitMs") == float(s.stt_silence_commit_ms)
+    assert _num("minSpeechMs") == float(s.stt_min_speech_ms)
+    assert _num("maxWindowSec") == float(s.stt_max_window_s)
+    assert _num("maxUtteranceSec") == float(s.stt_max_utterance_s)

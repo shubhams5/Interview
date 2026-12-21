@@ -87,10 +87,11 @@ export interface OverlaySettings {
   horizontalAlign: HorizontalAlign;
   fontSizePx: number;
   lineHeight: number;
-  answerMaxHeightPx: number;
   displayMode: DisplayMode;
   /** Pause after final transcript before auto-submit */
   pauseMs: number;
+  /** Longer pause (ms) when utterance looks incomplete (no '?' or closing request). */
+  incompletePauseMs: number;
   /**
    * When true: silence commits utterance and may auto-submit while mic stays on
    * (gated by questionTriggerMode). When false: keep listening until Stop mic.
@@ -105,8 +106,6 @@ export interface OverlaySettings {
   questionTriggerMode: "questionsOnly" | "everyUtterance" | "manual";
   /** Min ms between automatic submissions (default 3000). */
   autoSubmitCooldownMs: number;
-  fastPathThreshold: number;
-  hybridCacheThreshold: number;
   /**
    * Semantic embeddings choice. `ngram-hash` = off (default).
    * `bge-small` = on — syncs RAG_EMBED / /api/v1/retrieval/settings.

@@ -9,6 +9,8 @@ export type StreamMetaEvent = {
   use_llm?: boolean;
   answer_type?: string;
   decision?: string;
+  token_budget?: number;
+  answer_length_resolved?: string;
   sources?: SidecarStreamSource[];
   diagnostics?: {
     retrieval_ms?: number;
@@ -74,6 +76,8 @@ export type StreamAccum = {
   kbImmediate: boolean;
   answerType?: string;
   useLlm?: boolean;
+  tokenBudget?: number;
+  answerLengthResolved?: string;
   sources: SidecarStreamSource[];
   requestId?: string;
   latency?: Record<string, unknown>;
@@ -118,6 +122,8 @@ export function reduceStreamEvent(acc: StreamAccum, ev: AssistantStreamEvent): S
       ...acc,
       answerType: meta.answer_type || acc.answerType,
       useLlm: meta.use_llm,
+      tokenBudget: typeof meta.token_budget === "number" ? meta.token_budget : acc.tokenBudget,
+      answerLengthResolved: meta.answer_length_resolved || acc.answerLengthResolved,
       sources: Array.isArray(meta.sources) ? meta.sources : acc.sources,
       requestId: meta.request_id || acc.requestId,
       latency: meta.latency || acc.latency,

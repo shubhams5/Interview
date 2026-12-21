@@ -374,16 +374,21 @@ fn resolve_bundled_kb(app: &AppHandle) -> Option<PathBuf> {
     }
     let mut cands: Vec<PathBuf> = Vec::new();
     if let Some(res) = app_resource_dir(app) {
+        cands.push(res.join("data").join("records.jsonl"));
+        cands.push(res.join("resources").join("data").join("records.jsonl"));
         cands.push(res.join("data").join("questions.v2.json"));
         cands.push(res.join("resources").join("data").join("questions.v2.json"));
-        cands.push(res.join("data").join("records.jsonl"));
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
+            cands.push(dir.join("resources").join("data").join("records.jsonl"));
+            cands.push(dir.join("data").join("records.jsonl"));
             cands.push(dir.join("resources").join("data").join("questions.v2.json"));
             cands.push(dir.join("data").join("questions.v2.json"));
         }
     }
+    cands.push(PathBuf::from("../data/kb/records.jsonl"));
+    cands.push(PathBuf::from("../../data/kb/records.jsonl"));
     cands.push(PathBuf::from("../data/questions.v2.json"));
     cands.push(PathBuf::from("../../data/questions.v2.json"));
     cands.into_iter().find(|p| p.is_file())

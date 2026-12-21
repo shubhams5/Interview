@@ -1,6 +1,7 @@
 /** Cached STT health / model readiness — avoid repeated /health on every Start Mic. */
 
 import { mark } from "../metrics/pipelineMarks";
+import { applyBackendSttLimits, type BackendSttLimitsPayload } from "../transcription/sttLimits";
 import { recordSttTiming } from "../transcription/timings";
 
 export interface SttHealthInfo {
@@ -59,7 +60,8 @@ export async function checkSttHealth(
         loaded?: boolean;
         model?: string;
         device?: string;
-      };
+      } & BackendSttLimitsPayload;
+      applyBackendSttLimits(data);
       let loaded = Boolean(data.loaded);
       if (opts.warmup && !loaded) {
         try {

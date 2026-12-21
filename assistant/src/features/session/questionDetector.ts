@@ -29,8 +29,21 @@ const QUESTION_WORDS =
 const EXPLAIN_PROMPTS =
   /^(explain|describe|tell me about|tell me|walk me through|walk through|compare|difference between|differences between|give me an overview|overview of|define|definition of)\b/i;
 
+const SCENARIO_STARTERS =
+  /^(suppose|imagine|let's say|lets say|say you|assume|consider|you are building|you're building|you have|you've got|in a system|in your project|given that)\b/i;
+
+const CLOSING_REQUEST_PHRASES =
+  /\b(how would you|what would you do|what would you|how do you|what happens|how can you|how should|explain|design|walk me through|tell me how)\b/i;
+
 const FILLER =
   /^(okay|ok|okey|right|yeah|yep|yup|uh|um|hmm|huh|thanks|thank you|sure|got it|alright|all right|mm+hm+|mhm|cool|nice|great|perfect|understood|i see|yes|no|nah|nope)\.?$/i;
+
+/** Default pause (ms) when a joined utterance does not yet look complete. */
+export const DEFAULT_INCOMPLETE_PAUSE_MS = 2500;
+/** Minimum words for a closing-request utterance without `?` to count as a question. */
+export const LONG_CLOSING_MIN_WORDS = 15;
+/** Minimum words for an ignored statement in questionsOnly mode to trigger the Ask hint. */
+export const LONG_STATEMENT_HINT_MIN_WORDS = 8;
 
 /** Dedupe window for identical normalized questions (ms). */
 export const DEDUPE_WINDOW_MS = 20_000;
@@ -63,6 +76,29 @@ export function normalizeUtterance(s: string): string {
     .trim();
 }
 
+export function looksUtteranceComplete(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  if (/[?]/.test(trimmed)) return true;
+  const normalized = normalizeUtterance(trimmed);
+  return CLOSING_REQUEST_PHRASES.test(normalized);
+}
+
+export function resolveSubmitPauseMs(
+  utterance: string,
+  opts: { shortPauseMs: number; incompletePauseMs?: number }
+): number {
+  const shortMs = Math.max(0, opts.shortPauseMs);
+  const longMs = Math.max(shortMs, opts.incompletePauseMs ?? DEFAULT_INCOMPLETE_PAUSE_MS);
+  return looksUtteranceComplete(utterance) ? shortMs : longMs;
+}
+
+export function isLongIgnoredStatement(utterance: string, decision: DetectResult): boolean {
+  if (decision.shouldSubmit || decision.kind !== "statement") return false;
+  const words = decision.normalized.split(/\s+/).filter(Boolean);
+  return words.length >= LONG_STATEMENT_HINT_MIN_WORDS || utterance.trim().length >= 45;
+}
+
 export function classifyUtterance(raw: string): DetectResult {
   const trimmed = raw.trim();
   const normalized = normalizeUtterance(trimmed);
@@ -72,7 +108,8 @@ export function classifyUtterance(raw: string): DetectResult {
   if (FILLER.test(trimmed) || FILLER.test(normalized)) {
     return { shouldSubmit: false, kind: "filler", reason: "filler", normalized };
   }
-  if (trimmed.length < MIN_UTTERANCE_CHARS || normalized.split(" ").length < 2) {
+  const words = normalized.split(" ").filter(Boolean);
+  if (trimmed.length < MIN_UTTERANCE_CHARS || words.length < 2) {
     return {
       shouldSubmit: false,
       kind: "fragment",
@@ -85,6 +122,17 @@ export function classifyUtterance(raw: string): DetectResult {
   }
   if (EXPLAIN_PROMPTS.test(normalized)) {
     return { shouldSubmit: true, kind: "explain", reason: "explain prompt", normalized };
+  }
+  if (SCENARIO_STARTERS.test(normalized)) {
+    return { shouldSubmit: true, kind: "question", reason: "scenario starter", normalized };
+  }
+  if (words.length >= LONG_CLOSING_MIN_WORDS && CLOSING_REQUEST_PHRASES.test(normalized)) {
+    return {
+      shouldSubmit: true,
+      kind: "question",
+      reason: "long utterance closing request",
+      normalized,
+    };
   }
   return {
     shouldSubmit: false,

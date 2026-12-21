@@ -106,3 +106,32 @@ def test_newer_react_and_project_questions_retrievable(live_kb_repo, settings):
         rec = next(r for r in live_kb_repo.list_active() if r["id"] == project_id)
         plan = gen.plan(AskRequest(question=rec["question"]))
         assert plan.evidence or plan.decision == "llm_only"
+
+
+def test_bundled_seed_fresh_install_count_and_no_archived_questions(repo):
+    from app.main import _seed_bundled
+
+    bundled_records = _ROOT / "assistant" / "src-tauri" / "resources" / "data" / "records.jsonl"
+    assert bundled_records.is_file(), "run npm run package:prepare to stage bundled KB seed"
+
+    bundled_lines = [l for l in bundled_records.read_text(encoding="utf-8").splitlines() if l.strip()]
+    v2 = json.loads(_V2.read_text(encoding="utf-8"))
+    v2_n = sum(
+        1
+        for r in v2
+        if (r.get("question") or "").strip() and (r.get("answer") or "").strip()
+    )
+    assert len(bundled_lines) == v2_n
+
+    added = _seed_bundled(repo, bundled_path=bundled_records)
+    active = repo.list_active()
+    print(f"bundled_seed_lines={len(bundled_lines)} fresh_db_added={added} active_rows={len(active)}")
+    assert len(active) >= v2_n - 5
+    assert len(active) <= v2_n
+
+    archive_path = _ROOT / "data" / "archive" / "removed-project-questions.json"
+    if archive_path.is_file():
+        archived = json.loads(archive_path.read_text(encoding="utf-8")).get("records", [])
+        archived_ids = {r["id"] for r in archived if r.get("id")}
+        active_ids = {r["id"] for r in active}
+        assert not (archived_ids & active_ids), f"archived questions leaked into bundled seed: {archived_ids & active_ids}"

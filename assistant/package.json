@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "check:lifecycle": "npx --yes tsx src/features/session/lifecycle.check.ts",
-    "check:all": "npm run check:lifecycle && npm run check:ingest && npm run check:topic && npm run check:dup && npm run check:progressive && npm run check:react && npm run check:persist && npm run check:kb-api && npm run check:latency && npm run check:stt-core && npm run check:stream && npm run check:question && npm run check:settings && npm run check:markdown",
+    "check:all": "npm run check:lifecycle && npm run check:ingest && npm run check:topic && npm run check:dup && npm run check:progressive && npm run check:react && npm run check:persist && npm run check:kb-api && npm run check:latency && npm run check:stt-core && npm run check:stream && npm run check:question && npm run check:settings && npm run check:markdown && npm run check:answer-length",
+    "check:answer-length": "npx --yes tsx src/features/llm/messages.check.ts",
     "check:markdown": "node src/features/ui/markdownBlocks.check.ts",
     "check:latency": "npx --yes tsx src/features/metrics/questionLatency.check.ts",
     "check:stt-core": "npx --yes tsx src/features/transcription/sttHttpCore.check.ts",
@@ -32,8 +33,8 @@
     "whisper:fetch": "node scripts/fetch-whisper-model.mjs",
     "e2e:smoke": "node scripts/e2e_smoke.mjs",
     "tauri": "tauri",
-    "tauri:dev": "npm run package:prepare && tauri dev",
-    "tauri:build": "npm run python:bundle && npm run whisper:fetch && npm run package:prepare && tauri build"
+    "tauri:dev": "npm run kb:sync && npm run package:prepare && tauri dev",
+    "tauri:build": "npm run kb:sync && npm run python:bundle && npm run whisper:fetch && npm run package:prepare && tauri build"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",

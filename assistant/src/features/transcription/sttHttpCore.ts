@@ -4,7 +4,7 @@
  */
 
 import { recordSttTiming } from "./timings";
-import { LOCAL_STT_LIMITS } from "./sttLimits";
+import { getEffectiveSttLimits } from "./sttLimits";
 import { resolveSttAuthHeaders } from "./sttAuth";
 
 export interface SttAudioResponse {
@@ -98,16 +98,20 @@ export async function postSessionAudio(opts: {
   sessionId: string;
   pcm: Float32Array;
   isFinal: boolean;
-  maxBufferSec: number;
+  maxBufferSec?: number;
   extraHeaders?: Record<string, string>;
   timingLabel?: string;
 }): Promise<SttAudioResponse> {
+  const limits = getEffectiveSttLimits();
+  const maxSec =
+    opts.maxBufferSec ??
+    (opts.isFinal ? limits.maxUtteranceSec : limits.maxWindowSec);
   const copy = new ArrayBuffer(opts.pcm.byteLength);
   new Uint8Array(copy).set(
     new Uint8Array(opts.pcm.buffer, opts.pcm.byteOffset, opts.pcm.byteLength)
   );
   const body = new Blob([copy], { type: "application/octet-stream" });
-  const url = `${opts.baseUrl}/session/${opts.sessionId}/audio?final=${opts.isFinal ? "1" : "0"}&max_sec=${opts.maxBufferSec}`;
+  const url = `${opts.baseUrl}/session/${opts.sessionId}/audio?final=${opts.isFinal ? "1" : "0"}&max_sec=${maxSec}`;
   const t0 = performance.now();
   const postOnce = async (forceRefresh: boolean) => {
     const auth = await resolveSttAuthHeaders({ forceRefresh });
@@ -115,7 +119,7 @@ export async function postSessionAudio(opts: {
       method: "POST",
       headers: {
         "Content-Type": "application/octet-stream",
-        "X-Sample-Rate": String(LOCAL_STT_LIMITS.sampleRate),
+        "X-Sample-Rate": String(limits.sampleRate),
         ...auth,
         ...(opts.extraHeaders || {}),
       },

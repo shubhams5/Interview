@@ -41,6 +41,7 @@ class LlmRuntimeConfig:
     provider_order: list[str] = field(
         default_factory=lambda: ["groq", "gemini", "openrouter", "ollama"]
     )
+    provider_timeouts: dict[str, dict[str, float]] = field(default_factory=dict)
     # Never serialize full key into public API responses
     openrouter_api_key: str = field(default="", repr=False)
     groq_api_key: str = field(default="", repr=False)
@@ -57,6 +58,9 @@ class LlmRuntimeConfig:
             "groq_model": self.groq_model,
             "gemini_model": self.gemini_model,
             "provider_order": list(self.provider_order),
+            "provider_timeouts": {
+                k: dict(v) for k, v in self.provider_timeouts.items()
+            },
             "openrouter_key_configured": bool(self.openrouter_api_key),
             "openrouter_key_masked": _mask(self.openrouter_api_key),
             "groq_key_configured": bool(self.groq_api_key),
@@ -100,6 +104,20 @@ class ProviderConfigStore:
                 order = raw.get("provider_order")
                 if isinstance(order, list) and order:
                     self.cfg.provider_order = [str(x) for x in order]
+                timeouts = raw.get("provider_timeouts")
+                if isinstance(timeouts, dict):
+                    clean_to: dict[str, dict[str, float]] = {}
+                    for pid, entry in timeouts.items():
+                        if not isinstance(entry, dict):
+                            continue
+                        row: dict[str, float] = {}
+                        if isinstance(entry.get("first_token_timeout_s"), (int, float)):
+                            row["first_token_timeout_s"] = float(entry["first_token_timeout_s"])
+                        if isinstance(entry.get("total_timeout_s"), (int, float)):
+                            row["total_timeout_s"] = float(entry["total_timeout_s"])
+                        if row:
+                            clean_to[str(pid)] = row
+                    self.cfg.provider_timeouts = clean_to
             except Exception as e:  # noqa: BLE001
                 log.warning("Failed to load llm_settings.json: %s", e)
 
@@ -142,6 +160,7 @@ class ProviderConfigStore:
             "groq_model",
             "gemini_model",
             "provider_order",
+            "provider_timeouts",
         }
         for k, v in patch.items():
             if k in allowed and v is not None:
@@ -156,6 +175,9 @@ class ProviderConfigStore:
             "groq_model": self.cfg.groq_model,
             "gemini_model": self.cfg.gemini_model,
             "provider_order": list(self.cfg.provider_order),
+            "provider_timeouts": {
+                k: dict(v) for k, v in self.cfg.provider_timeouts.items()
+            },
         }
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.config_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")

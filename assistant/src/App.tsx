@@ -15,7 +15,11 @@ import {
   type CredentialSource,
   type ManagedProviderId,
 } from "./features/llm/credentials";
-import { ANSWER_LENGTH_LIMITS, type AnswerLengthMode } from "./features/llm/messages";
+import {
+  ANSWER_LENGTH_LIMITS,
+  resolveEffectiveAnswerLength,
+  type AnswerLengthMode,
+} from "./features/llm/messages";
 import {
   listOllamaModels,
   testOllamaConnection,
@@ -44,11 +48,18 @@ import {
 import { formatTimings, nowMs, type PipelineTimings } from "./features/metrics/timing";
 import {
   BackendUnavailableError,
+  fetchBackendLlmProviders,
+  fetchBackendRetrievalSettings,
+  fetchBackendSttSettings,
   sidecarAsk,
   sidecarAskStream,
   syncLlmSettingsToBackend,
+  syncProviderTimeoutsToBackend,
   syncRetrievalSettingsToBackend,
   syncSttSettingsToBackend,
+  type BackendLlmProviderSpec,
+  type BackendRetrievalSettings,
+  type BackendSttSettings,
 } from "./features/rag/localSidecar";
 import {
   createStreamAccum,
@@ -77,6 +88,7 @@ import {
   applyStreaming,
   beginSubmit,
   combineFinalizedUtterances,
+  combineUtteranceParts,
   createSession,
   resolveManualQuestion,
   type SessionState,
@@ -84,6 +96,8 @@ import {
 import {
   AutoSubmitGate,
   cleanQuestionTranscript,
+  isLongIgnoredStatement,
+  resolveSubmitPauseMs,
 } from "./features/session/questionDetector";
 import { loadSettings, saveSettings } from "./features/settings/storage";
 import {
@@ -110,7 +124,7 @@ import {
   type TranscriptionProvider,
   type TranscriptionStatus,
 } from "./features/transcription";
-import { LOCAL_STT_LIMITS } from "./features/transcription/localHttp";
+import { getEffectiveSttLimits } from "./features/transcription/sttLimits";
 import { getSttTimings, summarizeSttTimings } from "./features/transcription/timings";
 import { startWindowDrag } from "./features/window/drag";
 import {
@@ -274,6 +288,13 @@ export default function App() {
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
   const [ollamaTesting, setOllamaTesting] = useState(false);
   const [slowTtftStreak, setSlowTtftStreak] = useState(0);
+  const [ignoredStatementHint, setIgnoredStatementHint] = useState<string | null>(null);
+  const [backendStt, setBackendStt] = useState<BackendSttSettings | null>(null);
+  const [backendRetrieval, setBackendRetrieval] = useState<BackendRetrievalSettings | null>(null);
+  const [backendTimeouts, setBackendTimeouts] = useState<
+    Record<string, { first_token_timeout_s: number; total_timeout_s: number }>
+  >({});
+  const [backendSettingsLoaded, setBackendSettingsLoaded] = useState(false);
   const slowTtftStreakRef = useRef(0);
   const speechRef = useRef<TranscriptionProvider | null>(null);
   const providerKeyRef = useRef("");
@@ -493,6 +514,43 @@ export default function App() {
     }
   }, [draftSettings, settings]);
 
+  const refreshBackendSettings = useCallback(async () => {
+    try {
+      const [sttCfg, retCfg, provList] = await Promise.all([
+        fetchBackendSttSettings(),
+        fetchBackendRetrievalSettings(),
+        fetchBackendLlmProviders(),
+      ]);
+      setBackendStt(sttCfg);
+      setBackendRetrieval(retCfg);
+      if (provList) {
+        const nextTo: Record<string, { first_token_timeout_s: number; total_timeout_s: number }> = {};
+        for (const p of provList) {
+          nextTo[p.id] = {
+            first_token_timeout_s: p.first_token_timeout_s,
+            total_timeout_s: p.total_timeout_s,
+          };
+        }
+        setBackendTimeouts(nextTo);
+      }
+      if (retCfg) {
+        setDraftSettings((d) =>
+          d
+            ? {
+                ...d,
+                embeddingProvider: retCfg.embed_enabled ? "bge-small" : "ngram-hash",
+                rerankEnabled: retCfg.rerank_enabled,
+                kbRelevanceThreshold: retCfg.kb_relevance_threshold,
+              }
+            : d
+        );
+      }
+      setBackendSettingsLoaded(Boolean(sttCfg || retCfg || provList));
+    } catch {
+      setBackendSettingsLoaded(false);
+    }
+  }, []);
+
   const openSettings = useCallback(async () => {
     setApplyMsg(null);
     setProviderKeyMessage("");
@@ -512,7 +570,8 @@ export default function App() {
       });
     }
     void listAudioDevices().then(setAudioDevices).catch(() => undefined);
-  }, [settings]);
+    void refreshBackendSettings();
+  }, [settings, refreshBackendSettings]);
 
   const openKnowledge = useCallback(async () => {
     setProviderKeyDrafts({ groq: "", gemini: "", openrouter: "" });
@@ -570,30 +629,80 @@ export default function App() {
       setSettings(validated);
       setDraftSettings(validated);
       saveSettings(validated);
-      void syncLlmSettingsToBackend({
-        mode: validated.llmProviderMode,
-        openrouter_model: validated.primaryModel || undefined,
-        ollama_base_url: validated.ollamaBaseUrl || undefined,
-        ollama_model: validated.ollamaModel || undefined,
-        ollama_keep_alive: validated.ollamaKeepAlive || undefined,
-        groq_model: validated.groqModel || undefined,
-        gemini_model: validated.geminiModel || undefined,
-      });
-      void syncRetrievalSettingsToBackend({
-        embeddingProvider: validated.embeddingProvider,
-        rerankEnabled: validated.rerankEnabled,
-        kbRelevanceThreshold: validated.kbRelevanceThreshold,
-      });
-      void syncSttSettingsToBackend({
-        vocabBiasEnabled: validated.sttVocabBiasEnabled,
-        initialPrompt: validated.sttInitialPrompt,
-        hotwords: validated.sttHotwords,
-      });
-      void syncOpenRouterKeyToBackend();
+      let sttRestarted = false;
+      const syncTasks: Promise<void>[] = [
+        syncLlmSettingsToBackend({
+          mode: validated.llmProviderMode,
+          openrouter_model: validated.primaryModel || undefined,
+          ollama_base_url: validated.ollamaBaseUrl || undefined,
+          ollama_model: validated.ollamaModel || undefined,
+          ollama_keep_alive: validated.ollamaKeepAlive || undefined,
+          groq_model: validated.groqModel || undefined,
+          gemini_model: validated.geminiModel || undefined,
+        }),
+        syncRetrievalSettingsToBackend({
+          embeddingProvider: validated.embeddingProvider,
+          rerankEnabled: validated.rerankEnabled,
+          kbRelevanceThreshold: validated.kbRelevanceThreshold,
+          kbDenseThreshold: backendRetrieval?.kb_dense_threshold,
+          retrievalLimit: backendRetrieval?.retrieval_limit,
+          contextLimit: backendRetrieval?.context_limit,
+          rerankCandidates: backendRetrieval?.rerank_candidates,
+        }).then((retRes) => {
+          if (retRes) setBackendRetrieval(retRes);
+        }),
+        syncSttSettingsToBackend({
+          vocabBiasEnabled: validated.sttVocabBiasEnabled,
+          initialPrompt: validated.sttInitialPrompt,
+          hotwords: validated.sttHotwords,
+          model: backendStt?.model,
+          device: backendStt?.device,
+          computeType: backendStt?.compute_type,
+          maxWindowS: backendStt?.max_window_s,
+          maxUtteranceS: backendStt?.max_utterance_s,
+          partialIntervalMs: backendStt?.partial_interval_ms,
+          silenceCommitMs: backendStt?.silence_commit_ms,
+          minSpeechMs: backendStt?.min_speech_ms,
+        }).then((sttRes) => {
+          if (sttRes) {
+            setBackendStt(sttRes);
+            sttRestarted = Boolean(sttRes.restarted);
+          }
+        }),
+        syncOpenRouterKeyToBackend(),
+      ];
+      if (backendSettingsLoaded) {
+        for (const [pid, to] of Object.entries(backendTimeouts)) {
+          syncTasks.push(
+            syncProviderTimeoutsToBackend(
+              pid,
+              to.first_token_timeout_s,
+              to.total_timeout_s
+            ).then((reg: BackendLlmProviderSpec[]) => {
+              const found = reg.find((r) => r.id === pid);
+              if (found) {
+                setBackendTimeouts((prev) => ({
+                  ...prev,
+                  [pid]: {
+                    first_token_timeout_s: found.first_token_timeout_s,
+                    total_timeout_s: found.total_timeout_s,
+                  },
+                }));
+              }
+            })
+          );
+        }
+      }
+      await Promise.all(syncTasks);
       // Keep interactive while Settings stay open
       await applyWindowLayout(validated, { settingsOpen: true, forceInteractive: true });
       applyThemeToDom(validated.themePreference);
-      setApplyMsg({ ok: true, text: "Settings applied." });
+      setApplyMsg({
+        ok: true,
+        text: sttRestarted
+          ? "Settings applied (speech engine restarting with new Whisper settings)."
+          : "Settings applied.",
+      });
     } catch (err) {
       const text = err instanceof Error ? err.message : String(err);
       setApplyMsg({ ok: false, text: `Apply failed: ${text}` });
@@ -601,7 +710,14 @@ export default function App() {
     } finally {
       setApplying(false);
     }
-  }, [draftSettings, settings]);
+  }, [
+    backendRetrieval,
+    backendSettingsLoaded,
+    backendStt,
+    backendTimeouts,
+    draftSettings,
+    settings,
+  ]);
 
   const cancelSettings = useCallback(() => {
     void closeSettings(false);
@@ -642,6 +758,7 @@ export default function App() {
     }
     utterancePartsRef.current = [];
     submitLockRef.current = false;
+    setIgnoredStatementHint(null);
     setSession((s) => applyClear(s));
     setDraft("");
     setSources([]);
@@ -736,12 +853,21 @@ export default function App() {
       abortRef.current = controller;
       submitLockRef.current = true;
 
+      const effectiveLen = resolveEffectiveAnswerLength(
+        answerLengthOverride ?? settings.answerLengthMode,
+        q
+      );
       const submitMeta = { requestId: 0, clearEpoch: 0 };
+      setIgnoredStatementHint(null);
       setSession((prev) => {
         const next = beginSubmit(prev, q);
         submitMeta.requestId = next.requestId;
         submitMeta.clearEpoch = next.clearEpoch;
-        return next;
+        return {
+          ...next,
+          tokenBudget: effectiveLen.maxTokens,
+          answerLengthResolved: effectiveLen.resolvedMode,
+        };
       });
       setDraft(q);
       setSources([]);
@@ -756,7 +882,7 @@ export default function App() {
       }
 
       const askOpts = {
-        answerLength: answerLengthOverride ?? settings.answerLengthMode,
+        answerLength: effectiveLen.resolvedMode,
         personal: undefined as string | undefined,
         signal: controller.signal,
         providerMode: settings.llmProviderMode,
@@ -876,14 +1002,22 @@ export default function App() {
             else if (!timings.retrievalMs) timings.retrievalMs = nowMs() - tSide;
 
             if (ev.event === "meta") {
-              if (acc.rawTranscript || acc.interpretedQuestion) {
+              if (
+                acc.rawTranscript ||
+                acc.interpretedQuestion ||
+                acc.tokenBudget != null
+              ) {
                 setSession((prev) =>
                   prev.requestId === submitMeta.requestId &&
                   prev.clearEpoch === submitMeta.clearEpoch
                     ? {
                         ...prev,
-                        rawTranscript: acc.rawTranscript,
-                        interpretedQuestion: acc.interpretedQuestion,
+                        rawTranscript: acc.rawTranscript ?? prev.rawTranscript,
+                        interpretedQuestion:
+                          acc.interpretedQuestion ?? prev.interpretedQuestion,
+                        tokenBudget: acc.tokenBudget ?? prev.tokenBudget,
+                        answerLengthResolved:
+                          acc.answerLengthResolved ?? prev.answerLengthResolved,
                       }
                     : prev
                 );
@@ -1080,9 +1214,16 @@ export default function App() {
         if (typeof console !== "undefined" && console.debug) {
           console.debug("[question]", decision.kind, decision.reason);
         }
+        if (
+          (s.questionTriggerMode ?? "questionsOnly") === "questionsOnly" &&
+          isLongIgnoredStatement(cleaned, decision)
+        ) {
+          setIgnoredStatementHint(cleaned);
+        }
         return false;
       }
       // New question while answer in flight → runPipeline aborts prior stream
+      setIgnoredStatementHint(null);
       autoSubmitGateRef.current.recordSubmit(cleaned);
       void runPipeline(cleaned, speechFinalizeMs);
       return true;
@@ -1093,14 +1234,25 @@ export default function App() {
   const scheduleSubmit = useCallback(
     (utterance: string) => {
       if (suppressAutoSubmitRef.current) return;
-      if (debounceRef.current) window.clearTimeout(debounceRef.current);
+      if (debounceRef.current) {
+        window.clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
       const marked = speechMarkRef.current;
-      const pause = Math.max(0, settingsRef.current.pauseMs ?? 0);
+      const pause = resolveSubmitPauseMs(utterance, {
+        shortPauseMs: settingsRef.current.pauseMs ?? 450,
+        incompletePauseMs: settingsRef.current.incompletePauseMs ?? 2500,
+      });
       debounceRef.current = window.setTimeout(() => {
+        debounceRef.current = null;
         if (suppressAutoSubmitRef.current) return;
+        const joined =
+          cleanQuestionTranscript(combineUtteranceParts(utterancePartsRef.current)) ||
+          utterance;
+        utterancePartsRef.current = [];
         const sinceMark = marked != null ? nowMs() - marked : undefined;
         speechMarkRef.current = null;
-        tryAutoSubmit(utterance, sinceMark ?? pause);
+        tryAutoSubmit(joined, sinceMark ?? pause);
       }, pause);
     },
     [tryAutoSubmit]
@@ -1222,17 +1374,24 @@ export default function App() {
         providerKeyRef.current = providerKey;
 
         provider.onPartial((text) => {
+          if (text.trim() && debounceRef.current) {
+            window.clearTimeout(debounceRef.current);
+            debounceRef.current = null;
+          }
           setSession((s) => applyPartial(s, text));
         });
         provider.onFinal((utterance) => {
           const cleaned = cleanQuestionTranscript(utterance);
           if (!cleaned) return;
           utterancePartsRef.current.push(cleaned);
+          const joined = cleanQuestionTranscript(
+            combineUtteranceParts(utterancePartsRef.current)
+          );
           speechMarkRef.current = nowMs();
           setSession((s) => applyFinalUtterance(s, cleaned));
-          setDraft(cleaned);
+          setDraft(joined);
           if (settingsRef.current.autoSubmitOnSilence) {
-            scheduleSubmit(cleaned);
+            scheduleSubmit(joined);
           }
         });
         provider.onError((error) => {
@@ -1698,6 +1857,14 @@ export default function App() {
                       : answerSourceLabel(session)}
                   </span>
                 )}
+                {answerSourceLabel(session) && session.tokenBudget != null && (
+                  <span
+                    className="answer-budget"
+                    title={`Effective token budget (${session.answerLengthResolved ?? settings.answerLengthMode})`}
+                  >
+                    {session.tokenBudget} tok
+                  </span>
+                )}
                 <button type="button" onClick={() => scrollAnswer("top")} title="Scroll to top">
                   Top
                 </button>
@@ -1782,6 +1949,35 @@ export default function App() {
               </section>
             )}
 
+            {ignoredStatementHint && (
+              <div className="ignored-hint" role="status">
+                <span className="ignored-hint-text" title={ignoredStatementHint}>
+                  Ignored statement ({ignoredStatementHint.slice(0, 64)}
+                  {ignoredStatementHint.length > 64 ? "…" : ""})
+                </span>
+                <button
+                  type="button"
+                  className="ignored-hint-ask"
+                  onClick={() => {
+                    const q = ignoredStatementHint;
+                    setIgnoredStatementHint(null);
+                    setDraft(q);
+                    submitLockRef.current = false;
+                    void runPipeline(q);
+                  }}
+                >
+                  Ask
+                </button>
+                <button
+                  type="button"
+                  className="ignored-hint-dismiss"
+                  aria-label="Dismiss statement hint"
+                  onClick={() => setIgnoredStatementHint(null)}
+                >
+                  ×
+                </button>
+              </div>
+            )}
             {externalContextWarn && (
               <p className="warn">Personal context included in AI request.</p>
             )}
@@ -2231,7 +2427,7 @@ export default function App() {
                           placeholder="http://127.0.0.1:8787"
                         />
                       </label>
-                      <div className="settings-grid-2">
+                      <div className="settings-grid-3">
                         <label className="field-stack">
                           Pause before submit (ms)
                           <input
@@ -2241,6 +2437,19 @@ export default function App() {
                             value={form.pauseMs}
                             onChange={(e) =>
                               patchForm({ pauseMs: Number(e.target.value) })
+                            }
+                          />
+                        </label>
+                        <label className="field-stack">
+                          Incomplete pause (ms)
+                          <input
+                            type="number"
+                            min={500}
+                            max={6000}
+                            step={100}
+                            value={form.incompletePauseMs}
+                            onChange={(e) =>
+                              patchForm({ incompletePauseMs: Number(e.target.value) })
                             }
                           />
                         </label>
@@ -2301,30 +2510,204 @@ export default function App() {
                         Bias Whisper toward technical vocabulary (Next.js, Node.js, TypeScript, etc.)
                       </label>
                       {form.sttVocabBiasEnabled && (
-                        <div className="settings-grid-2">
-                          <label className="field-stack">
-                            STT initial prompt (blank = KB default)
-                            <input
-                              type="text"
-                              value={form.sttInitialPrompt}
-                              onChange={(e) =>
-                                patchForm({ sttInitialPrompt: e.target.value })
-                              }
-                              placeholder="Auto from KB topics & tags"
-                            />
-                          </label>
-                          <label className="field-stack">
-                            STT hotwords (blank = KB default)
-                            <input
-                              type="text"
-                              value={form.sttHotwords}
-                              onChange={(e) =>
-                                patchForm({ sttHotwords: e.target.value })
-                              }
-                              placeholder="Next.js, Node.js, TypeScript, ..."
-                            />
-                          </label>
-                        </div>
+                          <div className="settings-grid-2">
+                            <label className="field-stack">
+                              STT initial prompt (blank = KB default)
+                              <input
+                                type="text"
+                                value={form.sttInitialPrompt}
+                                onChange={(e) =>
+                                  patchForm({ sttInitialPrompt: e.target.value })
+                                }
+                                placeholder="Auto from KB topics & tags"
+                              />
+                            </label>
+                            <label className="field-stack">
+                              STT hotwords (blank = KB default)
+                              <input
+                                type="text"
+                                value={form.sttHotwords}
+                                onChange={(e) =>
+                                  patchForm({ sttHotwords: e.target.value })
+                                }
+                                placeholder="Next.js, Node.js, TypeScript, ..."
+                              />
+                            </label>
+                          </div>
+                        )}
+                    </div>
+
+                    <div className="settings-section">
+                      <p className="label">Audio and speech</p>
+                      {!backendStt ? (
+                        <p className="hint">
+                          Backend offline — start the local sidecar to inspect and change Whisper model and speech timings.
+                        </p>
+                      ) : (
+                        <>
+                          <p className="hint">
+                            Effective: <strong>{backendStt.model}</strong> · {backendStt.device}/{backendStt.compute_type} · state{" "}
+                            <strong>{backendStt.state}</strong> · window {backendStt.max_window_s}s · max utterance{" "}
+                            {backendStt.max_utterance_s}s. Changing model, device, or compute type restarts the speech engine.
+                          </p>
+                          <div className="settings-grid-3">
+                            <label className="field-stack">
+                              Whisper model
+                              <select
+                                value={backendStt.model}
+                                disabled={listening}
+                                onChange={(e) =>
+                                  setBackendStt((s) =>
+                                    s ? { ...s, model: e.target.value } : s
+                                  )
+                                }
+                              >
+                                {(
+                                  backendStt.available_models ?? [
+                                    "tiny.en",
+                                    "base.en",
+                                    "small.en",
+                                    "medium.en",
+                                  ]
+                                ).map((m) => (
+                                  <option key={m} value={m}>
+                                    {m}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="field-stack">
+                              Device
+                              <select
+                                value={backendStt.device}
+                                disabled={listening}
+                                onChange={(e) =>
+                                  setBackendStt((s) =>
+                                    s
+                                      ? {
+                                          ...s,
+                                          device: e.target.value as BackendSttSettings["device"],
+                                        }
+                                      : s
+                                  )
+                                }
+                              >
+                                <option value="cpu">cpu</option>
+                                <option value="cuda">cuda</option>
+                                <option value="auto">auto</option>
+                              </select>
+                            </label>
+                            <label className="field-stack">
+                              Compute type
+                              <select
+                                value={backendStt.compute_type}
+                                disabled={listening}
+                                onChange={(e) =>
+                                  setBackendStt((s) =>
+                                    s
+                                      ? {
+                                          ...s,
+                                          compute_type: e.target
+                                            .value as BackendSttSettings["compute_type"],
+                                        }
+                                      : s
+                                  )
+                                }
+                              >
+                                <option value="int8">int8</option>
+                                <option value="float16">float16</option>
+                                <option value="float32">float32</option>
+                                <option value="int8_float16">int8_float16</option>
+                              </select>
+                            </label>
+                          </div>
+                          <p className="hint">
+                            tiny.en is fastest; base.en balances speed and accuracy; small.en and medium.en improve technical accuracy on CPU at higher latency.
+                          </p>
+                          <div className="settings-grid-3">
+                            <label className="field-stack">
+                              Silence commit (ms)
+                              <input
+                                type="number"
+                                min={200}
+                                max={10000}
+                                step={50}
+                                value={backendStt.silence_commit_ms}
+                                onChange={(e) =>
+                                  setBackendStt((s) =>
+                                    s
+                                      ? { ...s, silence_commit_ms: Number(e.target.value) }
+                                      : s
+                                  )
+                                }
+                              />
+                            </label>
+                            <label className="field-stack">
+                              Partial interval (ms)
+                              <input
+                                type="number"
+                                min={100}
+                                max={5000}
+                                step={50}
+                                value={backendStt.partial_interval_ms}
+                                onChange={(e) =>
+                                  setBackendStt((s) =>
+                                    s
+                                      ? { ...s, partial_interval_ms: Number(e.target.value) }
+                                      : s
+                                  )
+                                }
+                              />
+                            </label>
+                            <label className="field-stack">
+                              Min speech (ms)
+                              <input
+                                type="number"
+                                min={50}
+                                max={5000}
+                                step={50}
+                                value={backendStt.min_speech_ms}
+                                onChange={(e) =>
+                                  setBackendStt((s) =>
+                                    s ? { ...s, min_speech_ms: Number(e.target.value) } : s
+                                  )
+                                }
+                              />
+                            </label>
+                          </div>
+                          <div className="settings-grid-2">
+                            <label className="field-stack">
+                              Preview window (s)
+                              <input
+                                type="number"
+                                min={1}
+                                max={30}
+                                step={1}
+                                value={backendStt.max_window_s}
+                                onChange={(e) =>
+                                  setBackendStt((s) =>
+                                    s ? { ...s, max_window_s: Number(e.target.value) } : s
+                                  )
+                                }
+                              />
+                            </label>
+                            <label className="field-stack">
+                              Max utterance length (s)
+                              <input
+                                type="number"
+                                min={5}
+                                max={300}
+                                step={5}
+                                value={backendStt.max_utterance_s}
+                                onChange={(e) =>
+                                  setBackendStt((s) =>
+                                    s ? { ...s, max_utterance_s: Number(e.target.value) } : s
+                                  )
+                                }
+                              />
+                            </label>
+                          </div>
+                        </>
                       )}
                     </div>
                   </>
@@ -2466,6 +2849,48 @@ export default function App() {
                           </button>
                         </div>
                       )}
+                      {backendTimeouts.groq && (
+                        <div className="settings-grid-2">
+                          <label className="field-stack">
+                            First-token timeout (s)
+                            <input
+                              type="number"
+                              min={1}
+                              max={120}
+                              step={1}
+                              value={backendTimeouts.groq.first_token_timeout_s}
+                              onChange={(e) =>
+                                setBackendTimeouts((prev) => ({
+                                  ...prev,
+                                  groq: {
+                                    ...prev.groq,
+                                    first_token_timeout_s: Number(e.target.value),
+                                  },
+                                }))
+                              }
+                            />
+                          </label>
+                          <label className="field-stack">
+                            Total timeout (s)
+                            <input
+                              type="number"
+                              min={2}
+                              max={300}
+                              step={1}
+                              value={backendTimeouts.groq.total_timeout_s}
+                              onChange={(e) =>
+                                setBackendTimeouts((prev) => ({
+                                  ...prev,
+                                  groq: {
+                                    ...prev.groq,
+                                    total_timeout_s: Number(e.target.value),
+                                  },
+                                }))
+                              }
+                            />
+                          </label>
+                        </div>
+                      )}
                     </div>
 
                     <div className="provider-card">
@@ -2533,6 +2958,48 @@ export default function App() {
                           >
                             Clear
                           </button>
+                        </div>
+                      )}
+                      {backendTimeouts.gemini && (
+                        <div className="settings-grid-2">
+                          <label className="field-stack">
+                            First-token timeout (s)
+                            <input
+                              type="number"
+                              min={1}
+                              max={120}
+                              step={1}
+                              value={backendTimeouts.gemini.first_token_timeout_s}
+                              onChange={(e) =>
+                                setBackendTimeouts((prev) => ({
+                                  ...prev,
+                                  gemini: {
+                                    ...prev.gemini,
+                                    first_token_timeout_s: Number(e.target.value),
+                                  },
+                                }))
+                              }
+                            />
+                          </label>
+                          <label className="field-stack">
+                            Total timeout (s)
+                            <input
+                              type="number"
+                              min={2}
+                              max={300}
+                              step={1}
+                              value={backendTimeouts.gemini.total_timeout_s}
+                              onChange={(e) =>
+                                setBackendTimeouts((prev) => ({
+                                  ...prev,
+                                  gemini: {
+                                    ...prev.gemini,
+                                    total_timeout_s: Number(e.target.value),
+                                  },
+                                }))
+                              }
+                            />
+                          </label>
                         </div>
                       )}
                     </div>
@@ -2622,6 +3089,48 @@ export default function App() {
                         <code>localStorage</code>, while the desktop app stores it in
                         the operating system keyring.
                       </p>
+                      {backendTimeouts.openrouter && (
+                        <div className="settings-grid-2">
+                          <label className="field-stack">
+                            First-token timeout (s)
+                            <input
+                              type="number"
+                              min={1}
+                              max={120}
+                              step={1}
+                              value={backendTimeouts.openrouter.first_token_timeout_s}
+                              onChange={(e) =>
+                                setBackendTimeouts((prev) => ({
+                                  ...prev,
+                                  openrouter: {
+                                    ...prev.openrouter,
+                                    first_token_timeout_s: Number(e.target.value),
+                                  },
+                                }))
+                              }
+                            />
+                          </label>
+                          <label className="field-stack">
+                            Total timeout (s)
+                            <input
+                              type="number"
+                              min={2}
+                              max={300}
+                              step={1}
+                              value={backendTimeouts.openrouter.total_timeout_s}
+                              onChange={(e) =>
+                                setBackendTimeouts((prev) => ({
+                                  ...prev,
+                                  openrouter: {
+                                    ...prev.openrouter,
+                                    total_timeout_s: Number(e.target.value),
+                                  },
+                                }))
+                              }
+                            />
+                          </label>
+                        </div>
+                      )}
                     </div>
 
                     <div className="provider-card">
@@ -2723,10 +3232,52 @@ export default function App() {
                           Refresh models
                         </button>
                       </div>
+                      {backendTimeouts.ollama && (
+                        <div className="settings-grid-2">
+                          <label className="field-stack">
+                            First-token timeout (s)
+                            <input
+                              type="number"
+                              min={1}
+                              max={120}
+                              step={1}
+                              value={backendTimeouts.ollama.first_token_timeout_s}
+                              onChange={(e) =>
+                                setBackendTimeouts((prev) => ({
+                                  ...prev,
+                                  ollama: {
+                                    ...prev.ollama,
+                                    first_token_timeout_s: Number(e.target.value),
+                                  },
+                                }))
+                              }
+                            />
+                          </label>
+                          <label className="field-stack">
+                            Total timeout (s)
+                            <input
+                              type="number"
+                              min={2}
+                              max={300}
+                              step={1}
+                              value={backendTimeouts.ollama.total_timeout_s}
+                              onChange={(e) =>
+                                setBackendTimeouts((prev) => ({
+                                  ...prev,
+                                  ollama: {
+                                    ...prev.ollama,
+                                    total_timeout_s: Number(e.target.value),
+                                  },
+                                }))
+                              }
+                            />
+                          </label>
+                        </div>
+                      )}
                     </div>
 
                     <div className="settings-section">
-                      <p className="label">Retrieval</p>
+                      <p className="label">Retrieval and answers</p>
                       <div className="settings-grid-2">
                         <label className="field-stack">
                           Embeddings
@@ -2752,7 +3303,7 @@ export default function App() {
                           </select>
                         </label>
                         <label className="field-stack">
-                          KB relevance threshold
+                          KB relevance threshold (0–1)
                           <input
                             type="number"
                             min={0}
@@ -2775,8 +3326,91 @@ export default function App() {
                             patchForm({ rerankEnabled: e.target.checked })
                           }
                         />
-                        Cross-encoder rerank (~80MB download, top 12 candidates)
+                        Cross-encoder rerank (~80MB download; reorders top candidates)
                       </label>
+                      {!backendRetrieval ? (
+                        <p className="hint">
+                          Backend offline — start the local sidecar to view and edit retrieval, context, and provider timeout limits.
+                        </p>
+                      ) : (
+                        <>
+                          <div className="settings-grid-3">
+                            <label className="field-stack">
+                              Retrieval limit (1–100)
+                              <input
+                                type="number"
+                                min={1}
+                                max={100}
+                                value={backendRetrieval.retrieval_limit}
+                                onChange={(e) =>
+                                  setBackendRetrieval((r) =>
+                                    r
+                                      ? { ...r, retrieval_limit: Number(e.target.value) }
+                                      : r
+                                  )
+                                }
+                              />
+                            </label>
+                            <label className="field-stack">
+                              Context limit (1–20)
+                              <input
+                                type="number"
+                                min={1}
+                                max={20}
+                                value={backendRetrieval.context_limit}
+                                onChange={(e) =>
+                                  setBackendRetrieval((r) =>
+                                    r ? { ...r, context_limit: Number(e.target.value) } : r
+                                  )
+                                }
+                              />
+                            </label>
+                            <label className="field-stack">
+                              Rerank candidates (1–40)
+                              <input
+                                type="number"
+                                min={1}
+                                max={40}
+                                value={backendRetrieval.rerank_candidates}
+                                onChange={(e) =>
+                                  setBackendRetrieval((r) =>
+                                    r
+                                      ? { ...r, rerank_candidates: Number(e.target.value) }
+                                      : r
+                                  )
+                                }
+                              />
+                            </label>
+                          </div>
+                          <div className="settings-grid-2">
+                            <label className="field-stack">
+                              Dense similarity floor (0–1)
+                              <input
+                                type="number"
+                                min={0}
+                                max={1}
+                                step={0.02}
+                                value={backendRetrieval.kb_dense_threshold}
+                                onChange={(e) =>
+                                  setBackendRetrieval((r) =>
+                                    r
+                                      ? {
+                                          ...r,
+                                          kb_dense_threshold: Number(e.target.value),
+                                        }
+                                      : r
+                                  )
+                                }
+                              />
+                            </label>
+                            <p className="hint">
+                              Active: retrieve top {backendRetrieval.retrieval_limit}, rerank{" "}
+                              {backendRetrieval.rerank_candidates}, pass up to{" "}
+                              {backendRetrieval.context_limit} KB sources to the LLM.
+                            </p>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </>
                 )}
@@ -2851,7 +3485,7 @@ export default function App() {
                       <summary>Timings & STT limits ({getSttTimings().length} samples)</summary>
                       <p className="label">Local STT limits</p>
                       <pre className="diag-pre">
-                        {JSON.stringify(LOCAL_STT_LIMITS, null, 2)}
+                        {JSON.stringify(getEffectiveSttLimits(), null, 2)}
                       </pre>
                       <p className="label">Pipeline marks</p>
                       <pre className="diag-pre">

@@ -27,6 +27,23 @@ _MODE_RATIO = {"quick": 0.35, "balanced": 0.65, "detailed": 1.0}
 _MODE_FLOOR = {"quick": 180, "balanced": 360, "detailed": 550}
 
 
+def resolve_answer_length_mode(
+    answer_length: str,
+    *,
+    intent: str = "general",
+    question: str = "",
+) -> str:
+    mode = (answer_length or "auto").strip().lower()
+    if mode in ("quick", "balanced", "detailed"):
+        return mode
+    words = len((question or "").split())
+    if words >= 28 or (intent in ("scenario", "troubleshooting") and words >= 18):
+        return "detailed"
+    if intent in ("scenario", "troubleshooting", "comparison", "definition_followup") or words >= 14:
+        return "balanced"
+    return "quick"
+
+
 def token_budget_for(settings: Settings, answer_length: str) -> int:
     cap = max(64, int(settings.llm_max_tokens or 800))
     ratio = _MODE_RATIO.get(answer_length, 0.65)
@@ -68,6 +85,8 @@ class AnswerPlan:
     kb_answer: str = ""
     messages: list[dict[str, str]] = field(default_factory=list)
     reason: str = ""
+    token_budget: int = 520
+    answer_length_resolved: str = "balanced"
     aggregation: Optional[AggregationResult] = None
     latency: Optional[RequestLatency] = None
 
@@ -125,12 +144,15 @@ class AnswerGenerator:
             ollama_base_url=req.ollama_base_url,
         )
 
-    def _budget(self, req: AskRequest) -> int:
-        return token_budget_for(self.settings, req.answer_length)
+    def _budget(self, req: AskRequest, *, intent: str = "general") -> int:
+        resolved = resolve_answer_length_mode(
+            req.answer_length, intent=intent, question=req.question
+        )
+        return token_budget_for(self.settings, resolved)
 
-    def _prompt_hint(self, req: AskRequest) -> int:
+    def _prompt_hint(self, req: AskRequest, *, intent: str = "general") -> int:
         # Leave headroom below the HTTP max_tokens cap so answers finish cleanly mid-thought-free
-        return max(110, int(self._budget(req) * 0.72))
+        return max(110, int(self._budget(req, intent=intent) * 0.72))
 
     def plan(self, req: AskRequest) -> AnswerPlan:
         """
@@ -164,6 +186,12 @@ class AnswerGenerator:
         diag.selected_evidence_ids = [c.id for c in agg.selected]
         diag.rejection_reason = agg.rejection_reason or ""
 
+        resolved_len = resolve_answer_length_mode(
+            req.answer_length, intent=diag.intent, question=question
+        )
+        budget = token_budget_for(self.settings, resolved_len)
+        prompt_hint = max(110, int(budget * 0.72))
+
         if agg.is_sufficient and diag.intent != "definition_followup":
             diag.decision = "direct_kb"
             return AnswerPlan(
@@ -174,6 +202,8 @@ class AnswerGenerator:
                 decision="direct_kb",
                 kb_answer=agg.answer,
                 reason=agg.reason or "KB evidence sufficient",
+                token_budget=budget,
+                answer_length_resolved=resolved_len,
                 aggregation=agg,
                 latency=lat,
             )
@@ -203,11 +233,14 @@ class AnswerGenerator:
                     diag.concepts,
                     [],
                     personal=req.personal_context if req.include_personal_context else None,
-                    max_tokens_hint=self._prompt_hint(req),
+                    max_tokens_hint=prompt_hint,
                     raw_transcript=diag.original,
                     topic_hint=topic_hint,
+                    max_evidence=self.settings.context_limit,
                 ),
                 reason=agg.reason or "no relevant evidence",
+                token_budget=budget,
+                answer_length_resolved=resolved_len,
                 aggregation=agg,
                 latency=lat,
             )
@@ -227,11 +260,14 @@ class AnswerGenerator:
                 diag.concepts,
                 agg.selected,
                 personal=req.personal_context if req.include_personal_context else None,
-                max_tokens_hint=self._budget(req),
+                max_tokens_hint=budget,
                 raw_transcript=diag.original,
                 topic_hint=topic_hint,
+                max_evidence=self.settings.context_limit,
             ),
             reason=agg.reason or "KB partial coverage — LLM synthesis",
+            token_budget=budget,
+            answer_length_resolved=resolved_len,
             aggregation=agg,
             latency=lat,
         )
@@ -245,6 +281,8 @@ class AnswerGenerator:
             "use_llm": plan.use_llm,
             "decision": plan.decision,
             "reason": plan.reason,
+            "token_budget": plan.token_budget,
+            "answer_length_resolved": plan.answer_length_resolved,
             "sources": [c.model_dump() for c in plan.evidence],
             "diagnostics": plan.diagnostics.model_dump(),
             # KB text ready immediately when sufficient (and as draft for hybrid UI)
@@ -361,7 +399,7 @@ class AnswerGenerator:
         t0 = time.perf_counter()
         try:
             kwargs: dict[str, Any] = {
-                "max_tokens": self._budget(req),
+                "max_tokens": plan.token_budget,
                 "temperature": self.settings.llm_temperature,
                 "mode": preferred,
             }
@@ -498,7 +536,7 @@ class AnswerGenerator:
             plan.latency.mark("llm_request_sent")
         try:
             kwargs: dict[str, Any] = {
-                "max_tokens": self._budget(req),
+                "max_tokens": plan.token_budget,
                 "temperature": self.settings.llm_temperature,
                 "mode": self._mode(req),
             }

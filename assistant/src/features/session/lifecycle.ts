@@ -39,6 +39,9 @@ export interface SessionState {
   llmProvider?: string;
   llmModel?: string;
   ttftMs?: number;
+  /** Effective token budget used for this answer */
+  tokenBudget?: number;
+  answerLengthResolved?: string;
   /** Bumps on each new pipeline start */
   requestId: number;
   /** Bumps on Clear — reject stale async writes */
@@ -180,6 +183,8 @@ export function beginSubmit(state: SessionState, question: string): SessionState
     llmProvider: undefined,
     llmModel: undefined,
     ttftMs: undefined,
+    tokenBudget: undefined,
+    answerLengthResolved: undefined,
     requestId: state.requestId + 1,
   };
 }

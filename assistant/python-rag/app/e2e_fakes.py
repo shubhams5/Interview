@@ -16,8 +16,13 @@ log = logging.getLogger("rag.e2e")
 
 
 class FakeSttEngine(SttEngine):
-    def __init__(self) -> None:
-        super().__init__(model_name="fake.en", device="cpu", compute_type="int8")
+    def __init__(
+        self,
+        model_name: str = "fake.en",
+        device: str = "cpu",
+        compute_type: str = "int8",
+    ) -> None:
+        super().__init__(model_name=model_name, device=device, compute_type=compute_type)
         self._model = object()
         self._state = "ready"
         self.calls = 0
@@ -69,15 +74,20 @@ class FakeLlm:
 
 def install_fakes(state: Any, *, seed_kb: bool = True) -> FakeSttEngine:
     """Replace live STT/LLM on AppState. Never log secrets."""
-    fake_stt = FakeSttEngine()
-    store = state.stt_sessions or SttSessionStore(max_sessions=8, ttl_s=600.0)
     settings = state.settings
+    fake_stt = FakeSttEngine(
+        model_name=getattr(settings, "stt_model", "fake.en"),
+        device=getattr(settings, "stt_device", "cpu"),
+        compute_type=getattr(settings, "stt_compute_type", "int8"),
+    )
+    store = state.stt_sessions or SttSessionStore(max_sessions=8, ttl_s=600.0)
     bind_stt_routes(
         fake_stt,
         store,
         getattr(settings, "stt_max_upload_bytes", 8_000_000),
         max_sec=getattr(settings, "stt_max_audio_sec", 60.0),
         window_s=getattr(settings, "stt_max_window_s", 8.0),
+        utterance_s=getattr(settings, "stt_max_utterance_s", 60.0),
         partial_ms=getattr(settings, "stt_partial_interval_ms", 600),
         silence_ms=getattr(settings, "stt_silence_commit_ms", 900),
         min_speech=getattr(settings, "stt_min_speech_ms", 400),

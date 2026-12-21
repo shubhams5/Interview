@@ -264,6 +264,37 @@ class SttEngine:
         if hotwords is not None:
             self.hotwords = hotwords.strip()
 
+    def reconfigure_model(
+        self,
+        *,
+        model_name: Optional[str] = None,
+        device: Optional[str] = None,
+        compute_type: Optional[str] = None,
+    ) -> bool:
+        """Update Whisper model/device/compute_type and reset loaded model if changed."""
+        changed = False
+        with self._lock:
+            if model_name is not None:
+                nm = model_name.strip()
+                if nm and nm != self.model_name:
+                    self.model_name = nm
+                    changed = True
+            if device is not None:
+                dv = device.strip()
+                if dv and dv != self.device:
+                    self.device = dv
+                    changed = True
+            if compute_type is not None:
+                ct = compute_type.strip()
+                if ct and ct != self.compute_type:
+                    self.compute_type = ct
+                    changed = True
+            if changed:
+                self._model = None
+                self.error = None
+                self._state = "idle"
+        return changed
+
     def transcribe(
         self,
         pcm: np.ndarray,

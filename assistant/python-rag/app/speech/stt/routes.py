@@ -24,6 +24,7 @@ sessions: Optional[SttSessionStore] = None
 infer_gate: SessionInferGate = SessionInferGate()
 max_upload_bytes: int = 8_000_000
 max_audio_sec: float = 60.0
+max_utterance_s: float = 60.0
 default_window_s: float = 8.0
 partial_interval_ms: int = 600
 silence_commit_ms: int = 900
@@ -37,17 +38,19 @@ def bind(
     max_sec: float = 60.0,
     *,
     window_s: float = 8.0,
+    utterance_s: Optional[float] = None,
     partial_ms: int = 600,
     silence_ms: int = 900,
     min_speech: int = 400,
     gate: Optional[SessionInferGate] = None,
 ) -> None:
-    global engine, sessions, infer_gate, max_upload_bytes, max_audio_sec
+    global engine, sessions, infer_gate, max_upload_bytes, max_audio_sec, max_utterance_s
     global default_window_s, partial_interval_ms, silence_commit_ms, min_speech_ms
     engine = stt_engine
     sessions = store
     max_upload_bytes = upload_limit
     max_audio_sec = max_sec
+    max_utterance_s = float(utterance_s if utterance_s is not None else max_sec)
     default_window_s = window_s
     partial_interval_ms = partial_ms
     silence_commit_ms = silence_ms
@@ -82,6 +85,7 @@ async def _read_body_limited(request: Request, limit: int) -> bytes:
 def _client_hints() -> dict:
     return {
         "max_window_s": default_window_s,
+        "max_utterance_s": max_utterance_s,
         "partial_interval_ms": partial_interval_ms,
         "silence_commit_ms": silence_commit_ms,
         "min_speech_ms": min_speech_ms,
@@ -148,17 +152,53 @@ async def end_session(sid: str):
     return {"ok": True}
 
 
-def _windowed_pcm(
-    store: SttSessionStore, sid: str, sample_rate: int, window_s: float
-) -> Optional[np.ndarray]:
-    total = store.get_concat(sid)
-    if total is None or total.size == 0:
-        return None
-    max_samples = int(sample_rate * max(0.5, window_s))
-    if total.shape[0] > max_samples:
-        total = total[-max_samples:]
-        store.trim_and_replace(sid, total)
-    return total
+def _norm_join_token(word: str) -> str:
+    return "".join(ch for ch in word.lower() if ch.isalnum())
+
+
+def join_transcript_chunks(prefix: str, tail: str) -> str:
+    """Join committed prefix and tail without duplicating boundary overlap words."""
+    p = (prefix or "").strip()
+    t = (tail or "").strip()
+    if not p:
+        return t
+    if not t:
+        return p
+    p_words = p.split()
+    t_words = t.split()
+    p_norm = [_norm_join_token(w) for w in p_words]
+    t_norm = [_norm_join_token(w) for w in t_words]
+    max_k = min(len(p_words), len(t_words), 6)
+    overlap = 0
+    for k in range(max_k, 0, -1):
+        if p_norm[-k:] == t_norm[:k] and any(p_norm[-k:]):
+            overlap = k
+            break
+    kept_tail = t_words[overlap:]
+    if not kept_tail:
+        return p
+    return f"{p} {' '.join(kept_tail)}"
+
+
+def _quietest_cut_index(
+    pcm: np.ndarray, min_idx: int, max_idx: int, sample_rate: int
+) -> int:
+    """Pick the midpoint of the quietest 100ms window in [min_idx, max_idx]."""
+    if max_idx <= min_idx:
+        return max_idx
+    win = max(1, int(sample_rate * 0.1))
+    step = max(1, int(sample_rate * 0.02))
+    if max_idx - min_idx <= win:
+        return (min_idx + max_idx) // 2
+    best_idx = (min_idx + max_idx) // 2
+    best_energy = float("inf")
+    abs_pcm = np.abs(pcm)
+    for pos in range(min_idx, max_idx - win + 1, step):
+        energy = float(np.mean(abs_pcm[pos : pos + win]))
+        if energy < best_energy:
+            best_energy = energy
+            best_idx = pos + (win // 2)
+    return best_idx
 
 
 def _trim_edge_silence(pcm: np.ndarray, sample_rate: int) -> Optional[np.ndarray]:
@@ -176,6 +216,57 @@ def _trim_edge_silence(pcm: np.ndarray, sample_rate: int) -> Optional[np.ndarray
 _trim_leading_silence = _trim_edge_silence
 
 
+def _transcribe_slice(
+    eng: SttEngine, sid: str, pcm_slice: np.ndarray, sample_rate: int
+) -> tuple[str, float]:
+    trimmed = _trim_edge_silence(pcm_slice, sample_rate)
+    if trimmed is None or trimmed.size == 0:
+        return "", 0.0
+    try:
+        return eng.transcribe(trimmed, language="en")
+    except Exception as e:  # noqa: BLE001
+        log.error("transcribe failed sid=%s: %s", sid, e)
+        raise HTTPException(status_code=503, detail=str(e)) from e
+
+
+def _commit_overflow_chunks(
+    eng: SttEngine,
+    store: SttSessionStore,
+    sid: str,
+    total: np.ndarray,
+    sample_rate: int,
+    preview_samples: int,
+) -> tuple[int, str, float]:
+    """
+    When uncommitted audio exceeds preview_samples, transcribe older chunks once
+    (cut at a quiet pause point) and advance committed_samples so partials stay bounded.
+    """
+    committed_samples, committed_text = store.get_committed(sid)
+    commit_ms = 0.0
+    min_keep_tail = min(preview_samples // 2, int(sample_rate * 1.5))
+    while total.shape[0] - committed_samples > preview_samples:
+        remaining = total.shape[0] - committed_samples
+        min_adv = min(max(int(sample_rate * 2.0), preview_samples // 3), preview_samples)
+        max_adv = min(remaining - min_keep_tail, preview_samples)
+        if max_adv <= min_adv:
+            cut = committed_samples + min(preview_samples, max(1, remaining // 2))
+        else:
+            cut = _quietest_cut_index(
+                total,
+                committed_samples + min_adv,
+                committed_samples + max_adv,
+                sample_rate,
+            )
+        chunk_text, chunk_ms = _transcribe_slice(
+            eng, sid, total[committed_samples:cut], sample_rate
+        )
+        commit_ms += chunk_ms
+        committed_text = join_transcript_chunks(committed_text, chunk_text)
+        committed_samples = cut
+        store.set_committed(sid, committed_samples, committed_text)
+    return committed_samples, committed_text, commit_ms
+
+
 def _transcribe_loop(
     eng: SttEngine,
     store: SttSessionStore,
@@ -187,26 +278,35 @@ def _transcribe_loop(
 ) -> tuple[str, float]:
     text = ""
     infer_ms = 0.0
+    preview_samples = int(sample_rate * max(0.5, window_s))
+    utterance_cap_samples = int(sample_rate * max(window_s, max_utterance_s))
+
     while True:
-        total = _windowed_pcm(store, sid, sample_rate, window_s)
+        total = store.get_concat(sid)
         if total is None or total.size == 0:
             text, infer_ms = "", 0.0
         elif not is_final and total.shape[0] < int(sample_rate * 0.5):
             text, infer_ms = "", 0.0
         else:
-            trimmed = _trim_leading_silence(total, sample_rate)
-            if trimmed is None or trimmed.size == 0:
-                text, infer_ms = "", 0.0
-                if not is_final:
-                    store.set_partial_result(sid, text)
+            if total.shape[0] > utterance_cap_samples:
+                total = total[-utterance_cap_samples:]
+            if is_final:
+                committed_samples, committed_text = store.get_committed(sid)
+                if committed_samples > total.shape[0]:
+                    committed_samples, committed_text = 0, ""
+                tail = total[committed_samples:]
+                tail_text, infer_ms = _transcribe_slice(eng, sid, tail, sample_rate)
+                text = join_transcript_chunks(committed_text, tail_text)
             else:
-                try:
-                    text, infer_ms = eng.transcribe(trimmed, language="en")
-                except Exception as e:  # noqa: BLE001
-                    log.error("transcribe failed sid=%s: %s", sid, e)
-                    raise HTTPException(status_code=503, detail=str(e)) from e
-                if not is_final:
-                    store.set_partial_result(sid, text)
+                committed_samples, committed_text, commit_ms = _commit_overflow_chunks(
+                    eng, store, sid, total, sample_rate, preview_samples
+                )
+                tail = total[committed_samples:]
+                tail_text, tail_ms = _transcribe_slice(eng, sid, tail, sample_rate)
+                infer_ms = commit_ms + tail_ms
+                text = join_transcript_chunks(committed_text, tail_text)
+                covers_full = committed_samples == 0 and total.shape[0] <= preview_samples
+                store.set_partial_result(sid, text, covers_full_buffer=covers_full)
         if is_final:
             break
         if not infer_gate.after_partial(sid):
@@ -238,11 +338,12 @@ async def session_audio(
     if sample_rate < 8000 or sample_rate > 48000:
         raise HTTPException(status_code=400, detail="Unsupported sample rate")
 
+    effective_cap = max(max_audio_sec, max_utterance_s)
     window_s = default_window_s if max_sec is None else float(max_sec)
-    if window_s <= 0 or window_s > max_audio_sec:
+    if window_s <= 0 or window_s > effective_cap:
         raise HTTPException(
             status_code=400,
-            detail=f"max_sec out of range (0, {max_audio_sec}]",
+            detail=f"max_sec out of range (0, {effective_cap}]",
         )
 
     raw = await _read_body_limited(request, max_upload_bytes)
