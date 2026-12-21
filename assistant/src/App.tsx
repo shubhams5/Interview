@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 import { KnowledgeBasePage } from "./features/kb/KnowledgeBasePage";
+import { MarkdownAnswer } from "./features/ui/MarkdownAnswer";
 import { loadKbStore } from "./features/kb/store";
 import { personalContext } from "./features/context/store";
 import {
@@ -241,6 +242,7 @@ export default function App() {
   type SettingsTab = "general" | "audio" | "ai" | "diagnostics";
   const [appPage, setAppPage] = useState<AppPage>("assistant");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
+  const [browserHidden, setBrowserHidden] = useState(false);
   const [shortcutHint, setShortcutHint] = useState<string | null>(() =>
     inTauri ? null : shortcutHintText()
   );
@@ -1369,22 +1371,25 @@ export default function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey) return;
       const key = e.key.toLowerCase();
-      if (key === "s") {
+      if (e.code === "Backslash" || e.key === "|") {
+        e.preventDefault();
+        setBrowserHidden((v) => !v);
+      } else if (e.code === "KeyL" || key === "l") {
         e.preventDefault();
         void toggleListenRef.current();
-      } else if (key === "d") {
+      } else if (e.code === "KeyK" || key === "k") {
         e.preventDefault();
         onAskDetailedRef.current();
-      } else if (key === "x") {
+      } else if (e.code === "Backspace" || e.key === "Backspace") {
         e.preventDefault();
         clearSession();
-      } else if (e.key === "ArrowUp") {
+      } else if (e.code === "PageUp" || e.key === "PageUp") {
         e.preventDefault();
         scrollAnswer("up");
-      } else if (e.key === "ArrowDown") {
+      } else if (e.code === "PageDown" || e.key === "PageDown") {
         e.preventDefault();
         scrollAnswer("down");
-      } else if (e.key === "," || e.key === "<") {
+      } else if (e.code === "Semicolon" || e.key === ";" || e.key === ":") {
         e.preventDefault();
         void openSettings();
       }
@@ -1488,6 +1493,28 @@ export default function App() {
     session.status === "streaming" ||
     session.status === "finalizing" ||
     finalizing;
+
+  if (!inTauri && browserHidden) {
+    return (
+      <div className="overlay compact" style={cssVars}>
+        <header className="overlay-header">
+          <div className="status-line">
+            <span className="status-text">Overlay hidden</span>
+          </div>
+          <div className="header-actions">
+            <button
+              type="button"
+              className="btn btn-compact"
+              onClick={() => setBrowserHidden(false)}
+              title={`Unhide overlay (${DEFAULT_SHORTCUTS.toggleWindow})`}
+            >
+              Unhide ({DEFAULT_SHORTCUTS.toggleWindow})
+            </button>
+          </div>
+        </header>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -1636,17 +1663,17 @@ export default function App() {
               <UiIcon name="stop" />
             </button>
           )}
-          {inTauri && (
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Hide overlay"
-              title={`Hide overlay (${DEFAULT_SHORTCUTS.toggleWindow})`}
-              onClick={() => void setOverlayVisible(false)}
-            >
-              <UiIcon name="hide" />
-            </button>
-          )}
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Hide or unhide overlay"
+            title={`Hide / unhide (${DEFAULT_SHORTCUTS.toggleWindow})`}
+            onClick={() =>
+              inTauri ? void setOverlayVisible(false) : setBrowserHidden(true)
+            }
+          >
+            <UiIcon name="hide" />
+          </button>
         </div>
       </header>
 
@@ -1676,7 +1703,7 @@ export default function App() {
                 </button>
               </div>
               <div className="scroll-box answer-scroll" ref={answerScrollRef}>
-                <p className="a-text">{answerText}</p>
+                <MarkdownAnswer text={answerText} />
               </div>
               {session.enhancing && (
                 <p className="hint enhance-hint">Generating explanation…</p>
@@ -1730,9 +1757,6 @@ export default function App() {
                       const nextQ =
                         session.interpretedQuestion || session.submittedQuestion;
                       setDraft(nextQ);
-                      if (settings.displayMode === "compact") {
-                        patchSettings({ displayMode: "expanded" });
-                      }
                       window.requestAnimationFrame(() => {
                         draftInputRef.current?.focus();
                       });
@@ -2923,48 +2947,42 @@ export default function App() {
           >
             <UiIcon name="clear" />
           </button>
-          {!compact && (
-            <input
-              ref={draftInputRef}
-              type="text"
-              className="draft-input ask-draft"
-              value={draft}
-              placeholder="Ask anything…"
-              aria-label="Manual question"
-              title="Enter submits question"
-              disabled={finalizing || starting}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-                e.preventDefault();
-                onManualSubmit();
-              }}
-            />
-          )}
-          {!compact && (
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Ask"
-              title="Ask (Enter)"
-              onClick={onManualSubmit}
-              disabled={finalizing || starting}
-            >
-              <UiIcon name="send" />
-            </button>
-          )}
-          {!compact && (
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="More detail"
-              title={`More detail (${DEFAULT_SHORTCUTS.moreDetail})`}
-              onClick={onAskDetailed}
-              disabled={finalizing || starting}
-            >
-              <UiIcon name="detail" />
-            </button>
-          )}
+          <input
+            ref={draftInputRef}
+            type="text"
+            className="draft-input ask-draft"
+            value={draft}
+            placeholder="Ask anything…"
+            aria-label="Manual question"
+            title="Enter submits question"
+            disabled={finalizing || starting}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              onManualSubmit();
+            }}
+          />
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Ask"
+            title="Ask (Enter)"
+            onClick={onManualSubmit}
+            disabled={finalizing || starting}
+          >
+            <UiIcon name="send" />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="More detail"
+            title={`More detail (${DEFAULT_SHORTCUTS.moreDetail})`}
+            onClick={onAskDetailed}
+            disabled={finalizing || starting}
+          >
+            <UiIcon name="detail" />
+          </button>
           <button
             type="button"
             className="icon-btn"
@@ -3009,7 +3027,7 @@ export default function App() {
             <kbd>{DEFAULT_SHORTCUTS.clear}</kbd> Clear
           </span>
           <span>
-            <kbd>{DEFAULT_SHORTCUTS.toggleWindow}</kbd> Hide
+            <kbd>{DEFAULT_SHORTCUTS.toggleWindow}</kbd> Hide/Unhide
           </span>
           <span>
             <kbd>{DEFAULT_SHORTCUTS.toggleClickThrough}</kbd> Click-through

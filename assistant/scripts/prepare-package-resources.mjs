@@ -37,6 +37,7 @@ const SKIP_DIR = new Set([
   "data",
   "dist",
   "build",
+  "private-data",
   ".git",
 ]);
 
@@ -84,23 +85,29 @@ if (!kbCopied) {
   console.warn("warn: no KB seed file found (questions.v2.json / records.jsonl)");
 }
 
-// Runtime hint (do not copy .venv — create on target machine)
-const hint = `Interview Assistant — Python runtime (not bundled)
+const hint = `Interview Assistant — Python runtime (self-contained Windows installer)
 
-This folder is FastAPI *source* only. .venv is intentionally excluded.
+Packaged Windows NSIS builds bundle:
+  - resources/python-runtime/python.exe   (CPython 3.12 + FastAPI + faster-whisper + ctranslate2)
+  - resources/models/faster-whisper-base.en/   (Whisper base.en weights)
+  - resources/python-rag/                 (FastAPI sidecar source)
+  - resources/data/                       (public KB seed only — no secrets or employer data)
 
-On the install / test machine (Git Bash):
+Supervisor interpreter resolution order:
+  1. RAG_PYTHON (explicit path override)
+  2. Bundled resources/python-runtime/python.exe
+  3. Dev {python-rag}/.venv (Scripts/python.exe or bin/python)
 
-  cd "$(dirname "$0")"
+For local development without a bundled runtime:
+  cd python-rag
   python -m venv .venv
   .venv/Scripts/python.exe -m pip install -r requirements.txt
   .venv/Scripts/python.exe -m pip install faster-whisper
 
-Or set RAG_PYTHON to an absolute path of a Python that already has fastapi.
-
-Supervisor will refuse bare system Python without fastapi.
+To rebuild the bundled runtime manually:
+  node scripts/build-python-runtime.mjs
 `;
 writeFileSync(join(dest, "PYTHON_RUNTIME.txt"), hint, "utf8");
 
 console.log("prepared", relative(assistantRoot, dest));
-console.log("ok (.venv not copied — see PYTHON_RUNTIME.txt)");
+console.log("ok (.venv excluded — bundled runtime prepared via build-python-runtime.mjs)");

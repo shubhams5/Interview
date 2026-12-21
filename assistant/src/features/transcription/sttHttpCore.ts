@@ -5,7 +5,7 @@
 
 import { recordSttTiming } from "./timings";
 import { LOCAL_STT_LIMITS } from "./sttLimits";
-import { sttAuthHeaders } from "./sttAuth";
+import { resolveSttAuthHeaders } from "./sttAuth";
 
 export interface SttAudioResponse {
   type?: string;
@@ -107,21 +107,27 @@ export async function postSessionAudio(opts: {
     new Uint8Array(opts.pcm.buffer, opts.pcm.byteOffset, opts.pcm.byteLength)
   );
   const body = new Blob([copy], { type: "application/octet-stream" });
+  const url = `${opts.baseUrl}/session/${opts.sessionId}/audio?final=${opts.isFinal ? "1" : "0"}&max_sec=${opts.maxBufferSec}`;
   const t0 = performance.now();
-  const res = await fetch(
-    `${opts.baseUrl}/session/${opts.sessionId}/audio?final=${opts.isFinal ? "1" : "0"}&max_sec=${opts.maxBufferSec}`,
-    {
+  const postOnce = async (forceRefresh: boolean) => {
+    const auth = await resolveSttAuthHeaders({ forceRefresh });
+    return fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/octet-stream",
         "X-Sample-Rate": String(LOCAL_STT_LIMITS.sampleRate),
-        ...sttAuthHeaders(),
+        ...auth,
         ...(opts.extraHeaders || {}),
       },
       body,
       signal: AbortSignal.timeout(30_000),
-    }
-  );
+    });
+  };
+
+  let res = await postOnce(false);
+  if (res.status === 401) {
+    res = await postOnce(true);
+  }
   const httpMs = performance.now() - t0;
   if (opts.timingLabel) {
     recordSttTiming(opts.timingLabel, httpMs);
@@ -134,9 +140,10 @@ export async function postSessionAudio(opts: {
 
 export async function endSttSession(baseUrl: string, sessionId: string): Promise<void> {
   if (!sessionId) return;
+  const headers = await resolveSttAuthHeaders();
   void fetch(`${baseUrl}/session/${sessionId}/end`, {
     method: "POST",
-    headers: sttAuthHeaders(),
+    headers,
   }).catch(() => undefined);
 }
 

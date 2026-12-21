@@ -36,10 +36,68 @@ struct SupervisorMeta {
 struct SidecarInner {
     /// None when attached to an already-running backend (not owned by us).
     child: Option<Child>,
+    #[cfg(windows)]
+    _job: Option<JobGuard>,
     owned: bool,
     port: u16,
     token: String,
     base_url: String,
+}
+
+#[cfg(windows)]
+struct JobGuard(windows_sys::Win32::Foundation::HANDLE);
+
+#[cfg(windows)]
+unsafe impl Send for JobGuard {}
+#[cfg(windows)]
+unsafe impl Sync for JobGuard {}
+
+#[cfg(windows)]
+impl Drop for JobGuard {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe {
+                windows_sys::Win32::Foundation::CloseHandle(self.0);
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+fn attach_kill_on_close_job(child: &Child) -> Option<JobGuard> {
+    use std::mem::size_of;
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+        SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    };
+
+    unsafe {
+        let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+        if job.is_null() {
+            return None;
+        }
+        let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        let ok_set = SetInformationJobObject(
+            job,
+            JobObjectExtendedLimitInformation,
+            &info as *const _ as *const _,
+            size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        );
+        if ok_set == 0 {
+            let _ = CloseHandle(job);
+            return None;
+        }
+        let proc_handle = child.as_raw_handle() as windows_sys::Win32::Foundation::HANDLE;
+        if AssignProcessToJobObject(job, proc_handle) == 0 {
+            let _ = CloseHandle(job);
+            return None;
+        }
+        Some(JobGuard(job))
+    }
 }
 
 #[derive(Serialize, Clone)]
@@ -65,6 +123,26 @@ fn clear_err(meta: &SupervisorMeta) {
     if let Ok(mut g) = meta.last_error.lock() {
         *g = None;
     }
+}
+
+/// Strip Windows `\\?\` verbatim prefix (from `canonicalize()` / Tauri `resource_dir()`)
+/// so child processes and native C++ libs (e.g. ctranslate2) receive normal paths.
+fn strip_win_verbatim(p: PathBuf) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let s = p.to_string_lossy();
+        if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{rest}"));
+        }
+        if let Some(rest) = s.strip_prefix(r"\\?\") {
+            return PathBuf::from(rest);
+        }
+    }
+    p
+}
+
+fn app_resource_dir(app: &AppHandle) -> Option<PathBuf> {
+    app.path().resource_dir().ok().map(strip_win_verbatim)
 }
 
 /// Venv interpreter under a python-rag tree (Windows / Unix).
@@ -105,12 +183,44 @@ fn pick_rag_dir(candidates: Vec<PathBuf>) -> Option<PathBuf> {
     Some(valid[0].clone())
 }
 
+/// Bundled standalone interpreter under `resource_dir/python-runtime`
+/// (supports Tauri `resource_dir/python-runtime/python.exe` and
+/// `resource_dir/resources/python-runtime/python.exe`).
+fn bundled_python(resource_dir: Option<&Path>) -> Option<PathBuf> {
+    let res = resource_dir?;
+    #[cfg(windows)]
+    let cands = [
+        res.join("python-runtime").join("python.exe"),
+        res.join("resources").join("python-runtime").join("python.exe"),
+    ];
+    #[cfg(not(windows))]
+    let cands = [
+        res.join("python-runtime").join("bin").join("python"),
+        res.join("resources")
+            .join("python-runtime")
+            .join("bin")
+            .join("python"),
+    ];
+    cands.into_iter().find(|p| p.is_file())
+}
+
+fn apply_no_window(_cmd: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        _cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+}
+
 /// Verify selected interpreter can import FastAPI before spawn.
 fn verify_fastapi(py: &Path) -> Result<(), String> {
-    let out = Command::new(py)
-        .args(["-c", "import fastapi; print(fastapi.__version__)"])
+    let mut cmd = Command::new(py);
+    cmd.args(["-c", "import fastapi; print(fastapi.__version__)"])
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::piped());
+    apply_no_window(&mut cmd);
+    let out = cmd
         .output()
         .map_err(|e| format!("Failed to probe interpreter {py:?}: {e}"))?;
     if out.status.success() {
@@ -128,7 +238,7 @@ fn verify_fastapi(py: &Path) -> Result<(), String> {
 fn python_missing_deps_hint(py: &Path) -> String {
     let py_disp = py.display().to_string();
     format!(
-        "Fix (Git Bash):\n  \"{py_disp}\" -m pip install -r requirements.txt\n  \"{py_disp}\" -m pip install faster-whisper\nOr recreate venv under python-rag (see docs/PACKAGING.md)."
+        "Fix (Git Bash):\n  \"{py_disp}\" -m pip install -r requirements.txt\n  \"{py_disp}\" -m pip install faster-whisper\nOr rebuild resources/python-runtime (see docs/PACKAGING.md)."
     )
 }
 
@@ -139,24 +249,27 @@ fn missing_python_error(rag_dir: &Path) -> String {
     let venv_py = rag_dir.join(".venv").join("bin").join("python");
     format!(
         "No usable Python for backend at {rag_dir:?}.\n\
-         Do not use bare system Python — install a project venv or set RAG_PYTHON.\n\
-         Dev / install (Git Bash):\n\
+         Do not use bare system Python — bundle python-runtime, create a project venv, or set RAG_PYTHON.\n\
+         Packaged build: run `node scripts/build-python-runtime.mjs` before `tauri build`.\n\
+         Dev / fallback (Git Bash):\n\
            cd \"{rag}\"\n\
            python -m venv .venv\n\
            \"{venv}\" -m pip install -r requirements.txt\n\
            \"{venv}\" -m pip install faster-whisper\n\
-         Packaged: set RAG_PYTHON to that venv python, or create .venv inside the bundled python-rag folder.\n\
          Override: RAG_PYTHON=C:/path/to/python.exe  RAG_SIDECAR_DIR=C:/path/to/python-rag",
         rag = rag_dir.display(),
         venv = venv_py.display(),
     )
 }
 
-/// Resolve interpreter: RAG_PYTHON (explicit) or `{rag_dir}/.venv` only.
-/// Never silent-fallback to PATH / Installer Python without fastapi.
-fn resolve_python(rag_dir: &Path) -> Result<PathBuf, String> {
+/// Resolve interpreter precedence:
+///   1. `RAG_PYTHON` (explicit override)
+///   2. Bundled `resource_dir/python-runtime/python.exe`
+///   3. Dev `{rag_dir}/.venv`
+/// Never silent-fallback to PATH / Installer Python.
+fn resolve_python(rag_dir: &Path, resource_dir: Option<&Path>) -> Result<PathBuf, String> {
     if let Ok(p) = std::env::var("RAG_PYTHON") {
-        let pb = PathBuf::from(p.trim());
+        let pb = strip_win_verbatim(PathBuf::from(p.trim()));
         if pb.as_os_str().is_empty() {
             return Err("RAG_PYTHON is empty".into());
         }
@@ -166,13 +279,19 @@ fn resolve_python(rag_dir: &Path) -> Result<PathBuf, String> {
                 missing_python_error(rag_dir)
             ));
         }
-        verify_fastapi(&pb)?;
         eprintln!("[backend] interpreter (RAG_PYTHON): {}", pb.display());
         return Ok(pb);
     }
 
+    if let Some(bundled) = bundled_python(resource_dir) {
+        eprintln!(
+            "[backend] interpreter (bundled python-runtime): {}",
+            bundled.display()
+        );
+        return Ok(bundled);
+    }
+
     if let Some(venv) = venv_python(rag_dir) {
-        verify_fastapi(&venv)?;
         eprintln!("[backend] interpreter (project .venv): {}", venv.display());
         return Ok(venv);
     }
@@ -182,7 +301,7 @@ fn resolve_python(rag_dir: &Path) -> Result<PathBuf, String> {
 
 fn resolve_rag_dir(app: &AppHandle) -> Result<PathBuf, String> {
     if let Ok(p) = std::env::var("RAG_SIDECAR_DIR") {
-        let pb = PathBuf::from(p);
+        let pb = strip_win_verbatim(PathBuf::from(p));
         if is_rag_source_dir(&pb) {
             eprintln!("[backend] rag_dir (RAG_SIDECAR_DIR): {}", pb.display());
             return Ok(pb);
@@ -200,7 +319,7 @@ fn resolve_rag_dir(app: &AppHandle) -> Result<PathBuf, String> {
             cands.push(cwd.join("python-rag"));
             cands.push(cwd.join("assistant").join("python-rag"));
         }
-        if let Ok(res) = app.path().resource_dir() {
+        if let Some(res) = app_resource_dir(app) {
             // target/debug → ../../../python-rag (sibling of src-tauri)
             if let Ok(p) = res
                 .join("..")
@@ -209,17 +328,17 @@ fn resolve_rag_dir(app: &AppHandle) -> Result<PathBuf, String> {
                 .join("python-rag")
                 .canonicalize()
             {
-                cands.push(p);
+                cands.push(strip_win_verbatim(p));
             }
             // resource_dir often = src-tauri → ../python-rag
             if let Ok(p) = res.join("..").join("python-rag").canonicalize() {
-                cands.push(p);
+                cands.push(strip_win_verbatim(p));
             }
         }
     }
 
     // Packaged / prepared resources (may lack .venv until operator creates one)
-    if let Ok(res) = app.path().resource_dir() {
+    if let Some(res) = app_resource_dir(app) {
         cands.push(res.join("python-rag"));
         cands.push(res.join("resources").join("python-rag"));
     }
@@ -248,13 +367,13 @@ fn resolve_rag_dir(app: &AppHandle) -> Result<PathBuf, String> {
 /// Bundled KB seed path for empty SQLite (questions.v2.json or records.jsonl).
 fn resolve_bundled_kb(app: &AppHandle) -> Option<PathBuf> {
     if let Ok(p) = std::env::var("RAG_BUNDLED_KB") {
-        let pb = PathBuf::from(p);
+        let pb = strip_win_verbatim(PathBuf::from(p));
         if pb.is_file() {
             return Some(pb);
         }
     }
     let mut cands: Vec<PathBuf> = Vec::new();
-    if let Ok(res) = app.path().resource_dir() {
+    if let Some(res) = app_resource_dir(app) {
         cands.push(res.join("data").join("questions.v2.json"));
         cands.push(res.join("resources").join("data").join("questions.v2.json"));
         cands.push(res.join("data").join("records.jsonl"));
@@ -268,6 +387,31 @@ fn resolve_bundled_kb(app: &AppHandle) -> Option<PathBuf> {
     cands.push(PathBuf::from("../data/questions.v2.json"));
     cands.push(PathBuf::from("../../data/questions.v2.json"));
     cands.into_iter().find(|p| p.is_file())
+}
+
+/// Bundled models folder containing e.g. `faster-whisper-base.en/model.bin`.
+fn resolve_bundled_models(resource_dir: Option<&Path>) -> Option<PathBuf> {
+    if let Ok(p) = std::env::var("RAG_STT_MODEL_DIR") {
+        let pb = strip_win_verbatim(PathBuf::from(p.trim()));
+        if pb.is_dir() {
+            return Some(pb);
+        }
+    }
+    let mut cands: Vec<PathBuf> = Vec::new();
+    if let Some(res) = resource_dir {
+        cands.push(res.join("models"));
+        cands.push(res.join("resources").join("models"));
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            cands.push(dir.join("models"));
+            cands.push(dir.join("resources").join("models"));
+        }
+    }
+    cands
+        .into_iter()
+        .find(|p| p.is_dir())
+        .map(strip_win_verbatim)
 }
 
 fn data_dir(app: &AppHandle) -> PathBuf {
@@ -465,6 +609,7 @@ fn spawn_backend(
     port: u16,
     token: &str,
     bundled_kb: Option<&Path>,
+    bundled_models: Option<&Path>,
 ) -> Result<Child, String> {
     let mut cmd = Command::new(py);
     cmd.current_dir(rag_dir)
@@ -477,6 +622,7 @@ fn spawn_backend(
         .env("RAG_ALLOW_REMOTE", "0")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    apply_no_window(&mut cmd);
     // Inject LLM keys from OS keyring (never log values)
     if let Some(k) = keyring_get("openrouter_api_key") {
         cmd.env("RAG_OPENROUTER_API_KEY", k);
@@ -489,6 +635,9 @@ fn spawn_backend(
     }
     if let Some(kb) = bundled_kb {
         cmd.env("RAG_BUNDLED_KB", kb);
+    }
+    if let Some(models) = bundled_models {
+        cmd.env("RAG_STT_MODEL_DIR", models);
     }
 
     let mut child = cmd
@@ -655,6 +804,8 @@ fn start_inner(
         }
         *state.inner.lock().unwrap() = Some(SidecarInner {
             child: None,
+            #[cfg(windows)]
+            _job: None,
             owned: false,
             port,
             token: token.clone(),
@@ -674,8 +825,11 @@ fn start_inner(
         });
     }
 
-    let py = resolve_python(&rag_dir)?;
+    let resource_dir = app_resource_dir(app);
+    let py = resolve_python(&rag_dir, resource_dir.as_deref())?;
+    verify_fastapi(&py)?;
     let bundled = resolve_bundled_kb(app);
+    let models_dir = resolve_bundled_models(resource_dir.as_deref());
     let mut child = spawn_backend(
         &py,
         &rag_dir,
@@ -683,7 +837,10 @@ fn start_inner(
         port,
         &token,
         bundled.as_deref(),
+        models_dir.as_deref(),
     )?;
+    #[cfg(windows)]
+    let job = attach_kill_on_close_job(&child);
 
     wait_ready(port, Duration::from_secs(60)).map_err(|e| {
         let _ = child.kill();
@@ -694,6 +851,8 @@ fn start_inner(
     let pid = child.id();
     *state.inner.lock().unwrap() = Some(SidecarInner {
         child: Some(child),
+        #[cfg(windows)]
+        _job: job,
         owned: true,
         port,
         token: token.clone(),
@@ -791,25 +950,33 @@ pub fn auto_start(app: &AppHandle) {
 mod tests {
     use super::*;
     use std::fs;
+    use std::sync::Mutex;
+
+    static ENV_LOCK: Mutex<()> = Mutex::new(());
 
     fn touch_rag_tree(root: &Path) {
         fs::create_dir_all(root.join("app")).unwrap();
         fs::write(root.join("app").join("main.py"), b"# test\n").unwrap();
     }
 
-    fn touch_venv(root: &Path) {
+    fn touch_venv(root: &Path) -> PathBuf {
         #[cfg(windows)]
-        {
-            let p = root.join(".venv").join("Scripts");
-            fs::create_dir_all(&p).unwrap();
-            fs::write(p.join("python.exe"), b"").unwrap();
-        }
+        let p = root.join(".venv").join("Scripts").join("python.exe");
         #[cfg(not(windows))]
-        {
-            let p = root.join(".venv").join("bin");
-            fs::create_dir_all(&p).unwrap();
-            fs::write(p.join("python"), b"").unwrap();
-        }
+        let p = root.join(".venv").join("bin").join("python");
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(&p, b"").unwrap();
+        p
+    }
+
+    fn touch_bundled_runtime(resource_dir: &Path) -> PathBuf {
+        #[cfg(windows)]
+        let p = resource_dir.join("python-runtime").join("python.exe");
+        #[cfg(not(windows))]
+        let p = resource_dir.join("python-runtime").join("bin").join("python");
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(&p, b"").unwrap();
+        p
     }
 
     #[test]
@@ -847,16 +1014,15 @@ mod tests {
     }
 
     #[test]
-    fn resolve_python_errors_without_venv_or_env() {
+    fn resolve_python_errors_without_venv_bundled_or_env() {
+        let _g = ENV_LOCK.lock().unwrap();
         let tmp = std::env::temp_dir().join(format!("ia-rag-novenv-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         touch_rag_tree(&tmp);
-        // Ensure RAG_PYTHON unset for this assertion
         let prev = std::env::var_os("RAG_PYTHON");
         std::env::remove_var("RAG_PYTHON");
-        let err = resolve_python(&tmp).unwrap_err();
+        let err = resolve_python(&tmp, Some(&tmp.join("res"))).unwrap_err();
         assert!(err.contains("No usable Python"), "{err}");
-        assert!(err.contains("venv"), "{err}");
         match prev {
             Some(v) => std::env::set_var("RAG_PYTHON", v),
             None => std::env::remove_var("RAG_PYTHON"),
@@ -866,18 +1032,100 @@ mod tests {
 
     #[test]
     fn missing_rag_python_env_is_explicit() {
+        let _g = ENV_LOCK.lock().unwrap();
         let tmp = std::env::temp_dir().join(format!("ia-rag-misspy-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         touch_rag_tree(&tmp);
         let prev = std::env::var_os("RAG_PYTHON");
         let missing = tmp.join("no-such-python.exe");
         std::env::set_var("RAG_PYTHON", &missing);
-        let err = resolve_python(&tmp).unwrap_err();
+        let err = resolve_python(&tmp, None).unwrap_err();
         assert!(err.contains("missing file"), "{err}");
         match prev {
             Some(v) => std::env::set_var("RAG_PYTHON", v),
             None => std::env::remove_var("RAG_PYTHON"),
         }
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn resolve_python_precedence_env_then_bundled_then_venv() {
+        let _g = ENV_LOCK.lock().unwrap();
+        let tmp = std::env::temp_dir().join(format!("ia-rag-order-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let rag = tmp.join("python-rag");
+        let res = tmp.join("res");
+        let env_py = tmp.join("custom-python.exe");
+        touch_rag_tree(&rag);
+        fs::write(&env_py, b"").unwrap();
+        let bundled = touch_bundled_runtime(&res);
+        let venv = touch_venv(&rag);
+
+        let prev = std::env::var_os("RAG_PYTHON");
+
+        // 1. RAG_PYTHON wins when present alongside bundled + venv
+        std::env::set_var("RAG_PYTHON", &env_py);
+        assert_eq!(resolve_python(&rag, Some(&res)).unwrap(), env_py);
+
+        // 2. Without RAG_PYTHON, bundled resource_dir/python-runtime wins over venv
+        std::env::remove_var("RAG_PYTHON");
+        assert_eq!(resolve_python(&rag, Some(&res)).unwrap(), bundled);
+
+        // 3. Without bundled runtime, falls back to dev .venv
+        assert_eq!(resolve_python(&rag, Some(&tmp.join("empty-res"))).unwrap(), venv);
+        assert_eq!(resolve_python(&rag, None).unwrap(), venv);
+
+        match prev {
+            Some(v) => std::env::set_var("RAG_PYTHON", v),
+            None => std::env::remove_var("RAG_PYTHON"),
+        }
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn strip_win_verbatim_normalizes_unc_prefixes() {
+        assert_eq!(
+            strip_win_verbatim(PathBuf::from(r"\\?\D:\Projects\models")),
+            PathBuf::from(r"D:\Projects\models")
+        );
+        assert_eq!(
+            strip_win_verbatim(PathBuf::from(r"\\?\UNC\server\share\models")),
+            PathBuf::from(r"\\server\share\models")
+        );
+        assert_eq!(
+            strip_win_verbatim(PathBuf::from(r"D:\Projects\models")),
+            PathBuf::from(r"D:\Projects\models")
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn kill_on_close_job_terminates_child_on_drop() {
+        let mut child = Command::new("cmd")
+            .args(["/c", "set /p _wait="])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let job = attach_kill_on_close_job(&child).expect("job object should attach");
+        assert!(child.try_wait().unwrap().is_none());
+        drop(job);
+        let start = Instant::now();
+        let exited = loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                break Some(status);
+            }
+            if start.elapsed() > Duration::from_secs(3) {
+                break None;
+            }
+            thread::sleep(Duration::from_millis(20));
+        };
+        if exited.is_none() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+        assert!(exited.is_some(), "child should terminate when JobGuard drops");
     }
 }

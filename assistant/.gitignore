@@ -4,6 +4,9 @@ dist
 .env.local
 *.local
 src-tauri/target
+src-tauri/resources/python-runtime/
+src-tauri/resources/models/
+.cache/
 
 .venv/
 __pycache__/

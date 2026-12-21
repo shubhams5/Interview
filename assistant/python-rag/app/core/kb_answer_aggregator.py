@@ -10,7 +10,10 @@ from app.core.normalize import fingerprint_question, normalize_transcript
 from app.core.retrieval_engine import (
     BARE_TECH_NAMES,
     bare_tech_covered,
+    comparison_record_covers,
     covers_concept_in_title,
+    is_what_is_query,
+    question_head_matches_concept,
 )
 from app.core.spoken_terms import abbreviation_variants
 from app.schemas.retrieval import Candidate, RetrievalDiagnostics
@@ -225,6 +228,9 @@ def _covers_concept_soft(
         return False
     if concept_l in BARE_TECH_NAMES:
         return bare_tech_covered(c.question, list(c.aliases or []), concept_l)
+    comp_match = comparison_record_covers(c.question, list(c.aliases or []), concept_l)
+    if comp_match is not None:
+        return comp_match
     if covers_concept_in_title(_cand_as_rec(c), concept_l):
         return True
     title = _title_blob(c)
@@ -515,6 +521,42 @@ def _assess_sufficiency(
         return False, False, "primary misaligned with query qualifiers", coverage
     if not _aligned_with_concept_family(diag, primary):
         return False, False, "primary outside concept family", coverage
+
+    # 'What is X?' style definition queries require X to be the head concept
+    # of primary's question or one of its aliases — never merely inside it.
+    if (
+        diag.intent == "definition"
+        and concepts
+        and is_what_is_query(_diag_query(diag))
+    ):
+        if (
+            not covered
+            and not (diag.exact_match_id and primary.id == diag.exact_match_id)
+            and not primary.concepts_covered
+        ):
+            return False, False, f"concepts not covered: {', '.join(missing)}", coverage
+
+        head_candidates = list(concepts)
+        for q in diag.qualifiers or []:
+            ql = str(q).strip().lower()
+            if not ql:
+                continue
+            for c in concepts:
+                cl = str(c).strip().lower()
+                if cl and ql not in cl:
+                    head_candidates.append(f"{ql} {cl}")
+
+        head_match = any(
+            question_head_matches_concept(primary.question, list(primary.aliases or []), hc)
+            for hc in head_candidates
+        )
+        if not head_match:
+            return (
+                False,
+                True,
+                "definition concept is not head of evidence question/aliases — LLM synthesis",
+                coverage,
+            )
 
     # Exact / alias — keep match, do not override completeness
     if diag.exact_match_id and primary.id == diag.exact_match_id:

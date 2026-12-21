@@ -55,6 +55,9 @@ assistant/public/kb/records.jsonl
 **/llm_secrets.json
 
 /assistant/src-tauri/target/
+assistant/src-tauri/resources/python-runtime/
+assistant/src-tauri/resources/models/
+assistant/.cache/
 
 assistant/package.json
 assistant/package-lock.json

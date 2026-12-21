@@ -236,7 +236,7 @@ fn set_overlay_visible(window: WebviewWindow, visible: bool) -> Result<(), Strin
     if visible {
         window.show().map_err(|e| e.to_string())?;
         let _ = window.unminimize();
-        window.set_focus().map_err(|e| e.to_string())?;
+        let _ = window.set_focus();
         reapply_opacity(&window);
     } else {
         window.hide().map_err(|e| e.to_string())?;
@@ -434,14 +434,14 @@ fn register_shortcuts(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>>
                     return;
                 }
                 let mods = Modifiers::CONTROL | Modifiers::SHIFT;
-                let vis = Shortcut::new(Some(mods), Code::KeyA);
-                let click = Shortcut::new(Some(mods), Code::Space);
-                let listen = Shortcut::new(Some(mods), Code::KeyS);
-                let more_detail = Shortcut::new(Some(mods), Code::KeyD);
-                let clear = Shortcut::new(Some(mods), Code::KeyX);
-                let settings = Shortcut::new(Some(mods), Code::Comma);
-                let scroll_up = Shortcut::new(Some(mods), Code::ArrowUp);
-                let scroll_down = Shortcut::new(Some(mods), Code::ArrowDown);
+                let vis = Shortcut::new(Some(mods), Code::Backslash);
+                let click = Shortcut::new(Some(mods), Code::KeyT);
+                let listen = Shortcut::new(Some(mods), Code::KeyL);
+                let more_detail = Shortcut::new(Some(mods), Code::KeyK);
+                let clear = Shortcut::new(Some(mods), Code::Backspace);
+                let settings = Shortcut::new(Some(mods), Code::Semicolon);
+                let scroll_up = Shortcut::new(Some(mods), Code::PageUp);
+                let scroll_down = Shortcut::new(Some(mods), Code::PageDown);
                 let exit = Shortcut::new(Some(mods), Code::KeyQ);
 
                 if shortcut == &vis {
@@ -474,14 +474,14 @@ fn register_shortcuts(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>>
 
     let gs = app.global_shortcut();
     for code in [
-        Code::KeyA,
-        Code::Space,
-        Code::KeyS,
-        Code::KeyD,
-        Code::KeyX,
-        Code::Comma,
-        Code::ArrowUp,
-        Code::ArrowDown,
+        Code::Backslash,
+        Code::KeyT,
+        Code::KeyL,
+        Code::KeyK,
+        Code::Backspace,
+        Code::Semicolon,
+        Code::PageUp,
+        Code::PageDown,
         Code::KeyQ,
     ] {
         if let Err(err) = gs.register(Shortcut::new(Some(mods), code)) {

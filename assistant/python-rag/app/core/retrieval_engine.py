@@ -428,6 +428,65 @@ BARE_TECH_NAMES = frozenset(
     }
 )
 
+def comparison_sides(text: str) -> list[str]:
+    """Extract normalized compared sides from a comparison question, or [] if not one."""
+    t_norm = normalize_transcript(text or "").lower().strip()
+    if not t_norm or not re.search(
+        r"\b(vs\.?|versus|compare|difference|differences|differ)\b", t_norm
+    ):
+        return []
+    chunk = re.sub(
+        r"^(?:what(?:'s|\s+is|\s+are)\s+(?:the\s+)?|how\s+do(?:es)?\s+|when\s+(?:do\s+you\s+)?use\s+)",
+        "",
+        t_norm,
+    )
+    chunk = re.sub(r"^(?:compare\s+|differences?\s+between\s+)", "", chunk)
+    chunk = _HEAD_IN_QUAL_RE.sub("", chunk.strip(" ?.")).strip()
+    chunk = re.sub(r"\b(?:differ|used|work)\b[?.!]*$", "", chunk).strip(" ?.")
+    return [
+        s.strip(" ?.")
+        for s in re.split(r"\bvs\.?\b|\bversus\b|\bdiffer\s+from\b|\band\b|,", chunk)
+        if s.strip(" ?.")
+    ]
+
+
+def comparison_record_covers(
+    question: str, aliases: list[str], concept_l: str
+) -> Optional[bool]:
+    """
+    If `question` is a comparison ('A vs B'), return True/False strictly based on
+    whether `concept_l` matches a compared side or alias; return None if not a comparison.
+    Prevents a subtopic comparison ('page router vs app router in nextjs') from
+    matching an unrelated concept ('next.js react') via tags/topic/qualifier.
+    """
+    sides = comparison_sides(question)
+    if not sides:
+        return None
+    cfp = fingerprint_question(concept_l)
+    for text in (question, *aliases):
+        tl = normalize_transcript(str(text or "")).lower().strip()
+        if tl == concept_l or (cfp and fingerprint_question(tl) == cfp):
+            return True
+    variants = [v.lower() for v in abbreviation_variants(concept_l) if v.strip()]
+    meaningful = _meaningful_tokens(concept_l)
+    non_tech = [t for t in meaningful if t not in BARE_TECH_NAMES]
+    for side in sides:
+        sfp = fingerprint_question(side)
+        if side == concept_l or (cfp and sfp == cfp):
+            return True
+        if any(v == side or (fingerprint_question(v) and fingerprint_question(v) == sfp) for v in variants):
+            return True
+        side_toks = set(_tokens(side))
+        if meaningful and concept_l not in BARE_TECH_NAMES:
+            if all(_soft_present(m, side_toks, side) for m in meaningful):
+                return True
+            # e.g. "Node.js cluster" vs "Cluster vs Worker Threads?" (topic=Node.js):
+            # let normal title/tag matching verify the tech qualifier if core tokens match a side.
+            if non_tech and all(_soft_present(m, side_toks, side) for m in non_tech):
+                return None
+    return False
+
+
 def bare_tech_covered(question: str, aliases: list[str], concept_l: str) -> bool:
     """
     For bare technology concepts (e.g. 'next.js', 'react'), require the record
@@ -453,18 +512,8 @@ def bare_tech_covered(question: str, aliases: list[str], concept_l: str) -> bool
 
     # Comparison questions where the technology itself is one of the compared sides
     for text in (question, *aliases):
-        t_norm = normalize_transcript(text or "").lower().strip()
-        if not t_norm or not re.search(r"\b(vs\.?|versus|compare|difference|differ)\b", t_norm):
-            continue
-        chunk = re.sub(
-            r"^(?:what\s+is\s+(?:the\s+)?|how\s+do\s+|compare\s+|difference\s+between\s+)",
-            "",
-            t_norm,
-        )
-        chunk = re.sub(r"\b(?:differ|used|work)\b[?.!]*$", "", chunk).strip(" ?.")
-        for side in re.split(r"\bvs\.?\b|\bversus\b|\band\b|,", chunk):
-            s = side.strip(" ?.")
-            if s == concept_l or (cfp and fingerprint_question(s) == cfp):
+        for side in comparison_sides(text or ""):
+            if side == concept_l or (cfp and fingerprint_question(side) == cfp):
                 return True
 
     return False
@@ -543,6 +592,12 @@ def _covers_concept_title_single(rec: dict[str, Any], concept_l: str) -> bool:
 
     if concept_l in BARE_TECH_NAMES:
         return bare_tech_covered(rec.get("question") or "", list(rec.get("aliases") or []), concept_l)
+
+    comp_match = comparison_record_covers(
+        rec.get("question") or "", list(rec.get("aliases") or []), concept_l
+    )
+    if comp_match is not None:
+        return comp_match
 
     title_parts = [question, topic, " ".join(aliases), " ".join(subtopics), " ".join(tags)]
     title_hay = " ".join(title_parts)
@@ -630,6 +685,11 @@ def covers_concept(rec: dict[str, Any], concept: str) -> bool:
     concept_l = normalize_transcript(concept or "").strip().lower()
     if not concept_l:
         return False
+    comp_match = comparison_record_covers(
+        rec.get("question") or "", list(rec.get("aliases") or []), concept_l
+    )
+    if comp_match is not None:
+        return comp_match
     if covers_concept_in_title(rec, concept_l):
         return True
 
@@ -651,6 +711,85 @@ def covers_concept(rec: dict[str, Any], concept: str) -> bool:
             if len(v_meaningful) == 1 and v_meaningful[0] in _WEAK_ANSWER_CONCEPTS:
                 return False
             return True
+    return False
+
+
+_WHAT_IS_QUERY_RE = re.compile(r"^\s*(?:what(?:'s|\s+is|\s+are)|define)\s+", re.I)
+_HEAD_LEAD_RE = re.compile(
+    r"^(?:what(?:'s|\s+is|\s+are)|explain(?:\s+how)?|describe(?:\s+how)?|define|"
+    r"how\s+does|how\s+do)\s+(?:(?:a|an|the)\s+)?",
+    re.I,
+)
+_HEAD_IN_QUAL_RE = re.compile(
+    r"\s+in\s+(?:next\.?js|nextjs|node\.?js|nodejs|express\.?js|expressjs|"
+    r"java\s*script|js|type\s*script|react(?:\.?js)?|reactjs|python|"
+    r"nest\.?js|nestjs|kubernetes|k8s|mongo(?:db)?|postgres(?:ql)?|sql)\s*$",
+    re.I,
+)
+_NON_DEF_QUESTION_RE = re.compile(
+    r"^(?:why|when|where)\b|\b(?:vs\.?|versus|compare|difference|differences|differ|troubleshoot)\b",
+    re.I,
+)
+
+
+def is_what_is_query(text: str) -> bool:
+    return bool(_WHAT_IS_QUERY_RE.match(normalize_transcript(text or "").strip()))
+
+
+def _question_heads(text: str) -> list[str]:
+    s = normalize_transcript(text or "").lower().strip(" ?.!")
+    if not s or _NON_DEF_QUESTION_RE.search(s):
+        return []
+    s = _HEAD_LEAD_RE.sub("", s).strip()
+    s = re.sub(r"\s+overview$", "", s).strip()
+    s = re.sub(r"\s+work(?:\s+end-to-end)?$", "", s).strip()
+    raw_head = re.sub(r"\s+", " ", s).strip(" ?.!")
+    heads = [raw_head] if raw_head else []
+    stripped_qual = _HEAD_IN_QUAL_RE.sub("", raw_head).strip()
+    if stripped_qual and stripped_qual != raw_head:
+        heads.append(stripped_qual)
+    return heads
+
+
+def question_head_matches_concept(
+    question: str, aliases: list[str], concept: str
+) -> bool:
+    """
+    True only when `concept` is the head subject of `question` or one of its `aliases`
+    (not a comparison/rationale question or a subtopic scoped 'in <concept>').
+    """
+    concept_l = normalize_transcript(concept or "").strip().lower()
+    if not concept_l:
+        return False
+    concept_variants: set[str] = set()
+    concept_fps: set[str] = set()
+    for v in abbreviation_variants(concept_l):
+        vl = v.lower().strip()
+        concept_variants.add(vl)
+        concept_variants.update(_token_variants(vl))
+        fp = fingerprint_question(vl)
+        if fp:
+            concept_fps.add(fp)
+
+    for text in (question, *aliases):
+        if not text:
+            continue
+        for head in _question_heads(str(text)):
+            for hv in abbreviation_variants(head):
+                hl = hv.lower().strip()
+                if hl in concept_variants:
+                    return True
+                hfp = fingerprint_question(hl)
+                if hfp and hfp in concept_fps:
+                    return True
+                htoks = _tokens(hl)
+                ctoks = _tokens(concept_l)
+                if (
+                    len(htoks) == 1
+                    and len(ctoks) == 1
+                    and (htoks[0] in _token_variants(ctoks[0]) or ctoks[0] in _token_variants(htoks[0]))
+                ):
+                    return True
     return False
 
 

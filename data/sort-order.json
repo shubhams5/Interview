@@ -1,9 +1,8 @@
 {
   "topicOrder": [
-    "First Round Strategy",
-    "First Round Intro",
-    "Current Project",
-    "AI Experience",
+    "Introduction",
+    "CI Manager — Tensai",
+    "AI ServiceNow RAG Project",
     "JavaScript",
     "Node js",
     "NestJS",
@@ -17,6 +16,7 @@
     "DevOps",
     "System Design",
     "Coding",
+    "First Round Strategy",
     "HR Behavioral",
     "Questions to Ask Interviewers"
   ],
@@ -87,30 +87,6 @@
       "Objective and Mindset",
       "Interview Behavior"
     ],
-    "First Round Intro": [
-      "Two Minute Introduction",
-      "Resume Walkthrough"
-    ],
-    "Current Project": [
-      "Project Deep Dive",
-      "Platform Modules",
-      "MetaOps and Optimization",
-      "Tenant Onboarding"
-    ],
-    "AI Experience": [
-      "AI Discussion",
-      "Pipeline Components",
-      "ServiceNow RAG Architecture",
-      "ServiceNow RAG Ingestion",
-      "ServiceNow RAG Document Processing",
-      "ServiceNow RAG Embeddings",
-      "ServiceNow RAG Retrieval",
-      "ServiceNow RAG Generation",
-      "ServiceNow RAG Operations",
-      "RAG Architecture and Evaluation",
-      "AI-Assisted Development",
-      "Python and FastAPI"
-    ],
     "JavaScript": [
       "JavaScript Execution",
       "Core JavaScript",
@@ -165,9 +141,80 @@
       "Frontend Testing",
       "Delivery, Git and Reviews",
       "REST API Integration"
+    ],
+    "Introduction": [
+      "Tell Me About Yourself"
+    ],
+    "CI Manager — Tensai": [
+      "Overview and Contribution",
+      "Workflow and Automation",
+      "Integrations and Challenges"
+    ],
+    "AI ServiceNow RAG Project": [
+      "Overview and Architecture",
+      "Embeddings, Storage and Chunking",
+      "Retrieval, Optimization and Evaluation"
     ]
   },
   "questionOrder": [
+    {
+      "topic": "Introduction",
+      "category": "Tell Me About Yourself",
+      "questions": [
+        "Tell me about yourself."
+      ]
+    },
+    {
+      "topic": "CI Manager — Tensai",
+      "category": "Overview and Contribution",
+      "questions": [
+        "Explain the CI Manager project and its business purpose.",
+        "What exactly was your contribution to CI Manager?"
+      ]
+    },
+    {
+      "topic": "CI Manager — Tensai",
+      "category": "Workflow and Automation",
+      "questions": [
+        "Explain the complete CI onboarding and maintenance workflow.",
+        "How did you automate manual operational activities?",
+        "How did you achieve and justify the 60% reduction in manual work?"
+      ]
+    },
+    {
+      "topic": "CI Manager — Tensai",
+      "category": "Integrations and Challenges",
+      "questions": [
+        "How did you integrate ServiceNow and Elasticsearch?",
+        "What were the major technical challenges and how did you solve them?"
+      ]
+    },
+    {
+      "topic": "AI ServiceNow RAG Project",
+      "category": "Overview and Architecture",
+      "questions": [
+        "Explain your AI-powered ServiceNow RAG project.",
+        "Explain the complete architecture from ingestion to answer generation."
+      ]
+    },
+    {
+      "topic": "AI ServiceNow RAG Project",
+      "category": "Embeddings, Storage and Chunking",
+      "questions": [
+        "Which fields did you use for embedding and why?",
+        "Where did you store vector data?",
+        "How did you chunk KB documents while preserving parent-document relationships?"
+      ]
+    },
+    {
+      "topic": "AI ServiceNow RAG Project",
+      "category": "Retrieval, Optimization and Evaluation",
+      "questions": [
+        "Why did you use ELSER, and what was OpenAI's role?",
+        "How did you optimize retrieval, vectorization and summarization?",
+        "How did you evaluate answer quality and prevent hallucinations?"
+      ]
+    },
     {
       "topic": "Node js",
       "category": "API Design and Security",

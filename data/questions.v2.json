@@ -1,777 +1,252 @@
 [
   {
-    "id": "first-round-strategy-objective-and-mindset-ef7da90",
-    "topic": "First Round Strategy",
-    "category": "Objective and Mindset",
-    "question": "What is the main objective for the first technical round?",
-    "answer": "The objective is to clear the first round confidently by demonstrating communication, ownership, technical fundamentals, and problem-solving across project, architecture, coding, and behavioral discussions.",
-    "difficulty": "Medium",
-    "tags": [
-      "First Round Strategy"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "data/questions-data.js",
-    "createdAt": "2026-12-17T19:01:18.684Z",
-    "updatedAt": "2026-12-17T19:01:18.684Z"
-  },
-  {
-    "id": "first-round-strategy-objective-and-mindset-f2b4533",
-    "topic": "First Round Strategy",
-    "category": "Objective and Mindset",
-    "question": "What do interviewers evaluate more than memorization?",
-    "answer": "They prioritize communication, problem solving, technical fundamentals, project ownership, and system design thinking far more than memorized definitions.",
-    "difficulty": "Medium",
-    "tags": [
-      "First Round Strategy"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "data/questions-data.js",
-    "createdAt": "2026-12-17T19:01:18.684Z",
-    "updatedAt": "2026-12-17T19:01:18.684Z"
-  },
-  {
-    "id": "first-round-strategy-objective-and-mindset-cededeb",
-    "topic": "First Round Strategy",
-    "category": "Objective and Mindset",
-    "question": "How should you frame most answers as a senior engineer?",
-    "answer": "Use Problem -> Approach -> Implementation -> Result. Lead with business problem and measurable impact, not tool names.",
-    "difficulty": "Medium",
-    "tags": [
-      "First Round Strategy"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "data/questions-data.js",
-    "createdAt": "2026-12-17T19:01:18.684Z",
-    "updatedAt": "2026-12-17T19:01:18.684Z"
-  },
-  {
-    "id": "first-round-strategy-interview-behavior-5f413cb",
-    "topic": "First Round Strategy",
-    "category": "Interview Behavior",
-    "question": "How should you handle unknown questions?",
-    "answer": "Do not stop at 'I do not know'. Say you have not implemented it directly and explain your reasoning based on fundamentals and similar production scenarios.",
-    "difficulty": "Medium",
-    "tags": [
-      "First Round Strategy"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "data/questions-data.js",
-    "createdAt": "2026-12-17T19:01:18.684Z",
-    "updatedAt": "2026-12-17T19:01:18.684Z"
-  },
-  {
-    "id": "first-round-strategy-interview-behavior-f5d5e00",
-    "topic": "First Round Strategy",
-    "category": "Interview Behavior",
-    "question": "What answer duration works best in first round interviews?",
-    "answer": "Keep most answers to 30-60 seconds, then pause and let the interviewer drive follow-up depth.",
-    "difficulty": "Medium",
-    "tags": [
-      "First Round Strategy"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "data/questions-data.js",
-    "createdAt": "2026-12-17T19:01:18.684Z",
-    "updatedAt": "2026-12-17T19:01:18.684Z"
-  },
-  {
-    "id": "first-round-strategy-interview-behavior-3d0161b",
-    "topic": "First Round Strategy",
-    "category": "Interview Behavior",
-    "question": "What is the golden rule while explaining technical work?",
-    "answer": "Never explain technology in isolation. Explain Problem -> Solution -> Result with impact.",
-    "difficulty": "Medium",
-    "tags": [
-      "First Round Strategy"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "data/questions-data.js",
-    "createdAt": "2026-12-17T19:01:18.684Z",
-    "updatedAt": "2026-12-17T19:01:18.684Z"
-  },
-  {
     "id": "first-round-intro-two-minute-introduction-gs4rpi",
-    "topic": "First Round Intro",
-    "category": "Two Minute Introduction",
+    "topic": "Introduction",
+    "category": "Tell Me About Yourself",
     "question": "Tell me about yourself.",
-    "answer": "I am a Senior Software Engineer with around six years of full-stack experience, mainly in Node.js, NestJS, TypeScript, React, and PostgreSQL. At Hexaware, I work on Tensai V3, a multi-tenant enterprise IT operations and ITSM analytics platform built on a React frontend and NestJS microservices, integrated with ServiceNow and Elasticsearch. My work covers backend APIs, ServiceNow query performance optimization, and CI Manager, a self-service module that automated CI onboarding, maintenance updates, and ServiceNow task closure and cut manual effort by around 60%. I have also built a ServiceNow knowledge-base RAG service using FastAPI, Elasticsearch ELSER, and an LLM, plus personal LLM automation projects. I am now looking for larger technical challenges with stronger architecture ownership.",
+    "answer": "I'm a Senior Software Engineer with over 7 years of experience in full-stack development, primarily working with JavaScript, TypeScript, Node.js, NestJS, React and PostgreSQL.\n\nCurrently, I'm working at Hexaware Technologies, where I've been involved in developing Tensai, an enterprise IT operations and analytics platform. One of my key areas of contribution has been CI Manager, also known as Meta Ops, where I worked on automating configuration item onboarding, maintenance workflows, bulk operations and ServiceNow task management. This involved building backend APIs, integrating with ServiceNow and Elasticsearch, and improving operational efficiency.\n\nApart from my enterprise project experience, I've also worked on a separate AI-powered ServiceNow Knowledge Base RAG solution. I worked on the document ingestion pipeline, knowledge processing, chunking, Elasticsearch-based retrieval using ELSER, and LLM integration to generate context-aware answers from knowledge articles.\n\nMy core strength is backend and full-stack engineering, particularly API development, integrations, database optimization and building scalable applications. I'm now looking for an opportunity where I can take greater technical ownership and work on challenging backend and cloud-native systems.",
     "difficulty": "Easy",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "first-round-intro-two-minute-introduction-8ibdyp",
-    "topic": "First Round Intro",
-    "category": "Two Minute Introduction",
-    "question": "How should you summarize your current project in intro round?",
-    "answer": "Tensai V3 gives enterprise customers role-scoped dashboards for IT operations, ITSM analytics, AIOps, CMDB governance, and automation ROI, pulling data from ServiceNow and Elasticsearch. It is a React frontend with NestJS microservices and PostgreSQL schema-per-tenant isolation. I contributed to modules such as CI Manager, AIOps Maps, Automation Scorecard, Service Insights, and Delivery Health, mainly on backend APIs, ServiceNow query optimization, and automation. Keep it to 30-60 seconds and end with the measurable impact.",
-    "difficulty": "Medium",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "first-round-intro-resume-walkthrough-1gul1gk",
-    "topic": "First Round Intro",
-    "category": "Resume Walkthrough",
-    "question": "Walk me through your resume.",
-    "answer": "I have around six years of experience. Currently at Hexaware I work on Tensai V3, an enterprise IT operations platform, covering CI Manager automation, ServiceNow-backed dashboards, and performance work, and I built a ServiceNow knowledge-base RAG service. Before that, I worked at Reliance Nippon Life Insurance on onboarding systems including Video KYC and DigiLocker integration. Earlier I worked on full-stack products like e-commerce, LMS, and billing systems. My stack includes Node.js, NestJS, React, PostgreSQL, MongoDB, Docker, and Kubernetes, and recently I have also worked with RAG and local LLMs.",
-    "difficulty": "Medium",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "first-round-intro-resume-walkthrough-1sptbg1",
-    "topic": "First Round Intro",
-    "category": "Resume Walkthrough",
-    "question": "What are your current responsibilities?",
-    "answer": "On Tensai V3 I handle API design and backend features in NestJS microservices, ServiceNow and Elasticsearch query optimization, production debugging, code reviews, frontend collaboration in React, and architecture discussions on topics like multi-tenancy and ServiceNow integration.",
-    "difficulty": "Easy",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "first-round-intro-resume-walkthrough-1aro8fy",
-    "topic": "First Round Intro",
-    "category": "Resume Walkthrough",
-    "question": "Do you work independently end-to-end?",
-    "answer": "Yes—across my ~6 years as a full-stack engineer I've owned features end to end from requirement clarification and schema/API design through NestJS/Node.js backend, React/Next.js frontend, automated tests, Docker/Kubernetes CI/CD, and production debugging. At the same time, I collaborate closely with product, QA, and DevOps through written contracts and code reviews so nothing happens in a silo.",
-    "difficulty": "Medium",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "TENSAI-001",
-    "topic": "Current Project",
-    "category": "Project Deep Dive",
-    "question": "Can you give an overview of Tensai V3's business purpose and overall technical architecture?",
-    "answer": "Tensai V3 is a multi-tenant enterprise IT operations platform covering ITSM analytics, AIOps, CMDB governance and automation ROI. It pulls data from ServiceNow, Elasticsearch, automation orchestrators, cloud providers and security tools into role- and business-unit-scoped dashboards. Architecturally it is a single-page React frontend over a set of backend services. Each service owns one concern: identity and tenant provisioning, widget orchestration over domain connectors, search access, a resilient ServiceNow gateway, notifications and an AI assistant. Data is isolated per tenant at the database schema level, secrets come from a managed vault, and cached authorization keeps requests fast.",
-    "difficulty": "Hard",
     "tags": [
-      "architecture",
-      "microservices",
-      "nestjs",
-      "react",
-      "multi-tenancy",
-      "Platform Topology"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "web/package.json",
-      "authentication-service/src/main.ts",
-      "data-integration-service/src/main.ts",
-      "elk-service/src/main.ts",
-      "service-now-service/src/main.ts",
-      "product-companion-service/src/main.ts",
-      "notification-service/src/main.ts",
-      "secureworks-service/src/main.ts"
-    ],
-    "source": "tensai",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "TENSAI-002",
-    "topic": "Current Project",
-    "category": "Project Deep Dive",
-    "question": "How does Tensai V3 route and execute System View widgets versus Custom or 360 View widgets?",
-    "answer": "Two widget paths share one orchestration layer, kept separate on purpose. Curated System View dashboards each map to a dedicated connector that applies domain-specific aggregation and business rules on top of tenant configuration. Custom, BYOD and 360 View widgets are configuration-driven: each widget stores its data source and a transform spec, and a generic connector fetches the data and applies that spec. Curated dashboards can carry complex domain logic, while customer-defined widgets can be added without a code release.",
-    "difficulty": "Hard",
-    "tags": [
-      "widget-pipeline",
-      "connector-pattern",
-      "system-view",
-      "custom-view",
-      "Widget Orchestration"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "data-integration-service/src/controllers/data-integration-controller.ts",
-      "data-integration-service/src/services/data-integration.service.ts",
-      "data-integration-service/src/connectors/system-view-connector.ts",
-      "data-integration-service/src/connectors/custom-view-connector.ts"
-    ],
-    "source": "tensai",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "current-project-project-deep-dive-3d6f60b",
-    "topic": "Current Project",
-    "category": "Project Deep Dive",
-    "question": "Tell me about your current project.",
-    "answer": "I am working on an Enterprise AI Operations platform that helps customers monitor IT infrastructure, automate operational workflows, and gain AI-driven insights. It includes microservices for authentication, configuration, ingestion, notifications, reporting, and AI services. I mainly contribute to backend services using NestJS and TypeScript, and support frontend modules where needed.",
-    "difficulty": "Medium",
-    "tags": [
-      "Current Project"
+      "introduction",
+      "summary",
+      "tensai",
+      "ci-manager",
+      "rag"
     ],
     "companies": [],
     "code": "",
     "references": [],
-    "source": "data/questions-data.js",
-    "createdAt": "2026-12-17T19:01:18.684Z",
-    "updatedAt": "2026-12-17T19:01:18.684Z"
-  },
-  {
-    "id": "current-project-project-deep-dive-4de7cac",
-    "topic": "Current Project",
-    "category": "Project Deep Dive",
-    "question": "Explain the architecture.",
-    "answer": "The platform uses microservices with clear service boundaries. Frontend communicates through REST APIs. Services integrate with PostgreSQL, Elasticsearch, and external systems where needed. Deployments are containerized with Docker and automated through CI/CD.",
-    "difficulty": "Medium",
-    "tags": [
-      "Current Project"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "data/questions-data.js",
-    "createdAt": "2026-12-17T19:01:18.684Z",
-    "updatedAt": "2026-12-17T19:01:18.684Z"
-  },
-  {
-    "id": "current-project-project-deep-dive-229cd32",
-    "topic": "Current Project",
-    "category": "Project Deep Dive",
-    "question": "Why microservices for this system?",
-    "answer": "In Tensai, different modules had distinct scaling, integration, and security profiles—for example, heavy ServiceNow/Elastic ingestion pipelines, real-time AIOps widgets, MetaOps automation, and tenant-scoped dashboards. Splitting services along those domain boundaries let us scale ingestion workers independently, isolate third-party API failures, and deploy module updates without risking unrelated dashboards.",
-    "difficulty": "Medium",
-    "tags": [
-      "Current Project"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "data/questions-data.js",
-    "createdAt": "2026-12-17T19:01:18.684Z",
-    "updatedAt": "2026-12-17T19:01:18.684Z"
-  },
-  {
-    "id": "prep-res-python-vs-nodejs",
-    "topic": "Current Project",
-    "category": "Project Deep Dive",
-    "question": "Your RAG project is in Python and your other work is in Node.js. How do you compare the two for backend work?",
-    "answer": "Node.js is a strong choice for input and output heavy APIs, real-time features and backends that share TypeScript types with the frontend, and it has a very large package ecosystem. Python is the natural choice for AI and data work because of its machine learning libraries, and FastAPI gives it type-checked, asynchronous APIs with automatic documentation. The main technical difference is that both run one thread of application code at a time for most work, Node because of its event loop and Python because of the global interpreter lock, so CPU-heavy work needs separate processes, worker threads or a queue in either language. I would choose by the problem and the team, and it is common to run a Node API in front of a Python AI service that communicates over HTTP or a queue.",
-    "difficulty": "Medium",
-    "tags": [
-      "Python",
-      "Node.js",
-      "Architecture"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
+    "source": "interview-flow",
     "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "TENSAI-009",
-    "topic": "Current Project",
-    "category": "Platform Modules",
-    "question": "How was AIOps Maps Overview implemented across the frontend and backend, including customer-specific features?",
-    "answer": "AIOps Maps Overview shows infrastructure health on a world map. Tenant configuration decides whether the tab appears, so customer-specific features ship without forking the product. The backend runs several independent search queries in parallel for host locations, server locations, active incidents, and site and vessel metadata, then correlates down hosts with open incidents. A second map covers SD-WAN health and is parallelised the same way. The frontend draws health-coloured markers on an interactive geographic chart with zoom and export, and handles maritime customers with vessel markers.",
-    "difficulty": "Hard",
-    "tags": [
-      "aiops",
-      "maps-overview",
-      "amcharts",
-      "elasticsearch",
-      "parallelism",
-      "AIOps Maps Overview"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "web/src/views/dashboards/aiops_insights/MapsOverviewTab.jsx",
-      "web/src/views/dashboards/aiops_insights/components/MapsChart.jsx",
-      "web/src/views/dashboards/aiops_insights/multiMapView/MultiMapView.jsx",
-      "web/src/views/dashboards/aiops_insights/multiMapView/DrillDownMap.jsx",
-      "web/src/views/dashboards/aiops_insights/multiMapView/MapIncidents.jsx",
-      "web/src/config/tenantWidgetConfig.js",
-      "data-integration-service/src/services/aiops-insights.service.part6.ts"
-    ],
-    "source": "tensai",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "TENSAI-010",
-    "topic": "Current Project",
-    "category": "Platform Modules",
-    "question": "How do Automation Scorecard and Bot Drilldown route between IntegrationHub and Airflow, and how are ROI metrics calculated?",
-    "answer": "The scorecard uses a factory keyed by each tenant's orchestrator. Tenants on IntegrationHub and tenants on Airflow get different data-access services that both feed one shared scorecard model. That model combines execution history with bot configuration such as manual hours and labour rates, then derives the ROI figures. Cost saved is manual hours times the rate. Time saved is total manual hours converted to seconds. Effort reduced compares the manual baseline against the automated mean time to resolve. Airflow history is read in pages, so large histories do not load at once.",
-    "difficulty": "Hard",
-    "tags": [
-      "automation-scorecard",
-      "bot-drilldown",
-      "factory-pattern",
-      "roi",
-      "airflow",
-      "Automation Scorecard & Bot Drilldown"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "data-integration-service/src/connectors/scorecard-insights-connector.ts",
-      "data-integration-service/src/services/scorecard-factory.ts",
-      "data-integration-service/src/services/scorecard.service.ts",
-      "data-integration-service/src/services/scorecardIhubInsights.service.ts",
-      "data-integration-service/src/services/scorecardAirflowInsights.service.ts",
-      "web/src/views/automation/Scorecard/Home.jsx",
-      "web/src/views/automation/Scorecard/subtabs/ROIInsights.jsx",
-      "web/src/views/automation/Scorecard/subtabs/CategoryBotSavingsDrillDown.jsx",
-      "web/src/views/automation/Scorecard/BotDrilldown.jsx",
-      "web/src/views/automation/Scorecard/services/currencyService.js"
-    ],
-    "source": "tensai",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "TENSAI-011",
-    "topic": "Current Project",
-    "category": "Platform Modules",
-    "question": "How do Service Insights and Aging Incidents & Tasks compute aging buckets and trend data, and what legacy pitfalls exist in the codebase?",
-    "answer": "Aging buckets are computed on the server in the tenant's own timezone, so a ticket opened late in the evening does not shift a day. Buckets run from 0-2 days up to over 30 days. The frontend loads widgets in small staggered batches with long cache lifetimes, so a dashboard full of tabs does not flood ServiceNow. Legacy pitfall: an older aging tab was a mock with hard-coded rows and stayed reachable until it was explicitly blocked, while the real tab sat beside it. Lesson: remove old views from navigation and code in the same change, and check each view against live data.",
-    "difficulty": "Hard",
-    "tags": [
-      "service-insights",
-      "aging-tickets",
-      "timezone",
-      "cron",
-      "servicenow",
-      "Service Insights & Aging"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "web/src/views/dashboards/service_insights/ServiceInsights.jsx",
-      "web/src/views/dashboards/service_insights/AgingIncidentsAndTasksTab.jsx",
-      "web/src/views/dashboards/service_insights/AgingTicketsTab.jsx",
-      "web/src/views/dashboards/service_insights/services/serviceInsightsWidgetDataService.jsx",
-      "data-integration-service/src/services/serviceInsights.service.part1.ts",
-      "data-integration-service/src/services/serviceInsights.service.part2.ts",
-      "data-integration-service/src/services/serviceInsights.service.part12.ts",
-      "data-integration-service/src/utils/snow-date.util.ts",
-      "data-integration-service/docs/servicenow-dashboard-background-jobs.md"
-    ],
-    "source": "tensai",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-res-whatsapp-integration",
-    "topic": "Current Project",
-    "category": "Platform Modules",
-    "question": "How does a WhatsApp-integrated system work, and what problems did you have to handle?",
-    "answer": "With the WhatsApp Business Cloud API, the backend sends messages through a REST call and receives incoming messages and delivery statuses through a webhook. Meta first verifies the webhook with a challenge request that checks a verify token, and afterwards every event carries an `X-Hub-Signature-256` header, which is an HMAC of the raw body made with the app secret, so the handler must check it before trusting the payload. A business can send free-form messages only inside the twenty-four-hour customer service window, and outside it only approved template messages are allowed, and users must have opted in. Delivery statuses of sent, delivered, read and failed arrive as separate events and can arrive out of order or more than once, so the handler deduplicates by message ID, updates the status only forward, and puts outbound sends on a queue with retries and rate limiting, because the platform enforces messaging limits.",
-    "difficulty": "Medium",
-    "tags": [
-      "WhatsApp",
-      "Webhooks",
-      "Queues",
-      "Integration"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-res-kyc-flow-failure",
-    "topic": "Current Project",
-    "category": "Platform Modules",
-    "question": "How did you build the KYC flow, and what happens when a step fails?",
-    "answer": "I would not run liveness detection, the DigiLocker call, the database update and the notification as one blocking request. The request creates a KYC record with a status and returns its ID immediately, and the steps then run in order with the result and the new status saved after each one, so a failure leaves a clear state such as failed at document verification, and the user can retry only that step. Each step is idempotent and checks its saved status before acting. The email or message is sent after the final status is committed, through a queue or outbox with retries, so a failed notification never changes the KYC result. Earlier external effects are undone with compensating actions, such as deleting stored images or revoking tokens, and personal data is protected by not storing the full Aadhaar number, encrypting data at rest and keeping an audit log.",
-    "difficulty": "Hard",
-    "tags": [
-      "KYC",
-      "DigiLocker",
-      "State Machine",
-      "Saga"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
+    "updatedAt": "2026-12-18T11:00:00.000Z"
   },
   {
     "id": "TENSAI-004",
-    "topic": "Current Project",
-    "category": "MetaOps and Optimization",
-    "question": "What is Meta Ops (CI Manager), and how does it fit inside Tensai V3?",
-    "answer": "Meta Ops is the module of Tensai I worked on most, and CI Manager is its self-service tool for managing configuration items: servers, devices and their monitoring settings. It is not a separate app. It reuses the same shell, authentication, encryption and backend services. Operations teams can onboard devices, change monitoring thresholds singly or in bulk, decommission items and schedule maintenance windows. Governance is built in: every change must link to an open ServiceNow change task, changes are reviewed before they go out, and the task is closed automatically once processing finishes. Impact: more than 60% less manual business-as-usual effort across client environments. Some customer domains hide the module by configuration.",
-    "difficulty": "Hard",
+    "topic": "CI Manager — Tensai",
+    "category": "Overview and Contribution",
+    "question": "Explain the CI Manager project and its business purpose.",
+    "answer": "CI Manager—internally also called Meta Ops or Service Management—is a core operational module inside **Tensai**, not a standalone product. It runs inside Tensai's React shell and shares its MSAL authentication, hybrid payload encryption, and NestJS microservices (`data-integration-service`, `elk-service`, and `service-now-service`).\n\nBusiness-wise, it replaces manual ticket-and-spreadsheet work with a governed self-service control plane for operations teams. Engineers can browse configuration item (CI) inventory, onboard new servers or devices, update single or bulk monitoring thresholds and enrichment attributes, decommission CIs, and schedule maintenance windows. Every change enforces ITSM governance: it must link to an open ServiceNow `SCTASK` or `CTASK`, pass diff review, push to Elasticsearch for downstream automation pickup, and close the ServiceNow task automatically once completed.",
+    "difficulty": "Medium",
     "tags": [
       "ci-manager",
       "metaops",
+      "tensai",
       "itsm",
-      "governance",
-      "Business Context & Integration"
+      "governance"
     ],
     "companies": [],
     "code": "",
     "references": [
       "web/src/views/metaops/MetaOpsManager.jsx",
-      "web/src/layouts/full/vertical/sidebar/MenuItems.js",
       "data-integration-service/src/connectors/service-managment-connector.ts",
-      "data-integration-service/src/common/widget-code/service-management-widget-codes.enum.ts"
+      "data-integration-service/src/services/service-management2.service.ts"
     ],
     "source": "tensai",
     "createdAt": "",
-    "updatedAt": ""
+    "updatedAt": "2026-12-18T11:00:00.000Z"
+  },
+  {
+    "id": "current-project-metaops-and-optimization-0747040",
+    "topic": "CI Manager — Tensai",
+    "category": "Overview and Contribution",
+    "question": "What exactly was your contribution to CI Manager?",
+    "answer": "Within Tensai, CI Manager was one of my primary areas of ownership across backend APIs, workflow automation, service integrations, and supporting React UI fixes:\n\n- **Dynamic wizard & metadata APIs:** Built and maintained NestJS endpoints (`/service-management/*`) and PostgreSQL wizard tables (`Steps`, `Sections`, `Questions`, `Options`, `UserConditions`) so onboarding and modification forms adapt dynamically per account and CI category (`default`, `cpu`, `memory`, `filesystem`).\n- **Workflow & bulk automation:** Implemented backend orchestration in `ServiceManagementService2` for single CI onboarding/updates, decommissioning, and bulk CSV maintenance onboarding (up to 500 rows with IP enrichment and formula-injection sanitization).\n- **ServiceNow & Elasticsearch integration:** Wired live ServiceNow `SCTASK`/`CTASK` open-state validation, payload normalization (`coerceRowNoForElk`) and single-document Elasticsearch indexing via `elk-service`, status polling, and automated ServiceNow HTML work/close-note task closure.\n- **Reliability & UI bug fixes:** Hardened active maintenance-window edit locks and resolved duplicate ELK key bugs caused by trailing whitespace or newlines (such as `cpu_p1\\n`) in `ViewCIComponent.jsx`.",
+    "difficulty": "Medium",
+    "tags": [
+      "ci-manager",
+      "metaops",
+      "tensai",
+      "ownership",
+      "nestjs",
+      "react"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [
+      "data-integration-service/src/controllers/service-managemnt.controller.ts",
+      "data-integration-service/src/services/service-management.service.ts",
+      "data-integration-service/src/services/service-management2.service.ts",
+      "web/src/views/metaops/inventory/ViewCIComponent.jsx"
+    ],
+    "source": "tensai",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-18T11:00:00.000Z"
   },
   {
     "id": "TENSAI-006",
-    "topic": "Current Project",
-    "category": "MetaOps and Optimization",
-    "question": "Trace an end-to-end CI Manager action from ServiceNow SR validation through Elasticsearch push and ServiceNow task closure.",
-    "answer": "The change request itself is created by a person in ServiceNow. The platform checks that it is open. The operator then fills in a dynamic, data-driven wizard whose steps, questions and tenant conditions come from shared reference data, and reviews a diff. Items under an active maintenance window stay locked until it ends. On submit, the change set is written to the search index where downstream automation picks it up. The platform then tracks the ServiceNow task, and once processing is complete it closes the task with a generated work note that records what changed. Each hop is a separate service, so each can fail and retry on its own.",
+    "topic": "CI Manager — Tensai",
+    "category": "Workflow and Automation",
+    "question": "Explain the complete CI onboarding and maintenance workflow.",
+    "answer": "Every CI onboarding, modification, bulk edit, decommission, or maintenance window request inside Tensai follows a governed 6-step flow:\n\n1. **Inventory & maintenance load:** Tensai loads current CI inventory and maintenance datasets from `elk-service` and keeps Inventory, Maintenance Window, and Previous Operations tabs mounted so switching views preserves filters.\n2. **ServiceNow task validation:** Before making changes, the operator enters a ServiceNow `SCTASK` or `CTASK` number. Tensai calls `service-now-service` to confirm the task exists and is Open (`state === '1'`).\n3. **Dynamic wizard & maintenance lock:** The UI loads tenant-filtered wizard steps, sections, and conditions. CIs currently flagged `Under-maintenance` are locked against conflicting edits.\n4. **Staging & diff review:** Changes are staged locally per task (`inventory_staged_actions_<srNumber>`) and reviewed on a summary diff screen before submission.\n5. **Normalization & Elasticsearch push:** `data-integration-service` stamps `user_name`, enforces numeric `row_no` values, and pushes the action payload to `elk-service /pushElkData` using `refresh: true` for downstream automation pickup.\n6. **Status polling & task closure:** `SRStatusDialog` polls `SR_STATUS_TRACKER` every 3 seconds. Once ELK reports `completed`, Tensai calls `service-now-service /patchData` to close the task (`state: '3'`) with structured HTML `work_notes` and `close_notes`.",
+    "difficulty": "Hard",
+    "tags": [
+      "ci-manager",
+      "workflow",
+      "servicenow",
+      "elasticsearch",
+      "polling"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [
+      "web/src/views/metaops/inventory/ReviewActionsComponent.jsx",
+      "web/src/views/metaops/inventory/SRStatusDialog.jsx",
+      "data-integration-service/src/services/service-management2.service.ts"
+    ],
+    "source": "tensai",
+    "createdAt": "",
+    "updatedAt": "2026-12-18T11:00:00.000Z",
+    "followUpQuestions": [
+      {
+        "question": "How did you validate ServiceNow task status?",
+        "answer": "At entry, the UI calls widget validateSRNumber, which invokes service-now-service /getData using the SCTASK or CTASK query template and checks that state === '1' (Open), returning { validateSR: true, sysId }. After pushing the payload to Elasticsearch, SRStatusDialog polls SR_STATUS_TRACKER every 3,000 ms until status reaches 'completed' or 'failed' before triggering ServiceNow closure (state: '3')."
+      },
+      {
+        "question": "How did you prevent duplicate operations?",
+        "answer": "Multiple layers prevent duplicates: CIManagementTable disables repeated review triggers via an isSubmittingReview guard; CIs actively marked 'Under-maintenance' have edit actions disabled; ServiceNowApiClient sets maxRetries = 0 on non-idempotent POST/PATCH/PUT/DELETE calls so transient 5xx responses never replay mutations; and if Elasticsearch succeeds while ServiceNow closure fails, the UI retries only UPDATE_SR_TASK without re-pushing to ELK."
+      }
+    ]
+  },
+  {
+    "id": "TENSAI-064",
+    "topic": "CI Manager — Tensai",
+    "category": "Workflow and Automation",
+    "question": "How did you automate manual operational activities?",
+    "answer": "Inside Tensai's CI Manager module, we replaced repetitive manual handoffs with five automated stages:\n\n1. **Data-driven form rendering & sanitization:** The dynamic Question Wizard loads account-specific fields and automatically normalizes malformed or trailing-newline payload keys so operators do not manually fix JSON or threshold mappings.\n2. **Bulk CSV maintenance onboarding:** Instead of entering hosts one by one, operators upload a CSV (up to 500 rows) in `BrowseInstancesDialog`; the backend enriches host IPs, flags missing IPs cleanly, and neutralizes CSV formula injection.\n3. **Automated governance & collision checks:** Tensai automatically validates that the linked ServiceNow `SCTASK`/`CTASK` is Open (`state === '1'`) and locks edits on CIs already under active maintenance.\n4. **Automated payload normalization & ELK handoff:** `ServiceManagementService2` stamps user context, coerces `row_no` integers, and indexes directly into Elasticsearch with `refresh: true` for orchestrator pickup.\n5. **Automated tracking & ServiceNow closure:** Tensai polls execution status every 3 seconds and automatically patches ServiceNow to `state: '3'` with formatted `[code]<table>` work and close notes.",
+    "difficulty": "Medium",
+    "tags": [
+      "ci-manager",
+      "automation",
+      "csv",
+      "servicenow",
+      "elasticsearch"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [
+      "web/src/views/metaops/maintenance/BrowseInstancesDialog.jsx",
+      "data-integration-service/src/services/service-management2.service.ts"
+    ],
+    "source": "tensai",
+    "createdAt": "",
+    "updatedAt": "2026-12-18T11:00:00.000Z"
+  },
+  {
+    "id": "TENSAI-065",
+    "topic": "CI Manager — Tensai",
+    "category": "Workflow and Automation",
+    "question": "How did you achieve and justify the 60% reduction in manual work?",
+    "answer": "We achieved roughly 60% less manual effort by automating the repetitive execution and documentation steps inside Tensai's CI Manager while keeping ITSM governance intact.\n\n- **Previous manual workflow:** Engineers read an incoming ServiceNow `SCTASK`/`CTASK`, manually verified host details and maintenance conflicts across spreadsheets or tools, entered monitoring thresholds or bulk server lists manually, handed off payloads to automation, checked completion manually, and wrote closure notes to close the ServiceNow ticket.\n- **Automated steps:** Guided dynamic wizard entry, 500-row CSV bulk enrichment/validation, active maintenance edit locks, ServiceNow open-state validation, payload normalization + Elasticsearch push, 3-second status polling, and automated ServiceNow HTML work/close-note closure.\n- **Steps kept manual:** Initial ServiceNow change request creation (for audit/approval governance), reviewing the staged diff before submit, and manual exception retry if downstream ServiceNow closure fails.\n- **How the new workflow operates:** An operator enters an open SR number, fills the guided wizard or uploads a CSV, reviews the diff, and submits—Tensai handles validation, ELK indexing, tracking, and ServiceNow closure end to end.\n- **Calculation & baseline needed:** The calculation uses Average Handling Time: `(Manual_AHT - Automated_AHT) / Manual_AHT * 100`, where `Automated_AHT` still includes the manual SR creation and diff review steps so the figure is not inflated. Establishing a rigorous baseline requires comparing pre-automation vs post-automation handling times across identical CI onboarding, bulk maintenance, and closure tasks.\n- **How to defend it when challenged:** I state honestly up front that ~60% is an operational before-and-after workflow estimate across client environments—not an independently audited benchmark. To defend it credibly, I walk through the exact manual steps eliminated versus retained and explain how we would formalize it using ServiceNow ticket open-to-close timestamps and Tensai action logs.",
+    "difficulty": "Hard",
+    "tags": [
+      "ci-manager",
+      "60-percent",
+      "metrics",
+      "automation",
+      "aht"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [
+      "data-integration-service/src/services/service-management2.service.ts",
+      "web/src/views/metaops/inventory/SRStatusDialog.jsx"
+    ],
+    "source": "tensai",
+    "createdAt": "",
+    "updatedAt": "2026-12-18T11:00:00.000Z",
+    "followUpQuestions": [
+      {
+        "question": "How did you calculate 60%?",
+        "answer": "Using per-request Average Handling Time: (Baseline_Manual_AHT - Post_Automation_AHT) / Baseline_Manual_AHT * 100. Crucially, the steps that stayed human—creating the ServiceNow SCTASK/CTASK, reviewing the diff, and handling exceptions—remain inside Post_Automation_AHT so the gain reflects real end-to-end operator time saved rather than just the automated clicks. I present it transparently as an operational estimate rather than an externally audited study."
+      },
+      {
+        "question": "What was the original manual process?",
+        "answer": "Previously, operations engineers manually opened the ServiceNow ticket, gathered server and threshold details across multiple tools or spreadsheets, checked for conflicting maintenance windows by hand, entered or updated CI records one by one, waited for or tracked downstream execution manually, and typed closure summaries back into ServiceNow."
+      },
+      {
+        "question": "Which exact steps were automated?",
+        "answer": "Five steps were automated in Tensai: (1) dynamic account-filtered Question Wizard entry and key normalization, (2) bulk CSV maintenance upload up to 500 rows with IP enrichment and formula-injection protection, (3) automated ServiceNow SCTASK/CTASK state '1' validation and Under-maintenance edit locking, (4) numeric row_no coercion and Elasticsearch push with refresh: true, and (5) 3-second status polling plus automated ServiceNow PATCH to state '3' with HTML work_notes and close_notes."
+      },
+      {
+        "question": "What remained manual?",
+        "answer": "Three governance and exception touchpoints stayed human: raising the initial ServiceNow SCTASK/CTASK for change tracking, reviewing and confirming the staged diff in ReviewActionsComponent before submitting, and clicking manual Retry or investigating exceptions if Elasticsearch or ServiceNow closure reports a failure."
+      }
+    ]
+  },
+  {
+    "id": "TENSAI-071",
+    "topic": "CI Manager — Tensai",
+    "category": "Integrations and Challenges",
+    "question": "How did you integrate ServiceNow and Elasticsearch?",
+    "answer": "CI Manager does not talk to ServiceNow or Elasticsearch directly from the React UI; `data-integration-service` (`ServiceManagementService2`) orchestrates both through Tensai's dedicated backend gateways using M2M client-credentials tokens:\n\n- **ServiceNow via `service-now-service`:** Supports customer-specific auth strategies (OAuth JWT Bearer signed via Azure Key Vault, Client Credentials, Basic, Token-based, and mTLS). CI Manager calls `/getData` to verify that `SCTASK`/`CTASK` is Open (`state === '1'`) and `/patchData` to close the task (`state: '3'`) with HTML `work_notes` and `close_notes`. A per-tenant `TenantCircuitBreaker` isolates customer ServiceNow outages, and `POST`/`PATCH` calls disable 5xx retries (`maxRetries = 0`) to prevent duplicate updates.\n- **Elasticsearch via `elk-service`:** Caches tenant ELK configs in Redis (600s TTL, with bypass flags on credential updates). CI Manager reads inventory/maintenance lists and `SR_STATUS_TRACKER` status via `/getData`, and writes action payloads via `/pushElkData` using single-document `client.index({ refresh: true })` instead of `_bulk` so schema errors fail loudly and 3-second polling sees updates immediately.",
     "difficulty": "Hard",
     "tags": [
       "ci-manager",
       "servicenow",
       "elasticsearch",
-      "polling",
-      "workflow",
-      "End-to-End Runtime Workflow"
+      "microservices",
+      "integration"
     ],
     "companies": [],
     "code": "",
     "references": [
-      "web/src/views/metaops/utils/guidEnums.js",
-      "web/src/views/metaops/inventory/ReviewActionsComponent.jsx",
-      "web/src/views/metaops/inventory/SRStatusDialog.jsx",
       "data-integration-service/src/services/service-management2.service.ts",
-      "elk-service/src/app.service.ts"
+      "elk-service/src/app.service.ts",
+      "service-now-service/src/auth/circuit-breaker/tenant-circuit-breaker.ts"
     ],
     "source": "tensai",
     "createdAt": "",
-    "updatedAt": ""
+    "updatedAt": "2026-12-18T11:00:00.000Z"
   },
   {
     "id": "TENSAI-007",
-    "topic": "Current Project",
-    "category": "MetaOps and Optimization",
-    "question": "What production quirks, data-integrity bugs, and failure-handling mechanisms exist in CI Manager?",
-    "answer": "Three areas. Data shape: the dynamic form can carry keys with stray whitespace or newlines, so keys are normalised and the form picks the non-empty match. Writes: each record is indexed with an immediate refresh, which makes results visible at once but costs throughput at scale. Partial failure: there is no two-phase commit across the search index and ServiceNow, so one system can show completed while the other lags. Troubleshooting follows the chain, not the symptom: check the index first to confirm the push arrived, then the ServiceNow task state to see whether closure ran, failed or never ran, then look for duplicate fields caused by key mismatch. The stronger fix for partial failure is an outbox pattern.",
+    "topic": "CI Manager — Tensai",
+    "category": "Integrations and Challenges",
+    "question": "What were the major technical challenges and how did you solve them?",
+    "answer": "Four concrete engineering challenges came up in CI Manager:\n\n1. **Distributed partial failures (ELK vs. ServiceNow):** There is no two-phase commit across `elk-service /pushElkData`, external orchestrator execution, and `service-now-service /patchData`. If ELK finishes (`completed`) but the ServiceNow `PATCH` fails transiently, we avoid re-pushing to ELK—`SRStatusDialog` exposes a targeted Retry action that re-runs only `UPDATE_SR_TASK`. (Longer term, a PostgreSQL `ci_action_jobs` outbox state machine would remove browser polling dependency.)\n2. **Elasticsearch integer mapping rejections:** String or missing `row_no` values caused ELK indexing failures, so we added `coerceRowNoForElk` with a monotonic timestamp fallback and switched writes to single-document `client.index({ refresh: true })` so mapping issues surface immediately.\n3. **Malformed duplicate payload keys:** Legacy ELK records occasionally contained keys differing only by trailing whitespace or newlines (e.g., `cpu_p1` vs. `cpu_p1\\n`), breaking form rendering. We fixed `ViewCIComponent.jsx` to trim and lowercase keys and pick the non-empty value.\n4. **Concurrent edits & bulk CSV safety:** We cross-referenced active `Under-maintenance` records to lock edits during live maintenance windows, added formula-injection neutralization for 500-row CSV uploads, and noted the `size: 10000` ES window cap for future `search_after` pagination.",
     "difficulty": "Hard",
     "tags": [
       "ci-manager",
+      "challenges",
       "error-handling",
-      "distributed-systems",
-      "bugfix",
-      "Error Handling & Edge Cases"
+      "data-consistency",
+      "bugfix"
     ],
     "companies": [],
     "code": "",
     "references": [
       "web/src/views/metaops/inventory/ViewCIComponent.jsx",
-      "web/src/views/metaops/inventory/CIManagementTable.jsx",
-      "web/src/views/metaops/inventory/ReviewActionsComponent.jsx",
       "web/src/views/metaops/inventory/SRStatusDialog.jsx",
       "data-integration-service/src/services/service-management2.service.ts",
       "elk-service/src/app.service.ts"
     ],
     "source": "tensai",
     "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "TENSAI-063",
-    "topic": "Current Project",
-    "category": "MetaOps and Optimization",
-    "question": "How did you improve API and database query response times by up to 40%?",
-    "answer": "The slowness came from too many large calls to ServiceNow and repeated work in the browser, so I fixed it in four layers.\n\n- **Query shape:** when a user picked the large non-managed queue group, the request listed hundreds of IDs and hit URL-length limits. I turned it into an exclusion filter against the small managed set, split unavoidable large ID lists into small parallel batches, and shortened over-long query URLs.\n- **Aggregation:** fixed the weighted MTTR calculation so zero-duration tickets no longer skewed the averages.\n- **Frontend:** removed duplicate fetches, staggered widget requests about a second apart, and cached results with long lifetimes so tab switches did not refetch.\n- **Backend:** ran independent Elasticsearch queries in parallel, read pre-computed snapshots instead of live ServiceNow queries for heavy trends, cached auth and permission lookups in Redis, and shared one OAuth token behind a distributed lock so scaled pods do not refresh at once.\n\nThe gain is a best case of up to 40%. Be ready to say whether you measured response time or outbound call count.",
-    "difficulty": "Hard",
-    "tags": [
-      "optimization",
-      "40-percent",
-      "api-performance",
-      "caching",
-      "promise-all",
-      "Full-Stack API Optimization Breakdown"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "tensai",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "TENSAI-065",
-    "topic": "Current Project",
-    "category": "MetaOps and Optimization",
-    "question": "How did you calculate and validate the 40% and 60% figures?",
-    "answer": "These are before-and-after comparisons of the same work, not a formal benchmark study, and I say so up front.\n\n- **40% on APIs:** compare response time, or outbound ServiceNow calls, for the same dashboards and tenants before and after the changes: (baseline - optimised) / baseline. Fewer URL-length and rate-limit errors from ServiceNow backs it up. It is a best case, hence \"up to\".\n- **60% on Meta Ops:** compare handling time per request, manual flow versus automated flow, across the stages that were automated. Request creation and exception review stay manual and count in the after time, so the number is not inflated.\n- **50% on tenant onboarding:** same method, setup effort per tenant, manual versus the automated flow.",
-    "difficulty": "Hard",
-    "tags": [
-      "metrics",
-      "validation",
-      "apm",
-      "aht",
-      "40-percent",
-      "60-percent",
-      "Measurement & Validation Rigor"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "tensai",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "difficulty": "Hard",
-    "tags": [
-      "meta-ops",
-      "automation"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "createdAt": "",
-    "updatedAt": "",
-    "id": "TENSAI-064",
-    "topic": "Current Project",
-    "category": "MetaOps and Optimization",
-    "source": "tensai",
-    "question": "What exactly did you do to reduce manual work by 60% in Meta Ops (CI Manager)?",
-    "answer": "I automated five stages that used to be manual.\n\n1. **Guided data entry:** a data-driven wizard validates input and cleans malformed keys.\n2. **Bulk maintenance:** a CSV import handles up to 500 rows, enriches IP addresses, reports missing ones and neutralises formula injection.\n3. **Safety checks:** items under an active maintenance window are locked, and the linked ServiceNow task is verified open before anything is pushed.\n4. **Delivery:** the validated change set is normalised and written to the search index.\n5. **Closure:** the platform polls the task status and closes the ServiceNow task automatically with a structured work note.\n\nCreating the request and reviewing exceptions stay human. The result is more than 60% less manual business-as-usual effort across client environments."
-  },
-  {
-    "id": "current-project-metaops-and-optimization-0747040",
-    "topic": "Current Project",
-    "category": "MetaOps and Optimization",
-    "question": "Explain MetaOps.",
-    "answer": "MetaOps automates operational workflows that were previously manual, including CI-related activities and tenant operations. I worked on APIs, workflow automation, database operations, and integrations. The module reduced manual effort by more than 60%.",
-    "difficulty": "Medium",
-    "tags": [
-      "Current Project"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "data/questions-data.js",
-    "createdAt": "2026-12-17T19:01:18.684Z",
-    "updatedAt": "2026-12-17T19:01:18.684Z"
-  },
-  {
-    "id": "current-project-metaops-and-optimization-cf86f33",
-    "topic": "Current Project",
-    "category": "MetaOps and Optimization",
-    "question": "How did you optimize slow APIs?",
-    "answer": "I profiled slow endpoints using application logs, APM timings, and `EXPLAIN ANALYZE` to find N+1 ServiceNow/DB calls and full table scans. By batching external ServiceNow queries, pushing filtering/aggregation into PostgreSQL with targeted composite indexes, running independent fetches via `Promise.all`, and caching slow-changing metadata in Redis, we cut API/DB response times by up to 40%.",
-    "difficulty": "Medium",
-    "tags": [
-      "Current Project"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "data/questions-data.js",
-    "createdAt": "2026-12-17T19:01:18.684Z",
-    "updatedAt": "2026-12-17T19:01:18.684Z"
-  },
-  {
-    "id": "current-project-metaops-and-optimization-669ea73",
-    "topic": "Current Project",
-    "category": "MetaOps and Optimization",
-    "question": "How did you identify slow queries?",
-    "answer": "I enabled slow-query logging and `pg_stat_statements` to rank queries by total execution time and call frequency, then ran `EXPLAIN (ANALYZE, BUFFERS)` on the worst offenders. Correlating those DB traces with API correlation IDs quickly exposed sequential N+1 loops, missing composite indexes on tenant/status filters, and unpaginated reads.",
-    "difficulty": "Medium",
-    "tags": [
-      "Current Project"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "data/questions-data.js",
-    "createdAt": "2026-12-17T19:01:18.684Z",
-    "updatedAt": "2026-12-17T19:01:18.684Z"
-  },
-  {
-    "id": "TENSAI-023",
-    "topic": "Current Project",
-    "category": "Tenant Onboarding",
-    "question": "How does the tenant onboarding automation work, and how did it cut setup effort by about 50%?",
-    "answer": "Onboarding a tenant means an isolated database schema plus users, roles, business units and about twenty operational tables. I automated it as a two-phase flow so an admin does it in one action.\n\n1. **Phase one, synchronous:** check the tenant name is unique, create the schema and core tables (business units, users, roles and their mappings), save the tenant record, seed a default business unit, an admin role and the first admin user, and write an audit entry. The request returns quickly and the admin can sign in at once.\n2. **Rollback:** if any step fails, a compensating rollback drops the schema and removes the tenant record, so no orphaned schema is left.\n3. **Phase two, background:** create the remaining operational tables, such as bots, dashboards, widgets, queues and audit logs, then send a notification with the result. This avoids HTTP timeouts on a long create.\n\nSetup effort fell by about 50% because the manual steps became one automated flow. Known weak spot: if the service restarts during phase two, it must be re-triggered. A persisted provisioning status with a retry job would fix that.",
-    "difficulty": "Hard",
-    "tags": [
-      "provisioning",
-      "saga",
-      "ddl",
-      "postgresql",
-      "async",
-      "Tenant Provisioning"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "tensai",
-    "createdAt": "",
-    "updatedAt": ""
+    "updatedAt": "2026-12-18T11:00:00.000Z",
+    "followUpQuestions": [
+      {
+        "question": "How did you handle failed automation?",
+        "answer": "First, single-document client.index({ refresh: true }) fails fast if a payload violates Elasticsearch mapping, surfacing the error immediately rather than hiding it inside a 200 _bulk response. Second, during 3-second SR_STATUS_TRACKER polling, if status returns 'failed' the UI halts closure and displays the failure state. Third, if ELK reports 'completed' but the ServiceNow PATCH fails due to a transient outage or circuit-breaker trip, SRStatusDialog keeps the dialog open with a Retry button (onStatusCompleted) that re-fires only UPDATE_SR_TASK without re-running the ELK push."
+      },
+      {
+        "question": "How did you ensure data consistency?",
+        "answer": "We enforced consistency at four checkpoints: (1) validating that the ServiceNow SCTASK/CTASK is Open before staging, (2) locking edits on CIs currently marked Under-maintenance, (3) normalizing payload keys (trimming trailing newlines/whitespace in ViewCIComponent) and coercing numeric row_no values before ELK indexing with refresh: true for immediate read-after-write consistency, and (4) disabling 5xx retries on non-idempotent ServiceNow PATCH/POST calls. For full transactional guarantees across ELK and ServiceNow, the next architectural upgrade is a PostgreSQL outbox state machine."
+      }
+    ]
   },
   {
     "id": "ai-experience-ai-discussion-nfrvl2",
-    "topic": "AI Experience",
-    "category": "AI Discussion",
-    "question": "Tell me about your AI experience.",
-    "answer": "I built a ServiceNow knowledge-base RAG service in FastAPI. It ingests KB articles into Elasticsearch with ELSER sparse vectors per chunk, retrieves with hybrid sparse plus lexical search, and generates answers with Hugging Face by default or Azure OpenAI. I know the Sensei assistant in Tensai, which uses CopilotKit with OpenAI or Azure OpenAI and Langfuse for observability. I also built a personal interview-preparation project using LLM workflows. I understand RAG, embeddings, vector search, and prompt design.",
-    "difficulty": "Medium",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "ai-experience-ai-discussion-48iba8",
-    "topic": "AI Experience",
-    "category": "AI Discussion",
-    "question": "What is RAG?",
-    "answer": "RAG (Retrieval-Augmented Generation) pairs a retrieval step with an LLM: instead of relying purely on static training weights, we search our indexed knowledge base (hybrid sparse/BM25 + semantic embeddings + optional reranking) for the most relevant grounded chunks and pass them as context to the model. That keeps answers up-to-date on private docs, cuts hallucinations, and avoids expensive fine-tuning.",
-    "difficulty": "Easy",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "ai-experience-ai-discussion-ue1ted",
-    "topic": "AI Experience",
-    "category": "AI Discussion",
-    "question": "Why use RAG?",
-    "answer": "I use RAG when answers depend on fast-changing or private domain knowledge—like ServiceNow KB articles, company runbooks, or product docs—where fine-tuning would quickly go stale and cannot enforce per-user ACL filtering. RAG also provides traceable source citations, keeps hallucination rates low, and updates in minutes whenever documents change.",
-    "difficulty": "Easy",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "ai-experience-pipeline-components-s7hn8t",
-    "topic": "AI Experience",
-    "category": "Pipeline Components",
-    "question": "Explain your AI knowledge pipeline.",
-    "answer": "Ingestion: fetch active, published kb_knowledge articles through the ServiceNow Table API, download attachments, split text into word-window chunks (default 512 words, 50 overlap) that keep sys_id, article number, chunk number and prev/next links, run ELSER on cleaned text, title and tags, bulk index into Elasticsearch, and reprocess failed articles. Query: one hybrid search combining three ELSER sparse_vector clauses with a lexical multi_match, tag filter and keyword rerank, top 3 articles, then an IT-support prompt to the LLM with each KB body truncated to 1500 characters. The API returns related_articles with the generated answer.",
-    "difficulty": "Easy",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "ai-experience-pipeline-components-w8dn9u",
-    "topic": "AI Experience",
-    "category": "Pipeline Components",
-    "question": "What are embeddings?",
-    "answer": "Embeddings map text into dense (or sparse learned, like ELSER) numerical vectors where semantically similar meanings sit close together in vector space. In retrieval, embedding both document chunks and the user's question lets us find relevant answers via cosine similarity even when the phrasing uses synonyms rather than exact matching words.",
-    "difficulty": "Easy",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "ai-experience-pipeline-components-5sl7ko",
-    "topic": "AI Experience",
-    "category": "Pipeline Components",
-    "question": "What is chunking and why is it needed?",
-    "answer": "Chunking breaks long documents into focused, self-contained segments (~300–600 tokens with small overlap and preserved headings) before indexing. Whole documents dilute embedding vectors across multiple unrelated topics and blow past LLM context budgets, whereas well-sized chunks retrieve high-precision evidence while preserving surrounding context.",
-    "difficulty": "Medium",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "ai-experience-pipeline-components-ogsva6",
-    "topic": "AI Experience",
-    "category": "Pipeline Components",
-    "question": "Why Elasticsearch for AI retrieval workloads?",
-    "answer": "Elasticsearch gives us both mature lexical search (BM25 with analyzers, exact match boosts, metadata/ACL filters) and sparse/dense vector search (ELSER + HNSW kNN) inside a single engine using Reciprocal Rank Fusion. Using one enterprise store simplifies deployment, permissions filtering, and incremental index refreshes compared to stitching together separate search and vector databases.",
-    "difficulty": "Easy",
-    "tags": [],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "snr-arch-01",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Architecture",
-    "question": "Describe the ServiceNow RAG architecture in this repository.",
-    "answer": "A backend-only retrieval-augmented generation service. ServiceNow knowledge articles are ingested into Elasticsearch, with learned sparse embeddings per chunk. For a ticket, the service runs hybrid retrieval over those chunks, then sends the top matches to an LLM that writes a reply grounded in them. The LLM provider is configurable: an open model by default, or Azure OpenAI. There is no frontend and no separate vector database. Retrieval and generation are the two stages to scale and tune.",
+    "topic": "AI ServiceNow RAG Project",
+    "category": "Overview and Architecture",
+    "question": "Explain your AI-powered ServiceNow RAG project.",
+    "answer": "Separately from Tensai, I built a backend-only **FastAPI** Retrieval-Augmented Generation (RAG) service for ServiceNow Knowledge Base articles. Its goal is to help IT support teams answer incoming tickets accurately using published internal KB articles instead of manual searching or ungrounded LLM guesses.\n\nThe service pulls active, published `kb_knowledge` articles and attachments from ServiceNow, cleans HTML, chunks the text with overlap while retaining article metadata, generates **ELSER** sparse semantic vectors in Elasticsearch, runs hybrid sparse-plus-lexical retrieval for incoming tickets, and passes the top matches to a configurable LLM provider (**Hugging Face** `google/flan-t5-base` by default, or **Azure OpenAI**) to generate a grounded response with `related_articles` references.",
     "difficulty": "Medium",
     "tags": [
-      "architecture",
-      "rag",
-      "overview"
+      "servicenow-rag",
+      "fastapi",
+      "elasticsearch",
+      "elser",
+      "rag"
     ],
     "companies": [],
     "code": "",
@@ -782,853 +257,230 @@
     ],
     "source": "servicenow-rag",
     "createdAt": "",
-    "updatedAt": ""
+    "updatedAt": "2026-12-18T11:00:00.000Z"
   },
   {
-    "id": "snr-ingest-01",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Ingestion",
-    "question": "How does ServiceNow ingestion work?",
-    "answer": "Articles are pulled from the ServiceNow knowledge base, filtered to active, published articles with content. Attachments are downloaded, each article is split into chunks, and the chunks are embedded and bulk-indexed into Elasticsearch. Articles that fail are recorded and retried on the next run. Each run is capped at 20 articles, so a full sync takes several runs. An older ingestion version is still in the repo but is legacy and broken, so the pipeline job is the only live path.",
-    "difficulty": "Medium",
-    "tags": [
-      "ingestion",
-      "servicenow"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "src/run_pipeline.py",
-      "src/servicenow/fetch_kb.py",
-      "src/servicenow/fetch_attachments.py"
-    ],
-    "source": "servicenow-rag",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "snr-ingest-02",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Ingestion",
-    "question": "Do you have incremental sync and deletion detection?",
-    "answer": "No. The job does not track what changed since the last run, and it does not detect deleted articles. Re-ingesting overwrites existing chunks by document ID, so updates land but removals stay in the index. A last-updated watermark and delete tracking are the next step. A weekly schedule covers refreshes until then.",
-    "difficulty": "Medium",
-    "tags": [
-      "sync"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "src/run_pipeline.py",
-      "src/run_scheduler.py",
-      "SERVICENOW_INGESTION.md"
-    ],
-    "source": "servicenow-rag",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
+    "id": "snr-arch-01",
+    "topic": "AI ServiceNow RAG Project",
+    "category": "Overview and Architecture",
+    "question": "Explain the complete architecture from ingestion to answer generation.",
+    "answer": "The system is a backend-only FastAPI application split into an offline ingestion pipeline and an online ticket-answering pipeline, both backed by a single Elasticsearch cluster (no frontend and no separate vector database):\n\n1. **Ingestion (`run_pipeline.py`):** Fetches active, published, non-empty `kb_knowledge` records via ServiceNow Table API (capped at 20 articles per run, with a weekly scheduler option) and downloads attachments.\n2. **Processing & chunking:** Strips HTML, skips empty/placeholder attachments, and splits each article into overlapping word windows (default `512` words, `50` overlap) with deterministic `doc_id = sys_id__chunk_no`.\n3. **Sparse embedding & indexing:** Four worker threads compute **ELSER** sparse vectors per chunk for body, title, and tags, then bulk-index chunks into Elasticsearch (`articles` index). Failed articles go to `article_failures` and are retried.\n4. **Online retrieval (`POST /retrieve`, `POST /rag`):** Protected by optional `X-API-Key` (HMAC check). Runs a single Elasticsearch `bool.should` query combining 3 boosted ELSER `sparse_vector` clauses and a lexical `multi_match` clause, followed by tag filtering and keyword-overlap reranking to select `top_k = 3`.\n5. **Generation:** Truncates each KB body to `1500` chars, formats an IT-support grounding prompt, calls the configured LLM provider (Hugging Face `flan-t5-base` by default, or Azure OpenAI at `temperature = 0.2`), and returns the answer plus `related_articles` (or `404` if nothing matches).",
     "difficulty": "Hard",
     "tags": [
+      "servicenow-rag",
+      "architecture",
       "ingestion",
-      "automation"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "createdAt": "",
-    "updatedAt": "",
-    "id": "snr-ingest-04",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Ingestion",
-    "source": "servicenow-rag",
-    "question": "How did you automate KB ingestion, and how did it cut readiness from 2-3 days to under 4 hours?",
-    "answer": "Getting new knowledge ready for the assistant used to take two to three days. I made it one automated pipeline that brings it under four hours.\n\n- Pull published articles and their attachments from ServiceNow.\n- Clean the HTML and split the text into overlapping chunks.\n- Run the sparse embedding model on body, title and keywords.\n- Bulk-index the results into Elasticsearch.\n- Four worker threads process chunks in parallel.\n- Failed articles go to a failure index with the reason and are reprocessed, so one bad article does not block the run.\n- A scheduled job runs it, so nobody starts it by hand.\n\nLimits: each run is capped, and there is no incremental sync or deletion detection yet."
-  },
-  {
-    "id": "snr-chunk-01",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Document Processing",
-    "question": "How do you chunk KB articles and keep parent relationships?",
-    "answer": "Articles are split into fixed-size word windows with a small overlap between neighbours, so context carries across boundaries. Each chunk keeps its link to the parent article and to the chunks before and after it, and its ID is built from the article and chunk number. That makes re-ingestion idempotent: the same chunk always overwrites the same document.",
-    "difficulty": "Medium",
-    "tags": [
-      "chunking"
+      "retrieval",
+      "generation"
     ],
     "companies": [],
     "code": "",
     "references": [
-      "src/embeddings/chunk_and_embed.py",
-      "src/rag/kb_fields.py"
+      "src/api/main.py",
+      "src/run_pipeline.py",
+      "src/rag/ticket_retrieval.py",
+      "src/generation/llm.py"
     ],
     "source": "servicenow-rag",
     "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "difficulty": "Hard",
-    "tags": [
-      "chunking",
-      "optimization"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "createdAt": "",
-    "updatedAt": "",
-    "id": "snr-chunk-03",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Document Processing",
-    "source": "servicenow-rag",
-    "question": "How did you optimize chunking?",
-    "answer": "**Done:**\n\n- Chunk size and overlap are configurable, so tuning needs no code change.\n- Overlap keeps context across chunk boundaries.\n- HTML is stripped before embedding so markup does not waste model capacity.\n- Empty or placeholder attachments are skipped.\n- Chunk IDs combine article and position, so reruns overwrite instead of duplicating.\n- A guard stops the window from looping when overlap is misconfigured.\n\n**Not done:** structure-aware chunking by headings, token-accurate sizing against the LLM context window, content hashing to skip unchanged chunks, and batching embedding calls. Each would be validated against a labelled evaluation set before shipping."
+    "updatedAt": "2026-12-18T11:00:00.000Z"
   },
   {
     "id": "snr-embed-01",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Embeddings",
-    "question": "Which fields are used for ELSER embedding and where are vectors stored?",
-    "answer": "Three text fields are embedded with the learned sparse model: chunk body, title and keyword tags. The sparse vectors sit on the same document as the chunk text in one Elasticsearch index, which avoids a second store and a join at query time. Identifiers such as the record ID and article number are metadata for linking and display, not embedded. Several fields, such as category and author, are fetched but not stored today; storing category would enable filtering.",
+    "topic": "AI ServiceNow RAG Project",
+    "category": "Embeddings, Storage and Chunking",
+    "question": "Which fields did you use for embedding and why?",
+    "answer": "We generate **ELSER** sparse semantic vectors on three specific text fields per chunk:\n\n- **`elser_chunk_content` (cleaned chunk body):** Captures the full procedural troubleshooting steps, error messages, and resolution details.\n- **`elser_title` (ServiceNow `short_description`):** Summarizes the core symptom or task in concise phrasing, which matches short ticket titles well.\n- **`elser_keywords` (derived keyword tags):** Concentrates high-signal domain terms, service names, and error codes so retrieval can boost exact domain intent above general prose.\n\nIdentifiers like `sys_id`, `article_number`, `chunk_no`, `prev_chunk_no`, and `next_chunk_no` are stored as non-embedded metadata for traceability and idempotent overwrites. Additional ServiceNow fields such as `category`, `topic`, `author`, and `meta_description` are fetched during ingestion, though they are not persisted on chunk documents today (storing `category` for pre-filtering is a planned improvement).",
     "difficulty": "Hard",
     "tags": [
+      "servicenow-rag",
       "elser",
-      "fields"
+      "embeddings",
+      "fields",
+      "metadata"
     ],
     "companies": [],
     "code": "",
     "references": [
       "src/embeddings/chunk_and_embed.py",
+      "src/rag/kb_fields.py",
+      "src/servicenow/fetch_kb.py"
+    ],
+    "source": "servicenow-rag",
+    "createdAt": "",
+    "updatedAt": "2026-12-18T11:00:00.000Z",
+    "followUpQuestions": [
+      {
+        "question": "Why did you choose those embedding fields?",
+        "answer": "Because IT support tickets and KB articles match on different levels of signal: short_description (title) states the problem concisely, keyword tags capture product names and error codes, and the chunk body holds the detailed resolution steps. Embedding them into three separate ELSER fields lets the hybrid retrieval query boost keywords and title higher than body prose instead of flattening all text into one noisy vector."
+      }
+    ]
+  },
+  {
+    "id": "ai-experience-pipeline-components-ogsva6",
+    "topic": "AI ServiceNow RAG Project",
+    "category": "Embeddings, Storage and Chunking",
+    "question": "Where did you store vector data?",
+    "answer": "All vector data is stored directly inside **Elasticsearch** on the same chunk document (index `ELASTICSEARCH_INDEX_NAME`, defaulting to `articles`), alongside the raw chunk text and article metadata—there is no separate vector database and no Oracle 23ai tier.\n\nEach chunk document holds the three ELSER `sparse_vector` fields (`elser_chunk_content`, `elser_title`, `elser_keywords`), the cleaned chunk text, and metadata (`sys_id`, `article_number`, `title`, `chunk_no`, `prev_chunk_no`, `next_chunk_no`). Keeping sparse vectors and lexical text in one Elasticsearch index eliminates cross-store synchronization, avoids query-time joins, and lets a single `bool.should` query execute both ELSER semantic matching and BM25-style `multi_match` together. Failed ingestion items are tracked separately in `article_failures`.",
+    "difficulty": "Medium",
+    "tags": [
+      "servicenow-rag",
+      "elasticsearch",
+      "vector-storage",
+      "elser"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [
       "src/storage/elasticsearch.py",
+      "src/embeddings/chunk_and_embed.py"
+    ],
+    "source": "servicenow-rag",
+    "createdAt": "",
+    "updatedAt": "2026-12-18T11:00:00.000Z"
+  },
+  {
+    "id": "snr-chunk-01",
+    "topic": "AI ServiceNow RAG Project",
+    "category": "Embeddings, Storage and Chunking",
+    "question": "How did you chunk KB documents while preserving parent-document relationships?",
+    "answer": "After stripping HTML and extracting valid attachments, each article is split into configurable fixed-size word windows (`CHUNK_SIZE = 512` words, `CHUNK_OVERLAP = 50` words, with an infinite-loop guard if overlap >= size). Note that HTML heading-based section splitting is not implemented—a single synthetic section wraps the cleaned article before windowing.\n\nTo preserve parent-document and sequential relationships, every chunk document explicitly stores:\n- Parent identifiers: `sys_id`, `article_number`, and `title`.\n- Positional links: `chunk_no`, `prev_chunk_no`, and `next_chunk_no`.\n- Deterministic document ID: `doc_id = \"{sys_id}__{chunk_no}\"`, used as Elasticsearch's `_id`.\n\nBecause `_id` is deterministic per parent article and chunk index, re-ingesting an updated article overwrites its chunk documents cleanly without creating duplicates, while keeping full traceability back to the parent KB article.",
+    "difficulty": "Medium",
+    "tags": [
+      "servicenow-rag",
+      "chunking",
+      "parent-document",
+      "metadata"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [
+      "src/embeddings/chunk_and_embed.py",
       "src/rag/kb_fields.py"
     ],
     "source": "servicenow-rag",
     "createdAt": "",
-    "updatedAt": ""
+    "updatedAt": "2026-12-18T11:00:00.000Z",
+    "followUpQuestions": [
+      {
+        "question": "How did each chunk retain its document ID?",
+        "answer": "During chunk_and_embed, every chunk receives the parent article's ServiceNow sys_id, article_number, and its 0/1-based chunk_no, and constructs a deterministic doc_id in the format sys_id__chunk_no. That doc_id is passed directly as the Elasticsearch _id during bulk indexing, preserving the exact link from any retrieved chunk back to its parent KB record."
+      },
+      {
+        "question": "How did you retrieve neighboring chunks?",
+        "answer": "To be accurate about the current repository: each chunk stores prev_chunk_no and next_chunk_no fields at index time, but the live retrieval/RAG path does not yet query Elasticsearch for neighbor chunks at runtime. Context continuity across boundaries currently relies on the 50-word CHUNK_OVERLAP, and fetching prev_chunk_no/next_chunk_no by sys_id is a planned enhancement for longer multi-step articles."
+      },
+      {
+        "question": "How did you avoid duplicate chunks?",
+        "answer": "At indexing time, using deterministic _id = sys_id__chunk_no makes ingestion idempotent so re-runs overwrite existing chunk documents rather than inserting duplicates. (Note: if a revised article shrinks in chunk count, trailing old chunks would require deletion tracking, which is a planned improvement.) At query time, top_k = 3 keeps context compact, and deduplicating or grouping multiple hits from the same sys_id is a straightforward next improvement."
+      }
+    ]
   },
   {
-    "id": "snr-embed-02",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Embeddings",
-    "question": "Why not OpenAI embeddings alone in this repo?",
-    "answer": "The live design uses learned sparse vectors plus keyword matching inside Elasticsearch. Dense vectors are not indexed. An OpenAI embedding client exists, but ingestion does not use it. The trade-off: sparse retrieval keeps everything in one engine with good keyword precision and covers exact error codes and product names alongside paraphrased questions, while dense embeddings would add a second index and an external call per chunk.",
-    "difficulty": "Medium",
+    "id": "snr-embed-05",
+    "topic": "AI ServiceNow RAG Project",
+    "category": "Retrieval, Optimization and Evaluation",
+    "question": "Why did you use ELSER, and what was OpenAI's role?",
+    "answer": "ELSER and OpenAI play distinct roles in the repository—**embedding/retrieval vs. LLM generation**—and it is important not to conflate them:\n\n- **ELSER's role (implemented for embedding & sparse semantic retrieval):** Elastic Learned Sparse EncodeR runs inside Elasticsearch to produce sparse semantic vectors (`elser_chunk_content`, `elser_title`, `elser_keywords`) at index time and executes semantic `sparse_vector` matching alongside lexical `multi_match` at query time.\n- **OpenAI's role (optional LLM generation provider):** Via `LLM_PROVIDER = \"azure_openai\"`, Azure OpenAI serves as a configurable **generation** alternative to the default local **Hugging Face** `google/flan-t5-base` pipeline (`LLM_PROVIDER = \"huggingface\"`) for writing the final grounded response.\n- **Important distinction on OpenAI embeddings:** While `src/embeddings/azure_openai.py` (`generate_embeddings`) exists in the codebase, it is **not** wired into the live ingestion or indexing pipeline—dense OpenAI vectors are not stored in Elasticsearch today.",
+    "difficulty": "Hard",
     "tags": [
-      "openai"
+      "servicenow-rag",
+      "elser",
+      "openai",
+      "azure-openai",
+      "huggingface",
+      "embeddings"
     ],
     "companies": [],
     "code": "",
     "references": [
       "src/embeddings/azure_openai.py",
-      "src/rag/ticket_retrieval.py"
-    ],
-    "source": "servicenow-rag",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "difficulty": "Hard",
-    "tags": [
-      "elser",
-      "openai"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "createdAt": "",
-    "updatedAt": "",
-    "id": "snr-embed-05",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Embeddings",
-    "source": "servicenow-rag",
-    "question": "Why did you use both OpenAI and ELSER?",
-    "answer": "They do different jobs. ELSER, running inside Elasticsearch, is the embedding and retrieval layer: each chunk gets learned sparse vectors for body, title and keywords at ingest, and the query uses them together with a lexical match. OpenAI is on the generation side, available through Azure OpenAI as an alternative to the local open-source model.\n\nAn OpenAI embedding client exists in the code, but ingestion does not call it, so dense OpenAI vectors are not in the index.\n\nIf asked about using both for retrieval: a dense plus sparse hybrid fused with RRF is a good next step, but it adds a second index and an external call per chunk, and it needs an evaluation set first to prove the gain."
-  },
-  {
-    "id": "snr-ret-01",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Retrieval",
-    "question": "Explain hybrid search and whether you use RRF.",
-    "answer": "Hybrid search runs as one query: several weighted learned-sparse clauses plus a lexical match over chunk text, title and tags. Scores are combined with boosts. Reciprocal rank fusion is not used. The boosts are the first thing I would tune.",
-    "difficulty": "Hard",
-    "tags": [
-      "hybrid",
-      "rrf"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
       "src/rag/ticket_retrieval.py",
-      "RETRIEVAL_AND_RERANKING.md"
-    ],
-    "source": "servicenow-rag",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "snr-ret-02",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Retrieval",
-    "question": "How does reranking work?",
-    "answer": "After retrieval, results are filtered by tag match and reordered by keyword overlap with the tags. It is a light rerank. There is no learned cross-encoder reranker, which would be the next upgrade if relevance needs more lift. The ticket path returns the top three articles, and the model sees at most those three.",
-    "difficulty": "Medium",
-    "tags": [
-      "rerank",
-      "reranking"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "src/rag/pipeline.py"
-    ],
-    "source": "servicenow-rag",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "difficulty": "Hard",
-    "tags": [
-      "optimization",
-      "retrieval",
-      "summarization"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "createdAt": "",
-    "updatedAt": "",
-    "id": "snr-ret-04",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Retrieval",
-    "source": "servicenow-rag",
-    "question": "How did you optimize retrieval, embedding and summarization?",
-    "answer": "- **Retrieval:** one hybrid query combines three weighted learned-sparse clauses (keywords highest, then title, then body) with a lexical match, so exact error codes and paraphrased questions both hit. A small top-k keeps the prompt short, and a light tag filter and keyword rerank tidy the order.\n- **Embedding:** chunks are bulk-indexed, work runs in parallel threads, and calls have timeouts so one slow article does not stall a run.\n- **Summarization:** there is no separate summarisation model. The prompt asks the LLM to summarise the retrieved articles, and article text is truncated to fit the model window.\n\nNot built: RRF, cross-encoder reranking, embedding cache, similarity thresholds, and grouping chunks by parent article."
-  },
-  {
-    "id": "snr-llm-01",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Generation",
-    "question": "Which LLMs does the assistant use, and how is the provider selected?",
-    "answer": "The provider is a configuration switch: a local open-source model through Hugging Face by default, or Azure OpenAI for managed hosting. The model name is a setting, so swapping in a compatible model needs no code change. The repo default is a small flan-t5 model that is light to run, and a larger model is the lever when answer quality demands it. Which one runs in a given environment depends on configuration.",
-    "difficulty": "Medium",
-    "tags": [
-      "llm",
-      "huggingface",
-      "azure",
-      "providers"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
       "src/generation/llm.py",
       "src/config.py"
     ],
     "source": "servicenow-rag",
     "createdAt": "",
-    "updatedAt": ""
+    "updatedAt": "2026-12-18T11:00:00.000Z",
+    "followUpQuestions": [
+      {
+        "question": "Why ELSER instead of BM25 alone?",
+        "answer": "BM25 only matches exact lexical terms, so an IT ticket saying 'cannot log in to VPN' can miss a KB article titled 'credential reset procedure'. ELSER performs learned sparse term expansion inside Elasticsearch so semantically related concepts match while still preserving exact error codes and product names—and we combine ELSER clauses with a lexical multi_match clause in one query."
+      },
+      {
+        "question": "Why not use OpenAI embeddings alone?",
+        "answer": "Running ELSER inside Elasticsearch keeps storage, sparse semantic matching, and lexical BM25 matching in one engine without provisioning a separate dense vector index or paying external embedding API latency and token cost per chunk. In addition, pure dense embeddings can blur exact ServiceNow error codes or CI names, whereas sparse + lexical handles both. Although azure_openai.py exists in the repo, dense vectors are not wired into live indexing; adding dense + ELSER via RRF would be a future experiment once an evaluation set is in place."
+      }
+    ]
   },
   {
-    "id": "snr-llm-02",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Generation",
-    "question": "How do you construct the RAG prompt and limit context?",
-    "answer": "The prompt sets an IT-support role, includes the ticket text, then lists the matched articles with titles and bodies. Each article body is cut at a fixed length, so total context stays inside the model's window. The Azure path runs at low temperature for steadier answers.",
-    "difficulty": "Medium",
+    "id": "snr-ret-04",
+    "topic": "AI ServiceNow RAG Project",
+    "category": "Retrieval, Optimization and Evaluation",
+    "question": "How did you optimize retrieval, vectorization and summarization?",
+    "answer": "Across the three stages, here is what is **implemented** versus **proposed next**:\n\n- **Retrieval (implemented):** A single `bool.should` Elasticsearch query combines three boosted ELSER `sparse_vector` clauses (keywords boosted highest, then title, then body) with a lexical `multi_match` clause, capturing both exact error codes and paraphrased symptoms. Results are capped at `top_k = 3`, filtered by tags (`filter_articles_by_tags`), and lightly reordered by tag keyword overlap (`rerank_articles_by_keyword`). *Not implemented yet:* Reciprocal Rank Fusion (RRF), cross-encoder reranking, similarity score cutoffs, and neighbor chunk expansion.\n- **Vectorization & ingestion (implemented):** `ThreadPool(4)` processes chunk embeddings concurrently, timeouts protect against hanging calls, `bulk` indexing writes batches into Elasticsearch, and failed articles isolate into `article_failures` for targeted retries. *Not implemented yet:* batching ELSER calls (currently 3 serial HTTP calls per chunk), content-hash deduplication to skip unchanged chunks, and `sys_updated_on` incremental watermarks.\n- **Summarization & generation (implemented):** There is no separate summarization model; instead, `build_rag_prompt` instructs the LLM to produce a grounded summary directly from the retrieved KB articles, truncating each KB body to `max_kb_chars = 1500` to fit the model window (with Azure OpenAI at `temperature = 0.2`).",
+    "difficulty": "Hard",
     "tags": [
-      "prompt",
-      "prompting"
+      "servicenow-rag",
+      "optimization",
+      "retrieval",
+      "vectorization",
+      "summarization"
     ],
     "companies": [],
     "code": "",
     "references": [
-      "src/generation/llm.py"
+      "src/rag/ticket_retrieval.py",
+      "src/rag/pipeline.py",
+      "src/rag/retrieval.py",
+      "src/generation/llm.py",
+      "src/run_pipeline.py"
     ],
     "source": "servicenow-rag",
     "createdAt": "",
-    "updatedAt": ""
+    "updatedAt": "2026-12-18T11:00:00.000Z",
+    "followUpQuestions": [
+      {
+        "question": "How did you decide Top-K?",
+        "answer": "retrieve_ticket_kbs defaults to top_k = 3 (mirrored by the Elasticsearch query size). Because the default generation model is google/flan-t5-base (~512-token input limit) and each retrieved KB body can be up to max_kb_chars = 1500, keeping Top-K at 3 avoids blowing the prompt budget, reduces noise from weaker hits, and keeps generation latency bounded. With a larger Azure OpenAI context window and a cross-encoder reranker, retrieving 10–20 candidates and passing top 3–5 would be the natural upgrade."
+      }
+    ]
   },
   {
-    "id": "snr-llm-03",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Generation",
-    "question": "How do you prevent hallucinations?",
-    "answer": "Three layers. The prompt tells the model to answer only from the supplied articles and to say when they do not cover the question. Results come back with their source articles, so a person can check them. If retrieval finds nothing, the service returns not found instead of letting the model guess. There is no automated faithfulness check, which is the gap I would close next.",
+    "id": "snr-eval-01",
+    "topic": "AI ServiceNow RAG Project",
+    "category": "Retrieval, Optimization and Evaluation",
+    "question": "How did you evaluate answer quality and prevent hallucinations?",
+    "answer": "I keep implemented guardrails strictly separate from evaluation improvements that are not yet built:\n\n- **Hallucination prevention (implemented):**\n  1. **Strict grounding prompt:** `build_rag_prompt` instructs the LLM to answer *only* from the provided `KB1..N` context and explicitly state when the articles do not cover the ticket.\n  2. **Fail-closed empty retrieval:** If retrieval returns zero hits, the API returns HTTP `404` instead of letting the LLM answer from parametric memory.\n  3. **Source transparency:** Every `POST /rag` response includes `related_articles` so support engineers can verify cited KBs directly.\n- **Current testing & evaluation (implemented):** `pytest` validates config, API contracts, `X-API-Key` auth hardening, and pipeline operations using dummy credentials, while answer quality is checked manually by comparing generated steps against `related_articles` and debugging retrieval (`/retrieve`) separately from generation.\n- **Evaluation gaps (proposed, not implemented):** Automated retrieval metrics (`Precision@K`, `Recall@K`, `MRR`, `NDCG`) and automated faithfulness/citation scoring (such as RAGAS or LLM-as-a-judge) are not yet built. The next step is curating a labelled ticket-to-KB test set to gate prompt, chunking, and model changes in CI.",
     "difficulty": "Medium",
     "tags": [
+      "servicenow-rag",
+      "evaluation",
       "hallucination",
-      "grounding"
+      "grounding",
+      "testing"
     ],
     "companies": [],
     "code": "",
     "references": [
       "src/generation/llm.py",
       "src/rag/pipeline.py",
-      "src/api/main.py"
-    ],
-    "source": "servicenow-rag",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "snr-eval-01",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Operations",
-    "question": "How did you decide the LLM response was good, and did you implement an evaluation scoring system?",
-    "answer": "No automated scoring is implemented. None of the standard metrics are computed, such as precision or recall at K, MRR, NDCG or faithfulness. Tests cover configuration, API behaviour and operations with placeholder credentials, not answer quality.\n\nQuality is judged by hand today: check that the steps follow the retrieved articles and that the cited sources are right. When an answer is bad, inspect retrieval first, then generation.\n\nThe proposal, not shipped: a labelled set of tickets with known good articles would unlock precision and recall at K and MRR for retrieval, and faithfulness, relevance and citation accuracy for answers, ideally as a CI gate.",
-    "difficulty": "Medium",
-    "tags": [
-      "evaluation",
-      "metrics"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "tests/",
-      "INTERVIEW_QA.md"
-    ],
-    "source": "servicenow-rag",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "snr-sec-01",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Operations",
-    "question": "How is the API secured?",
-    "answer": "The retrieval and generation endpoints require an API key when one is configured, and the key is compared in constant time. Health endpoints stay open for orchestration. Interactive API docs can be turned off in production. Secrets are kept out of source control.",
-    "difficulty": "Medium",
-    "tags": [
-      "security",
-      "api"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "src/api/auth.py",
       "src/api/main.py",
-      "SECURITY.md"
+      "tests/"
     ],
     "source": "servicenow-rag",
     "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "snr-ops-01",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Operations",
-    "question": "How do you deploy and test this service?",
-    "answer": "Pinned dependencies, a container image for the API, and a compose setup that can include a local Elasticsearch. Continuous integration runs the test suite on every change with placeholder credentials, so no real secrets are needed in CI.",
-    "difficulty": "Medium",
-    "tags": [
-      "docker",
-      "ci",
-      "deployment"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "Dockerfile",
-      "docker-compose.yml",
-      ".github/workflows/ci.yml"
-    ],
-    "source": "servicenow-rag",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "snr-ops-02",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Operations",
-    "question": "How do you troubleshoot empty or bad RAG answers?",
-    "answer": "Split the problem in two. A search-backend error is a service failure, which is different from a search that finds nothing. Next, confirm the sparse model endpoint, index fields and ingestion limits. Then compare the retrieved articles with the answer: if the right articles came back and the answer is still wrong, it is a generation fault; if they did not, it is a retrieval fault.",
-    "difficulty": "Hard",
-    "tags": [
-      "troubleshooting"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "src/api/main.py",
-      "src/rag/retrieval.py",
-      "src/rag/pipeline.py"
-    ],
-    "source": "servicenow-rag",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "snr-scale-01",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Operations",
-    "question": "What are the main scaling and cost constraints?",
-    "answer": "Ingestion is capped per run, and each chunk needs several serial calls to the embedding model, so throughput is the first limit. Memory is the next, since the local model loads on first use. The LLM is the main cost driver if a managed provider is used. Nothing is measured in dollars yet, so cost is an estimate until it is instrumented.",
-    "difficulty": "Medium",
-    "tags": [
-      "scale",
-      "cost"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [
-      "src/run_pipeline.py",
-      "src/embeddings/chunk_and_embed.py"
-    ],
-    "source": "servicenow-rag",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "difficulty": "Hard",
-    "tags": [
-      "monitoring",
-      "failures"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "createdAt": "",
-    "updatedAt": "",
-    "id": "snr-ops-03",
-    "topic": "AI Experience",
-    "category": "ServiceNow RAG Operations",
-    "source": "servicenow-rag",
-    "question": "How do you monitor the ingestion pipeline and find out why an article failed?",
-    "answer": "Every article that fails is written to a separate failure index with the article number, the error message and a timestamp, so failures are queryable and do not disappear into logs. A reprocess pass fetches the failed articles again and retries them.\n\nThe API exposes liveness and readiness endpoints for orchestration, and logs from each stage show where a run stopped. Troubleshooting goes by stage: fetch from ServiceNow, chunk and embed, then index. The failure record tells you the article and the stage, so you fix that one instead of rerunning everything.\n\nGap: no metrics dashboard or alerting on failure counts yet."
-  },
-  {
-    "id": "prep-rag-flan-t5-limits-improve",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "What are the limits of a model like `flan-t5-base`, and how would you improve answer quality?",
-    "answer": "`flan-t5-base` is a small model with a short input window, which is roughly five hundred and twelve tokens for the original T5 architecture, so it can only read a few chunks and it reasons less well than larger models. It is attractive because it runs on modest hardware with no external API. To improve quality I would first improve retrieval and reranking so the few chunks that fit are the right ones, then tighten the prompt so the model answers only from the context, then move to a larger instruction-tuned model, either hosted by us or through Azure OpenAI when the data policy allows it. I would measure each change on a fixed set of real questions instead of judging by impression.",
-    "difficulty": "Medium",
-    "tags": [
-      "flan-t5-base",
-      "RAG",
-      "LLM",
-      "Prompting"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-rag-end-to-end",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "Explain retrieval-augmented generation from end to end.",
-    "answer": "A RAG system has an offline part and an online part. Offline, documents are cleaned, split into chunks, enriched with metadata and indexed so they can be searched. Online, the user's question is turned into a search query, the retriever finds the most relevant chunks, an optional reranker orders them more precisely, and the best chunks are placed in a prompt that tells the model to answer only from that context and to cite its sources. The model generates the answer, and the system returns it with references. The value is that answers come from current company data without retraining, and that every claim can be traced to a source.",
-    "difficulty": "Medium",
-    "tags": [
-      "RAG",
-      "Ingestion",
-      "Retrieval",
-      "Generation"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-rag-dense-sparse-hybrid-rrf",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "Compare dense, sparse and hybrid retrieval, and explain rank fusion.",
-    "answer": "Dense retrieval uses embeddings, which are vectors in which similar meanings lie close together, so it finds paraphrases even without shared words. Sparse retrieval, such as BM25 or the learned ELSER model, works on weighted terms, so it is strong on exact words, codes and rare terms, and ELSER adds related terms to improve recall. Hybrid retrieval runs both and merges the lists, and Reciprocal Rank Fusion is a common way to merge them: each document scores the sum of one divided by sixty plus its rank in each list, so a document that both methods rank highly rises to the top without needing comparable raw scores.",
-    "difficulty": "Medium",
-    "tags": [
-      "Hybrid Search",
-      "RRF",
-      "ELSER",
-      "BM25",
-      "Embeddings"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-rag-vector-search-dbs",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "How do vector search and vector databases work, and what are the options?",
-    "answer": "Exact nearest-neighbour search compares the query vector with every stored vector, which is too slow at scale, so vector stores use approximate nearest-neighbour indexes, most commonly HNSW graphs, which trade a small loss in recall for a large gain in speed. The options include Elasticsearch or OpenSearch, which also give keyword search and filtering in one system, the pgvector extension for PostgreSQL, which keeps vectors next to relational data, and dedicated stores such as Qdrant, Pinecone or Weaviate. The choice depends on data size, the need for hybrid search and filtering, and how much new infrastructure the team wants to run, and for moderate data volumes using what you already operate is usually best.",
-    "difficulty": "Medium",
-    "tags": [
-      "Vector Database",
-      "HNSW",
-      "pgvector",
-      "Qdrant",
-      "Elasticsearch"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-rag-reranker-cost-role",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "What does a reranker do, and what does it cost?",
-    "answer": "The first-stage retriever is fast but approximate. A reranker, usually a cross-encoder model, reads the question and each candidate chunk together and gives a more accurate relevance score. A typical setup retrieves twenty to fifty candidates, reranks them, and keeps the best three to five for the prompt. This improves precision and reduces noise in the context, and the cost is extra latency and compute, so you reduce the candidate count or use a smaller model if the response time becomes too long.",
-    "difficulty": "Medium",
-    "tags": [
-      "Reranker",
-      "Cross-Encoder",
-      "Latency",
-      "RAG"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-rag-chunking-complex-docs",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "How do you handle chunking for complex documents and attachments?",
-    "answer": "Besides splitting on headings and paragraphs, there are better strategies for complex content. Parent-child retrieval searches small chunks for precision and sends the larger parent section to the model for context, and sentence-window retrieval returns the neighbouring sentences around a match. Metadata such as article number, title, category and update date supports filtering and citations. Attachments such as PDFs and Word files need text extraction first, scanned documents need OCR, and tables need special handling so rows are not separated from their headers. Whatever the strategy, test it against real questions whose correct source is known.",
-    "difficulty": "Hard",
-    "tags": [
-      "Chunking",
-      "Tables",
-      "PDF",
-      "RAG"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-rag-hallucinations-structured-output",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "How do you control hallucinations and format the model's output?",
-    "answer": "I ground the model by giving it only retrieved text, instructing it to answer only from that context and to say clearly when the context does not contain the answer, and requiring citations. A low temperature makes factual answers more stable. A relevance threshold on retrieval stops weak matches from reaching the model, and the system returns a fallback message instead. When the output must be machine-readable, I ask for structured output such as JSON, validate it against a schema, and retry or repair it once if validation fails.",
-    "difficulty": "Medium",
-    "tags": [
-      "Hallucinations",
-      "Grounding",
-      "Structured Output",
-      "JSON Schema"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-rag-security-risks",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "What security risks does a RAG system have?",
-    "answer": "The main risk is prompt injection, where a retrieved document contains instructions such as ignoring earlier rules, so retrieved text must be treated as untrusted data, kept apart from the system instructions, and the model should have no powerful tools or write access. The second risk is access control: if users have different permissions, the retrieval step must filter chunks by the user's permissions before they reach the prompt, and a tag filter can implement this. The third is leaking personal or confidential data to an external model, which is handled by masking sensitive fields, using a provider with suitable data terms, or running a model inside your own infrastructure. Logging should avoid storing sensitive prompts in plain text.",
-    "difficulty": "Hard",
-    "tags": [
-      "RAG Security",
-      "Prompt Injection",
-      "ACL",
-      "PII"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-rag-evaluation-metrics",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "How do you evaluate a RAG system in a measurable way?",
-    "answer": "I evaluate the two stages separately. For retrieval, I use a labelled set of questions with the correct source and measure recall at k, mean reciprocal rank and normalised discounted cumulative gain. For generation, I measure faithfulness, which is whether every claim is supported by the retrieved text, answer relevance, and context precision and recall, using frameworks such as RAGAS or DeepEval, a second model as a judge with a written rubric, and human review of a sample. A model judge can be biased, so I calibrate it against human scores. The set runs automatically whenever the prompt, model, chunking or retrieval changes, so that regressions are caught before release. If you have not built this, say so honestly and describe it as the next step.",
-    "difficulty": "Medium",
-    "tags": [
-      "RAG Evaluation",
-      "Recall@k",
-      "Faithfulness",
-      "RAGAS"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-rag-latency-cost-optimization",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "How do you reduce latency and cost in a RAG system?",
-    "answer": "I would first measure how the time divides between retrieval, reranking and generation, because generation is usually the largest part. Then I would stream the answer so the user sees text immediately, cache answers to frequently repeated questions, including a semantic cache that matches similar questions, send fewer and shorter chunks, use a smaller model for simple questions, run independent steps in parallel, and batch the embedding of documents during ingestion. Token usage and latency should be logged for every request so that regressions are visible.",
-    "difficulty": "Medium",
-    "tags": [
-      "RAG Latency",
-      "Caching",
-      "Routing",
-      "Cost"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-rag-conversational-followup",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "How do you handle follow-up questions in a conversation?",
-    "answer": "A follow-up such as \"and what about the second option?\" cannot be searched on its own, so the system first rewrites it into a standalone question using the recent conversation, and the rewritten question is used for retrieval. Only a limited window of history is kept in the prompt to respect the token limit, with older turns summarised if needed. Each answer still carries its own retrieved context and references.",
-    "difficulty": "Medium",
-    "tags": [
-      "Query Rewriting",
-      "Multi-turn",
-      "RAG"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-rag-vs-finetuning-long-context",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "When would you choose RAG, fine-tuning or a long context window?",
-    "answer": "RAG is the right choice when knowledge changes often, must be cited and must respect access rules. Fine-tuning changes the model's behaviour, such as its style, format or task skill, but it is a poor way to add facts that change, and it needs training data and retraining. A very long context window can hold a whole document, but it is slower and more expensive for every request and does not provide targeted retrieval across a large knowledge base. Often the best answer combines them: RAG for facts and a prompt or light fine-tuning for format.",
-    "difficulty": "Medium",
-    "tags": [
-      "RAG",
-      "Fine-Tuning",
-      "Long Context",
-      "LLM"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-rag-empty-retrieval-stale-index",
-    "topic": "AI Experience",
-    "category": "RAG Architecture and Evaluation",
-    "question": "What do you do when retrieval finds nothing useful, or when the index is out of date?",
-    "answer": "For low-confidence retrieval, I set a minimum score and return an honest message that no reliable article was found, ideally with a suggestion to escalate to a person, instead of letting the model guess. For freshness, the ingestion job runs on a schedule, such as your weekly scheduler, fetches only changed records, updates documents in place by their stable identifier, and removes articles that were retired. Showing the last-updated date of a source in the answer helps users judge whether to trust it.",
-    "difficulty": "Medium",
-    "tags": [
-      "RAG",
-      "Freshness",
-      "Fallback",
-      "Indexing"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-ai-assisted-dev-tools",
-    "topic": "AI Experience",
-    "category": "AI-Assisted Development",
-    "question": "How do you use AI-assisted development tools?",
-    "answer": "\"I use them for boilerplate, tests, refactoring, exploring unfamiliar code and drafting documentation, and I keep design decisions and final review human. My rules are that I never merge code I cannot explain, I review generated code as carefully as a colleague's, I write or check the tests alongside it, I keep secrets and customer data out of prompts, and I consider licensing and security implications. As a lead, I would also set team guidelines: which tools are approved, what data may be shared, that AI-assisted pull requests meet the same review standard, and that we watch quality measures such as defects and review time to confirm that speed is not costing quality.\"",
-    "difficulty": "Medium",
-    "tags": [
-      "AI Coding Tools",
-      "Code Review",
-      "Security"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-jci-lead",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-ai-dev-productivity-quality",
-    "topic": "AI Experience",
-    "category": "AI-Assisted Development",
-    "question": "How do you get real productivity from AI tools without losing quality?",
-    "answer": "I give the tool good context, such as the relevant files, the conventions and the constraints, and I ask for small, reviewable changes instead of large rewrites. I use it where it is strongest, such as tests, boilerplate, refactoring, documentation and exploring unfamiliar code, and keep design decisions with the team. Every change still passes through the normal pipeline and code review, and I watch outcome measures such as lead time, defects and review effort to confirm that speed gains are real.",
-    "difficulty": "Medium",
-    "tags": [
-      "AI Coding Tools",
-      "Quality"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-jci-lead",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-ai-dev-review-generated-code",
-    "topic": "AI Experience",
-    "category": "AI-Assisted Development",
-    "question": "How do you review AI-generated code?",
-    "answer": "I review it more sceptically than human code, because it can look correct while being subtly wrong. I check that it solves the actual requirement, handles errors and edge cases, follows our conventions and does not duplicate existing utilities, and I look for security problems such as injection, missing authorisation, hard-coded secrets and unsafe dependencies. I check that every dependency it introduces exists and is appropriate, and I require tests that I understand, ideally written or reviewed before the implementation.",
-    "difficulty": "Medium",
-    "tags": [
-      "AI Coding Tools",
-      "Code Review",
-      "Security"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-jci-lead",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-ai-dev-team-adoption",
-    "topic": "AI Experience",
-    "category": "AI-Assisted Development",
-    "question": "How would you introduce AI tools to your team?",
-    "answer": "I would start with a small pilot on low-risk work, agree guidelines on approved tools, which data may and may not be shared, and how generated code is reviewed and attributed, and share good prompts and examples in the team. I would involve security and legal for data and licensing questions, measure the effect on delivery and quality, and adjust. The aim is that everyone uses the tools responsibly, not that anyone is forced to use them in a way they find unhelpful.",
-    "difficulty": "Medium",
-    "tags": [
-      "AI Coding Tools",
-      "Team Standards",
-      "Governance"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-jci-lead",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-py-gil-concurrency",
-    "topic": "AI Experience",
-    "category": "Python and FastAPI",
-    "question": "What is the GIL, and how do you handle concurrency in Python?",
-    "answer": "In the standard CPython build, the global interpreter lock allows only one thread to run Python bytecode at a time, so threads do not speed up CPU-heavy code, although they work well while waiting for input and output because the lock is released during the wait. For many concurrent I/O tasks, `asyncio` is efficient, and for CPU-bound work, `multiprocessing` or a separate worker process is the answer. An optional free-threaded build of CPython exists, but it is not the default, so most production code still assumes the lock.",
-    "difficulty": "Medium",
-    "tags": [
-      "Python",
-      "GIL",
-      "asyncio",
-      "multiprocessing"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-py-fastapi-vs-flask-express",
-    "topic": "AI Experience",
-    "category": "Python and FastAPI",
-    "question": "What makes FastAPI different from Flask or Express?",
-    "answer": "FastAPI is built on Starlette and Pydantic. Type hints on function parameters and Pydantic models define the request validation, the response shape and the automatically generated OpenAPI documentation, so invalid input returns a clear 422 error without extra code. The `Depends` system provides dependency injection for things like database sessions and authentication, and the framework supports both asynchronous and synchronous endpoints. Flask and Express leave validation and documentation to add-on libraries.",
-    "difficulty": "Medium",
-    "tags": [
-      "FastAPI",
-      "Flask",
-      "Express",
-      "Pydantic"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-py-blocking-in-async-def",
-    "topic": "AI Experience",
-    "category": "Python and FastAPI",
-    "question": "What happens if you call blocking code inside an `async def` endpoint?",
-    "answer": "An endpoint declared with `async def` runs on the event loop, so a blocking call inside it, such as a synchronous database driver or `requests.get`, freezes every other request, which is the Python equivalent of blocking the Node event loop. The fixes are to use asynchronous libraries such as `httpx` and async database drivers, to declare the endpoint with plain `def`, in which case FastAPI runs it in a thread pool, or to move the blocking work into `run_in_executor`.",
-    "difficulty": "Medium",
-    "tags": [
-      "FastAPI",
-      "asyncio",
-      "Event Loop",
-      "Blocking I/O"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-py-deploy-fastapi",
-    "topic": "AI Experience",
-    "category": "Python and FastAPI",
-    "question": "How do you deploy a FastAPI service?",
-    "answer": "In production, FastAPI runs on an ASGI server such as Uvicorn, often managed by Gunicorn with Uvicorn workers to use several CPU cores. In Kubernetes it is common to run one worker per container and scale with replicas. The service needs a health endpoint, structured logging, configuration from environment variables, and a Docker image built from a slim base with pinned dependencies and a non-root user.",
-    "difficulty": "Medium",
-    "tags": [
-      "FastAPI",
-      "Uvicorn",
-      "Gunicorn",
-      "Docker"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
-  },
-  {
-    "id": "prep-py-background-scheduled-jobs",
-    "topic": "AI Experience",
-    "category": "Python and FastAPI",
-    "question": "How do you run background and scheduled jobs in Python?",
-    "answer": "FastAPI's `BackgroundTasks` suits small work after a response, such as sending a notification, but it runs inside the same process and is lost if the process dies. Heavy or important jobs belong in a proper job system such as Celery, RQ or arq with a broker like Redis, which provides retries and monitoring. Recurring work, such as your weekly ingestion, can use a scheduler such as APScheduler, a Kubernetes CronJob or a workflow tool, and the job should be idempotent so that a rerun is safe.",
-    "difficulty": "Medium",
-    "tags": [
-      "Python",
-      "Celery",
-      "APScheduler",
-      "BackgroundTasks"
-    ],
-    "companies": [],
-    "code": "",
-    "references": [],
-    "source": "prep-melonleaf-r2",
-    "createdAt": "",
-    "updatedAt": ""
+    "updatedAt": "2026-12-18T11:00:00.000Z",
+    "followUpQuestions": [
+      {
+        "question": "How did you evaluate retrieval relevance?",
+        "answer": "Today retrieval relevance is inspected manually by querying POST /retrieve and checking whether the top_k = 3 returned articles and tags actually cover the ticket, separating retrieval misses from LLM generation errors (and distinguishing 503 search backend failures from 404 zero-hit queries). Automated offline retrieval benchmarks like Recall@K, Precision@K, MRR, and NDCG over a labelled ticket-to-KB dataset are not implemented yet and are the first evaluation milestone I would add."
+      },
+      {
+        "question": "How did you know the generated answer was grounded?",
+        "answer": "Grounding relies on three runtime controls plus human inspection: (1) the prompt restricts the model to KB1..N context and tells it to admit gaps, (2) zero retrieval hits short-circuit with HTTP 404 so no ungrounded generation runs, and (3) the API returns the exact related_articles alongside the answer so operators can verify every step against the source KBs. There is no automated faithfulness or citation-checking model in the repo yet."
+      }
+    ]
   },
   {
     "id": "javascript-javascript-execution-2j9lyc",
@@ -1729,6 +581,29 @@
     "source": "",
     "createdAt": "",
     "updatedAt": ""
+  },
+  {
+    "id": "javascript-what-is-javascript-1lwbr6s",
+    "topic": "JavaScript",
+    "category": "Core JavaScript",
+    "question": "What is JavaScript?",
+    "answer": "JavaScript is a dynamically typed, single-threaded, event-driven programming language used across browsers and server runtimes like Node.js for interactive web UIs and backend services.",
+    "difficulty": "Easy",
+    "aliases": [
+      "Explain JavaScript",
+      "JavaScript overview",
+      "What is java script?"
+    ],
+    "tags": [
+      "JavaScript",
+      "JS"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
   },
   {
     "id": "javascript-async-and-utilities-1kriewm",
@@ -2263,6 +1138,30 @@
     "source": "prep-melonleaf-r2",
     "createdAt": "",
     "updatedAt": ""
+  },
+  {
+    "id": "node-js-what-is-node-js-1dttzhw",
+    "topic": "Node js",
+    "category": "Node Backend Core",
+    "question": "What is Node.js?",
+    "answer": "Node.js is an open-source, cross-platform JavaScript runtime built on Chrome's V8 engine and libuv's non-blocking event loop for scalable backend services and APIs.",
+    "difficulty": "Easy",
+    "aliases": [
+      "Explain Node.js",
+      "NodeJS overview",
+      "What is node dot js?"
+    ],
+    "tags": [
+      "Node.js",
+      "JavaScript",
+      "libuv"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
   },
   {
     "id": "node-js-http-fundamentals-cgv44n",
@@ -4046,6 +2945,30 @@
     "updatedAt": ""
   },
   {
+    "id": "nestjs-what-is-nestjs-1th9i5g",
+    "topic": "NestJS",
+    "category": "NestJS Architecture",
+    "question": "What is NestJS?",
+    "answer": "NestJS is a TypeScript-first Node.js backend framework inspired by Angular that uses modules, decorators, and dependency injection to build structured, testable APIs and microservices.",
+    "difficulty": "Easy",
+    "aliases": [
+      "Explain NestJS",
+      "What is Nest.js?",
+      "What is nest js?"
+    ],
+    "tags": [
+      "NestJS",
+      "TypeScript",
+      "Node.js"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
+  },
+  {
     "id": "nestjs-nest-request-pipeline-otqakc",
     "topic": "NestJS",
     "category": "Nest Request Pipeline",
@@ -4636,6 +3559,28 @@
     "updatedAt": ""
   },
   {
+    "id": "typescript-what-is-typescript-11k6cyc",
+    "topic": "TypeScript",
+    "category": "TypeScript Fundamentals",
+    "question": "What is TypeScript?",
+    "answer": "TypeScript is a statically typed superset of JavaScript that compiles to plain JavaScript, catching type errors at build time and improving refactoring and IDE tooling in large codebases.",
+    "difficulty": "Easy",
+    "aliases": [
+      "Explain TypeScript",
+      "What is type script?"
+    ],
+    "tags": [
+      "TypeScript",
+      "JavaScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
+  },
+  {
     "id": "mod-modern-typescript-01",
     "topic": "TypeScript",
     "category": "Modern TypeScript",
@@ -4837,6 +3782,30 @@
     "source": "prep-melonleaf-r2",
     "createdAt": "",
     "updatedAt": ""
+  },
+  {
+    "id": "react-what-is-react-1avktpm",
+    "topic": "React",
+    "category": "React Core",
+    "question": "What is React?",
+    "answer": "React is a declarative JavaScript library for building component-based user interfaces using a virtual DOM, unidirectional data flow, and hooks for state and side effects.",
+    "difficulty": "Easy",
+    "aliases": [
+      "What is React.js?",
+      "Explain React",
+      "What is react dot js?"
+    ],
+    "tags": [
+      "React",
+      "UI",
+      "JavaScript"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
   },
   {
     "id": "react-state-and-props-1szqpej",
@@ -6398,6 +5367,31 @@
     "source": "data/questions-data.js",
     "createdAt": "2026-12-17T19:01:18.684Z",
     "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "next-js-what-is-next-js-1h6akc",
+    "topic": "Next js",
+    "category": "Next js Basics",
+    "question": "What is Next.js?",
+    "answer": "Next.js is a full-stack React framework with file-based routing, Server Components, SSR, SSG, ISR, and API/Route Handlers for production web applications.",
+    "difficulty": "Easy",
+    "aliases": [
+      "Explain Next.js",
+      "NextJS overview",
+      "What is next dot js?",
+      "What is nextjs?"
+    ],
+    "tags": [
+      "Next.js",
+      "React",
+      "SSR"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
   },
   {
     "id": "mod-app-router-and-caching-01",
@@ -8080,6 +7074,28 @@
     "updatedAt": ""
   },
   {
+    "id": "sql-what-is-sql-rw96ku",
+    "topic": "SQL",
+    "category": "Transactions and SQL",
+    "question": "What is SQL?",
+    "answer": "SQL (Structured Query Language) is the standard declarative language for defining schemas, querying, and managing data in relational databases like PostgreSQL and MySQL.",
+    "difficulty": "Easy",
+    "aliases": [
+      "Explain SQL"
+    ],
+    "tags": [
+      "SQL",
+      "PostgreSQL",
+      "Database"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
+  },
+  {
     "id": "mongodb-database-selection-1vhpk9q",
     "topic": "MongoDB",
     "category": "Database Selection",
@@ -8128,6 +7144,29 @@
     "source": "prep-melonleaf-r2",
     "createdAt": "",
     "updatedAt": ""
+  },
+  {
+    "id": "mongodb-what-is-mongodb-10c4yta",
+    "topic": "MongoDB",
+    "category": "Database Selection",
+    "question": "What is MongoDB?",
+    "answer": "MongoDB is a document-oriented NoSQL database that stores flexible JSON-like BSON documents with dynamic schemas, indexing, aggregation pipelines, and horizontal sharding.",
+    "difficulty": "Easy",
+    "aliases": [
+      "Explain MongoDB",
+      "What is mongo db?"
+    ],
+    "tags": [
+      "MongoDB",
+      "NoSQL",
+      "Database"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
   },
   {
     "id": "docker-docker-basics-1b6yt7l",
@@ -8344,6 +7383,27 @@
     "source": "prep-jci-lead",
     "createdAt": "",
     "updatedAt": ""
+  },
+  {
+    "id": "docker-what-is-docker-15rk0tq",
+    "topic": "Docker",
+    "category": "Docker Basics",
+    "question": "What is Docker?",
+    "answer": "Docker is a containerization platform that packages an application and its dependencies into lightweight, portable images that run consistently across development and production.",
+    "difficulty": "Easy",
+    "aliases": [
+      "Explain Docker"
+    ],
+    "tags": [
+      "Docker",
+      "Containers"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
   },
   {
     "id": "devops-int-role-fit-01",
@@ -8819,6 +7879,30 @@
     "source": "prep-jci-lead",
     "createdAt": "",
     "updatedAt": ""
+  },
+  {
+    "id": "devops-what-is-kubernetes-14au9j3",
+    "topic": "DevOps",
+    "category": "Kubernetes Core",
+    "question": "What is Kubernetes?",
+    "answer": "Kubernetes (K8s) is a container orchestration platform that automates scheduling, scaling, self-healing, service discovery, and rolling deployments for containerized workloads.",
+    "difficulty": "Easy",
+    "aliases": [
+      "Explain Kubernetes",
+      "What is K8s?",
+      "What is k eight s?"
+    ],
+    "tags": [
+      "Kubernetes",
+      "K8s",
+      "DevOps"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
   },
   {
     "id": "devops-int-helm-01",
@@ -9967,6 +9051,28 @@
     "source": "prep-fullstack-scenarios",
     "createdAt": "",
     "updatedAt": ""
+  },
+  {
+    "id": "devops-what-is-redis-58kete",
+    "topic": "DevOps",
+    "category": "Databases and Cloud",
+    "question": "What is Redis?",
+    "answer": "Redis is an in-memory key-value data store used for low-latency caching, rate limiting, session storage, pub/sub messaging, and distributed locks.",
+    "difficulty": "Easy",
+    "aliases": [
+      "Explain Redis"
+    ],
+    "tags": [
+      "Redis",
+      "Caching",
+      "DevOps"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
   },
   {
     "id": "devops-int-troubleshooting-01",
@@ -11282,6 +10388,29 @@
     "updatedAt": ""
   },
   {
+    "id": "system-design-what-is-websocket-io0r9k",
+    "topic": "System Design",
+    "category": "Distributed Systems and Messaging",
+    "question": "What is WebSocket?",
+    "answer": "WebSocket is a full-duplex, persistent communication protocol over a single TCP connection enabling low-latency bidirectional messaging between client and server.",
+    "difficulty": "Easy",
+    "aliases": [
+      "Explain WebSocket",
+      "What are WebSockets?",
+      "What is web socket?"
+    ],
+    "tags": [
+      "WebSocket",
+      "System Design"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
+  },
+  {
     "id": "prep-arch-rest-grpc-graphql-messaging",
     "topic": "System Design",
     "category": "gRPC and Integrations",
@@ -11481,6 +10610,29 @@
     "source": "prep-melonleaf-r2",
     "createdAt": "",
     "updatedAt": ""
+  },
+  {
+    "id": "system-design-what-is-graphql-j1oq9u",
+    "topic": "System Design",
+    "category": "gRPC and Integrations",
+    "question": "What is GraphQL?",
+    "answer": "GraphQL is a strongly typed query language and runtime for APIs that lets clients request the exact fields they need from a single endpoint, avoiding over- and under-fetching.",
+    "difficulty": "Easy",
+    "aliases": [
+      "Explain GraphQL",
+      "What is graph q l?"
+    ],
+    "tags": [
+      "GraphQL",
+      "API",
+      "System Design"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "kb-gap-proposal",
+    "createdAt": "2026-12-18T06:05:06.532Z",
+    "updatedAt": "2026-12-18T06:05:06.532Z"
   },
   {
     "id": "prep-openblue-overview",
@@ -13616,6 +12768,108 @@
     "source": "prep-melonleaf-r2",
     "createdAt": "",
     "updatedAt": ""
+  },
+  {
+    "id": "first-round-strategy-objective-and-mindset-ef7da90",
+    "topic": "First Round Strategy",
+    "category": "Objective and Mindset",
+    "question": "What is the main objective for the first technical round?",
+    "answer": "The objective is to clear the first round confidently by demonstrating communication, ownership, technical fundamentals, and problem-solving across project, architecture, coding, and behavioral discussions.",
+    "difficulty": "Medium",
+    "tags": [
+      "First Round Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "first-round-strategy-objective-and-mindset-f2b4533",
+    "topic": "First Round Strategy",
+    "category": "Objective and Mindset",
+    "question": "What do interviewers evaluate more than memorization?",
+    "answer": "They prioritize communication, problem solving, technical fundamentals, project ownership, and system design thinking far more than memorized definitions.",
+    "difficulty": "Medium",
+    "tags": [
+      "First Round Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "first-round-strategy-objective-and-mindset-cededeb",
+    "topic": "First Round Strategy",
+    "category": "Objective and Mindset",
+    "question": "How should you frame most answers as a senior engineer?",
+    "answer": "Use Problem -> Approach -> Implementation -> Result. Lead with business problem and measurable impact, not tool names.",
+    "difficulty": "Medium",
+    "tags": [
+      "First Round Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "first-round-strategy-interview-behavior-5f413cb",
+    "topic": "First Round Strategy",
+    "category": "Interview Behavior",
+    "question": "How should you handle unknown questions?",
+    "answer": "Do not stop at 'I do not know'. Say you have not implemented it directly and explain your reasoning based on fundamentals and similar production scenarios.",
+    "difficulty": "Medium",
+    "tags": [
+      "First Round Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "first-round-strategy-interview-behavior-f5d5e00",
+    "topic": "First Round Strategy",
+    "category": "Interview Behavior",
+    "question": "What answer duration works best in first round interviews?",
+    "answer": "Keep most answers to 30-60 seconds, then pause and let the interviewer drive follow-up depth.",
+    "difficulty": "Medium",
+    "tags": [
+      "First Round Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
+  },
+  {
+    "id": "first-round-strategy-interview-behavior-3d0161b",
+    "topic": "First Round Strategy",
+    "category": "Interview Behavior",
+    "question": "What is the golden rule while explaining technical work?",
+    "answer": "Never explain technology in isolation. Explain Problem -> Solution -> Result with impact.",
+    "difficulty": "Medium",
+    "tags": [
+      "First Round Strategy"
+    ],
+    "companies": [],
+    "code": "",
+    "references": [],
+    "source": "data/questions-data.js",
+    "createdAt": "2026-12-17T19:01:18.684Z",
+    "updatedAt": "2026-12-17T19:01:18.684Z"
   },
   {
     "id": "hr-behavioral-motivation-and-fit-173xakt",

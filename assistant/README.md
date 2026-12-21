@@ -140,14 +140,14 @@ Typical after preload: interim HTTP+infer often hundreds of ms–few seconds on 
 
 | Shortcut | Action |
 |---|---|
-| Ctrl+Shift+A | Show/hide |
-| Ctrl+Shift+S | Mic start/stop |
-| Ctrl+Shift+D | More detail |
-| Ctrl+Shift+X | Clear session |
-| Ctrl+Shift+↑/↓ | Scroll answer |
-| Ctrl+Shift+Space | Click-through |
-| Ctrl+Shift+, | Settings |
-| Ctrl+Shift+Q | Exit |
+| `Ctrl+Shift+\` | Hide / unhide |
+| `Ctrl+Shift+L` | Mic start/stop |
+| `Ctrl+Shift+K` | More detail |
+| `Ctrl+Shift+Backspace` | Clear session |
+| `Ctrl+Shift+PgUp` / `Ctrl+Shift+PgDn` | Scroll answer |
+| `Ctrl+Shift+T` | Click-through |
+| `Ctrl+Shift+;` | Settings |
+| `Ctrl+Shift+Q` | Exit |
 
 ## Checks
 

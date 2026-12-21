@@ -282,3 +282,38 @@ def test_aggregator_diagnostics_fields(repo, settings):
     assert agg.primary_source_id
     assert agg.source_ids
     assert "covered" in agg.coverage
+
+
+def test_subtopic_comparison_does_not_hijack_react_vs_nextjs(repo, settings):
+    repo.upsert_many(
+        [
+            KnowledgeRecordIn(
+                id="subtopic-router-cmp",
+                question="What are the differences between page router and app router in nextjs?",
+                answer="Next.js provides Page Router and App Router.",
+                topic="Next.js",
+                tags=["nextjs", "react"],
+            ),
+            KnowledgeRecordIn(
+                id="nextjs-def",
+                question="What is Next.js?",
+                answer="Next.js is a full-stack React framework.",
+                topic="Next js",
+                tags=["Next.js", "React"],
+            ),
+            KnowledgeRecordIn(
+                id="react-def",
+                question="What is React?",
+                answer="React is a declarative JavaScript library for UIs.",
+                topic="React",
+                tags=["React"],
+            ),
+        ]
+    )
+    repo.rebuild_fts()
+    eng = _engine(repo, settings)
+    diag = eng.search("What is the difference between the React and Next.js React?")
+    agg = aggregate_kb_answer(diag, [*diag.primary, *diag.supporting, *diag.rejected])
+    selected_ids = {c.id for c in agg.selected}
+    assert "subtopic-router-cmp" not in selected_ids
+    assert {"nextjs-def", "react-def"}.issubset(selected_ids)

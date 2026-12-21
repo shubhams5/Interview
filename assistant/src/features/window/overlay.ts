@@ -110,7 +110,7 @@ export async function applyWindowLayout(
 
 export function shortcutHintText(): string {
   const s = DEFAULT_SHORTCUTS;
-  return `${s.toggleWindow} show/hide · ${s.toggleListen} mic · ${s.moreDetail} detail · ${s.clear} clear · ${s.scrollUp}/${s.scrollDown} scroll · ${s.toggleClickThrough} click-through · ${s.openSettings} settings · ${s.exit} exit`;
+  return `${s.toggleWindow} hide/unhide · ${s.toggleListen} mic · ${s.moreDetail} detail · ${s.clear} clear · ${s.scrollUp}/${s.scrollDown} scroll · ${s.toggleClickThrough} click-through · ${s.openSettings} settings · ${s.exit} exit`;
 }
 
 /** Shortcuts registered natively — UI hint only. */

@@ -1,11 +1,20 @@
 {
   "devops-ci-cd-l2piz4": "devops-kubernetes-core-1yu8txe",
   "node-js-node-backend-core-4atdsv": "node-js-node-runtime-1vv6efo",
-  "TENSAI-012": "TENSAI-063",
-  "TENSAI-053": "TENSAI-063",
-  "TENSAI-037": "TENSAI-063",
   "TENSAI-060": "node-js-authentication-and-operations-fzmyzm",
   "TENSAI-061": "node-js-authentication-and-operations-1qija36",
   "TENSAI-055": "nestjs-nest-request-pipeline-uv3wxw",
-  "TENSAI-069": "typescript-typescript-fundamentals-18fppcl"
+  "TENSAI-069": "typescript-typescript-fundamentals-18fppcl",
+  "first-round-intro-two-minute-introduction-8ibdyp": "first-round-intro-two-minute-introduction-gs4rpi",
+  "first-round-intro-resume-walkthrough-1gul1gk": "first-round-intro-two-minute-introduction-gs4rpi",
+  "current-project-project-deep-dive-3d6f60b": "TENSAI-004",
+  "ai-experience-pipeline-components-s7hn8t": "snr-arch-01",
+  "snr-ingest-01": "snr-arch-01",
+  "snr-ingest-04": "snr-arch-01",
+  "snr-embed-02": "snr-embed-05",
+  "snr-llm-01": "snr-embed-05",
+  "snr-ret-01": "snr-ret-04",
+  "snr-ret-02": "snr-ret-04",
+  "snr-llm-03": "snr-eval-01",
+  "snr-chunk-03": "snr-chunk-01"
 }

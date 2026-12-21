@@ -159,13 +159,13 @@ export interface AnswerState {
 
 /** Documented defaults — registered in Rust (not freely remapped at runtime). */
 export const DEFAULT_SHORTCUTS = {
-  toggleWindow: "Ctrl+Shift+A",
-  toggleClickThrough: "Ctrl+Shift+Space",
-  toggleListen: "Ctrl+Shift+S",
-  moreDetail: "Ctrl+Shift+D",
-  clear: "Ctrl+Shift+X",
-  openSettings: "Ctrl+Shift+,",
-  scrollUp: "Ctrl+Shift+↑",
-  scrollDown: "Ctrl+Shift+↓",
+  toggleWindow: "Ctrl+Shift+\\",
+  toggleClickThrough: "Ctrl+Shift+T",
+  toggleListen: "Ctrl+Shift+L",
+  moreDetail: "Ctrl+Shift+K",
+  clear: "Ctrl+Shift+Backspace",
+  openSettings: "Ctrl+Shift+;",
+  scrollUp: "Ctrl+Shift+PgUp",
+  scrollDown: "Ctrl+Shift+PgDn",
   exit: "Ctrl+Shift+Q",
 } as const;

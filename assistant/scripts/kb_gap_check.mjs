@@ -20,7 +20,7 @@ const EXPECTED_BASIC_BY_TOPIC = {
       category: "Core JavaScript",
       answer:
         "JavaScript is a dynamically typed, single-threaded, event-driven programming language used across browsers and server runtimes like Node.js for interactive web UIs and backend services.",
-      aliases: ["Explain JavaScript", "JavaScript overview"],
+      aliases: ["Explain JavaScript", "JavaScript overview", "What is java script?"],
       tags: ["JavaScript", "JS"],
     },
   ],
@@ -30,7 +30,7 @@ const EXPECTED_BASIC_BY_TOPIC = {
       category: "Node Backend Core",
       answer:
         "Node.js is an open-source, cross-platform JavaScript runtime built on Chrome's V8 engine and libuv's non-blocking event loop for scalable backend services and APIs.",
-      aliases: ["Explain Node.js", "NodeJS overview"],
+      aliases: ["Explain Node.js", "NodeJS overview", "What is node dot js?"],
       tags: ["Node.js", "JavaScript", "libuv"],
     },
   ],
@@ -40,7 +40,7 @@ const EXPECTED_BASIC_BY_TOPIC = {
       category: "NestJS Architecture",
       answer:
         "NestJS is a TypeScript-first Node.js backend framework inspired by Angular that uses modules, decorators, and dependency injection to build structured, testable APIs and microservices.",
-      aliases: ["Explain NestJS", "What is Nest.js?"],
+      aliases: ["Explain NestJS", "What is Nest.js?", "What is nest js?"],
       tags: ["NestJS", "TypeScript", "Node.js"],
     },
   ],
@@ -50,7 +50,7 @@ const EXPECTED_BASIC_BY_TOPIC = {
       category: "TypeScript Fundamentals",
       answer:
         "TypeScript is a statically typed superset of JavaScript that compiles to plain JavaScript, catching type errors at build time and improving refactoring and IDE tooling in large codebases.",
-      aliases: ["Explain TypeScript"],
+      aliases: ["Explain TypeScript", "What is type script?"],
       tags: ["TypeScript", "JavaScript"],
     },
   ],
@@ -60,37 +60,37 @@ const EXPECTED_BASIC_BY_TOPIC = {
       category: "React Core",
       answer:
         "React is a declarative JavaScript library for building component-based user interfaces using a virtual DOM, unidirectional data flow, and hooks for state and side effects.",
-      aliases: ["What is React.js?", "Explain React"],
+      aliases: ["What is React.js?", "Explain React", "What is react dot js?"],
       tags: ["React", "UI", "JavaScript"],
     },
   ],
   "Next js": [
     {
       question: "What is Next.js?",
-      category: "Next.js Basics",
+      category: "Next js Basics",
       answer:
         "Next.js is a full-stack React framework with file-based routing, Server Components, SSR, SSG, ISR, and API/Route Handlers for production web applications.",
-      aliases: ["Explain Next.js", "NextJS overview"],
+      aliases: ["Explain Next.js", "NextJS overview", "What is next dot js?", "What is nextjs?"],
       tags: ["Next.js", "React", "SSR"],
     },
   ],
   SQL: [
     {
       question: "What is SQL?",
-      category: "SQL Fundamentals",
+      category: "Transactions and SQL",
       answer:
         "SQL (Structured Query Language) is the standard declarative language for defining schemas, querying, and managing data in relational databases like PostgreSQL and MySQL.",
-      aliases: ["Explain SQL", "What is PostgreSQL?"],
+      aliases: ["Explain SQL"],
       tags: ["SQL", "PostgreSQL", "Database"],
     },
   ],
   MongoDB: [
     {
       question: "What is MongoDB?",
-      category: "MongoDB Fundamentals",
+      category: "Database Selection",
       answer:
         "MongoDB is a document-oriented NoSQL database that stores flexible JSON-like BSON documents with dynamic schemas, indexing, aggregation pipelines, and horizontal sharding.",
-      aliases: ["Explain MongoDB", "What is NoSQL?"],
+      aliases: ["Explain MongoDB", "What is mongo db?"],
       tags: ["MongoDB", "NoSQL", "Database"],
     },
   ],
@@ -110,12 +110,12 @@ const EXPECTED_BASIC_BY_TOPIC = {
       category: "Kubernetes Core",
       answer:
         "Kubernetes (K8s) is a container orchestration platform that automates scheduling, scaling, self-healing, service discovery, and rolling deployments for containerized workloads.",
-      aliases: ["Explain Kubernetes", "What is K8s?"],
+      aliases: ["Explain Kubernetes", "What is K8s?", "What is k eight s?"],
       tags: ["Kubernetes", "K8s", "DevOps"],
     },
     {
       question: "What is CI/CD?",
-      category: "CI/CD Pipelines",
+      category: "CI CD",
       answer:
         "CI/CD (Continuous Integration and Continuous Delivery/Deployment) automates building, testing, and releasing code changes reliably from commit to production.",
       aliases: ["Explain CI/CD", "Continuous integration and continuous delivery"],
@@ -123,7 +123,7 @@ const EXPECTED_BASIC_BY_TOPIC = {
     },
     {
       question: "What is Redis?",
-      category: "Caching & Messaging",
+      category: "Databases and Cloud",
       answer:
         "Redis is an in-memory key-value data store used for low-latency caching, rate limiting, session storage, pub/sub messaging, and distributed locks.",
       aliases: ["Explain Redis"],
@@ -133,18 +133,18 @@ const EXPECTED_BASIC_BY_TOPIC = {
   "System Design": [
     {
       question: "What is GraphQL?",
-      category: "API Design",
+      category: "gRPC and Integrations",
       answer:
         "GraphQL is a strongly typed query language and runtime for APIs that lets clients request the exact fields they need from a single endpoint, avoiding over- and under-fetching.",
-      aliases: ["Explain GraphQL"],
+      aliases: ["Explain GraphQL", "What is graph q l?"],
       tags: ["GraphQL", "API", "System Design"],
     },
     {
       question: "What is WebSocket?",
-      category: "Real-Time Communication",
+      category: "Distributed Systems and Messaging",
       answer:
         "WebSocket is a full-duplex, persistent communication protocol over a single TCP connection enabling low-latency bidirectional messaging between client and server.",
-      aliases: ["Explain WebSocket", "What are WebSockets?"],
+      aliases: ["Explain WebSocket", "What are WebSockets?", "What is web socket?"],
       tags: ["WebSocket", "System Design"],
     },
   ],

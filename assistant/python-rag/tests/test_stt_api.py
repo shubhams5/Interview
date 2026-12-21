@@ -351,3 +351,63 @@ def test_stt_settings_api_requires_auth_and_updates_engine(stt_client):
     )
     assert r_off.status_code == 200
     assert fake.vocab_bias_enabled is False
+
+
+def test_stt_engine_prefers_bundled_model_dir_and_falls_back_to_hf(tmp_path, monkeypatch):
+    import sys
+    from types import ModuleType
+    from app.speech.stt.engine import SttEngine
+
+    models_root = tmp_path / "models"
+    bundled = models_root / "faster-whisper-base.en"
+    bundled.mkdir(parents=True)
+    (bundled / "model.bin").write_bytes(b"weights")
+
+    # 1. Bundled directory present via RAG_STT_MODEL_DIR -> resolves local + local_files_only=True
+    monkeypatch.setenv("RAG_STT_MODEL_DIR", str(models_root))
+    captured: list[tuple[str, dict]] = []
+
+    class FakeWhisperModel:
+        def __init__(self, model_size_or_path, **kwargs):
+            captured.append((model_size_or_path, kwargs))
+
+    fake_fw = ModuleType("faster_whisper")
+    fake_fw.WhisperModel = FakeWhisperModel  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake_fw)
+
+    eng = SttEngine(model_name="base.en")
+    assert eng.resolve_model_source() == (str(bundled), True)
+    assert eng.try_load() is True
+    assert captured[-1][0] == str(bundled)
+    assert captured[-1][1]["local_files_only"] is True
+
+    # 2. Bundled folder missing -> falls back cleanly to model id for HF download
+    empty_models = tmp_path / "empty-models"
+    empty_models.mkdir()
+    monkeypatch.setenv("RAG_STT_MODEL_DIR", str(empty_models))
+    eng2 = SttEngine(model_name="tiny.en")
+    assert eng2.resolve_model_source(models_dir=empty_models) == ("tiny.en", False)
+    assert eng2.try_load() is True
+    assert captured[-1][0] == "tiny.en"
+    assert "local_files_only" not in captured[-1][1]
+
+
+def test_stt_engine_strips_windows_verbatim_prefix(tmp_path, monkeypatch):
+    import os
+    from pathlib import Path
+    from app.speech.stt.engine import _strip_win_verbatim, SttEngine
+
+    assert str(_strip_win_verbatim(Path(r"\\?\D:\models\faster-whisper-base.en"))) == r"D:\models\faster-whisper-base.en"
+    assert str(_strip_win_verbatim(Path(r"\\?\UNC\srv\share\models"))) == r"\\srv\share\models"
+
+    if os.name == "nt":
+        models_root = tmp_path / "models"
+        bundled = models_root / "faster-whisper-base.en"
+        bundled.mkdir(parents=True)
+        (bundled / "model.bin").write_bytes(b"weights")
+        monkeypatch.setenv("RAG_STT_MODEL_DIR", f"\\\\?\\{models_root.resolve()}")
+        eng = SttEngine(model_name="base.en")
+        src, is_local = eng.resolve_model_source()
+        assert is_local is True
+        assert not src.startswith("\\\\?\\")
+        assert src == str(bundled.resolve())

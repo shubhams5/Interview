@@ -5,6 +5,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { isTauriRuntime } from "../setup/runtime";
+import { syncSidecarStorage } from "../transcription/sttAuth";
 
 /** @deprecated use `migrateKbToSidecar` from `features/kb/kbApi` */
 export { migrateKbToSidecar } from "../kb/kbApi";
@@ -124,7 +125,9 @@ export async function sidecarStatus(): Promise<RagSidecarStatus> {
   if (!isTauriRuntime()) {
     return { running: false, ...browserDefaults(), error: null };
   }
-  return invoke<RagSidecarStatus>("rag_sidecar_status");
+  const st = await invoke<RagSidecarStatus>("rag_sidecar_status");
+  syncSidecarStorage(st.token, st.baseUrl);
+  return st;
 }
 
 export async function startSidecar(): Promise<RagSidecarStatus> {
@@ -138,8 +141,7 @@ export async function startSidecar(): Promise<RagSidecarStatus> {
     };
   }
   const st = await invoke<RagSidecarStatus>("rag_sidecar_start");
-  if (st.baseUrl) localStorage.setItem(LS_BASE, st.baseUrl);
-  if (st.token) localStorage.setItem(LS_TOKEN, st.token);
+  syncSidecarStorage(st.token, st.baseUrl);
   return st;
 }
 

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T05:49:20.723Z",
+  "generatedAt": "2026-12-18T06:04:55.807Z",
   "sourceFile": "data/questions.v2.json",
   "totalRecords": 824,
   "topicsChecked": 19,
@@ -246,7 +246,8 @@
       "difficulty": "Easy",
       "aliases": [
         "Explain JavaScript",
-        "JavaScript overview"
+        "JavaScript overview",
+        "What is java script?"
       ],
       "tags": [
         "JavaScript",
@@ -265,7 +266,8 @@
       "difficulty": "Easy",
       "aliases": [
         "Explain Node.js",
-        "NodeJS overview"
+        "NodeJS overview",
+        "What is node dot js?"
       ],
       "tags": [
         "Node.js",
@@ -285,7 +287,8 @@
       "difficulty": "Easy",
       "aliases": [
         "Explain NestJS",
-        "What is Nest.js?"
+        "What is Nest.js?",
+        "What is nest js?"
       ],
       "tags": [
         "NestJS",
@@ -304,7 +307,8 @@
       "answer": "TypeScript is a statically typed superset of JavaScript that compiles to plain JavaScript, catching type errors at build time and improving refactoring and IDE tooling in large codebases.",
       "difficulty": "Easy",
       "aliases": [
-        "Explain TypeScript"
+        "Explain TypeScript",
+        "What is type script?"
       ],
       "tags": [
         "TypeScript",
@@ -323,7 +327,8 @@
       "difficulty": "Easy",
       "aliases": [
         "What is React.js?",
-        "Explain React"
+        "Explain React",
+        "What is react dot js?"
       ],
       "tags": [
         "React",
@@ -337,13 +342,15 @@
     },
     {
       "topic": "Next js",
-      "category": "Next.js Basics",
+      "category": "Next js Basics",
       "question": "What is Next.js?",
       "answer": "Next.js is a full-stack React framework with file-based routing, Server Components, SSR, SSG, ISR, and API/Route Handlers for production web applications.",
       "difficulty": "Easy",
       "aliases": [
         "Explain Next.js",
-        "NextJS overview"
+        "NextJS overview",
+        "What is next dot js?",
+        "What is nextjs?"
       ],
       "tags": [
         "Next.js",
@@ -357,13 +364,12 @@
     },
     {
       "topic": "SQL",
-      "category": "SQL Fundamentals",
+      "category": "Transactions and SQL",
       "question": "What is SQL?",
       "answer": "SQL (Structured Query Language) is the standard declarative language for defining schemas, querying, and managing data in relational databases like PostgreSQL and MySQL.",
       "difficulty": "Easy",
       "aliases": [
-        "Explain SQL",
-        "What is PostgreSQL?"
+        "Explain SQL"
       ],
       "tags": [
         "SQL",
@@ -377,13 +383,13 @@
     },
     {
       "topic": "MongoDB",
-      "category": "MongoDB Fundamentals",
+      "category": "Database Selection",
       "question": "What is MongoDB?",
       "answer": "MongoDB is a document-oriented NoSQL database that stores flexible JSON-like BSON documents with dynamic schemas, indexing, aggregation pipelines, and horizontal sharding.",
       "difficulty": "Easy",
       "aliases": [
         "Explain MongoDB",
-        "What is NoSQL?"
+        "What is mongo db?"
       ],
       "tags": [
         "MongoDB",
@@ -421,7 +427,8 @@
       "difficulty": "Easy",
       "aliases": [
         "Explain Kubernetes",
-        "What is K8s?"
+        "What is K8s?",
+        "What is k eight s?"
       ],
       "tags": [
         "Kubernetes",
@@ -435,7 +442,7 @@
     },
     {
       "topic": "DevOps",
-      "category": "Caching & Messaging",
+      "category": "Databases and Cloud",
       "question": "What is Redis?",
       "answer": "Redis is an in-memory key-value data store used for low-latency caching, rate limiting, session storage, pub/sub messaging, and distributed locks.",
       "difficulty": "Easy",
@@ -454,12 +461,13 @@
     },
     {
       "topic": "System Design",
-      "category": "API Design",
+      "category": "gRPC and Integrations",
       "question": "What is GraphQL?",
       "answer": "GraphQL is a strongly typed query language and runtime for APIs that lets clients request the exact fields they need from a single endpoint, avoiding over- and under-fetching.",
       "difficulty": "Easy",
       "aliases": [
-        "Explain GraphQL"
+        "Explain GraphQL",
+        "What is graph q l?"
       ],
       "tags": [
         "GraphQL",
@@ -473,13 +481,14 @@
     },
     {
       "topic": "System Design",
-      "category": "Real-Time Communication",
+      "category": "Distributed Systems and Messaging",
       "question": "What is WebSocket?",
       "answer": "WebSocket is a full-duplex, persistent communication protocol over a single TCP connection enabling low-latency bidirectional messaging between client and server.",
       "difficulty": "Easy",
       "aliases": [
         "Explain WebSocket",
-        "What are WebSockets?"
+        "What are WebSockets?",
+        "What is web socket?"
       ],
       "tags": [
         "WebSocket",

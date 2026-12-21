@@ -63,10 +63,11 @@ export async function checkSttHealth(
       let loaded = Boolean(data.loaded);
       if (opts.warmup && !loaded) {
         try {
-          const { sttAuthHeaders } = await import("../transcription/sttAuth");
+          const { resolveSttAuthHeaders } = await import("../transcription/sttAuth");
+          const headers = await resolveSttAuthHeaders();
           const w = await fetch(`${url}/warmup`, {
             method: "POST",
-            headers: sttAuthHeaders(),
+            headers,
             signal: AbortSignal.timeout(120_000),
           });
           if (w.ok) {

@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import inspect
 import logging
+import os
 import re
 import threading
 import time
+from pathlib import Path
 from typing import Any, Iterable, Literal, Optional
 
 import numpy as np
@@ -94,6 +96,51 @@ def _supported_transcribe_params(model: Any) -> frozenset[str]:
     return frozenset(params.keys())
 
 
+def _strip_win_verbatim(path: Path) -> Path:
+    """Strip Windows `\\\\?\\` verbatim prefix that breaks C++ loaders (ctranslate2)."""
+    s = str(path)
+    if s.startswith("\\\\?\\UNC\\"):
+        return Path("\\\\" + s[8:])
+    if s.startswith("\\\\?\\"):
+        return Path(s[4:])
+    return path
+
+
+def resolve_bundled_model_dir(
+    model_name: str, models_dir: Optional[Path | str] = None
+) -> Optional[Path]:
+    """
+    Return the local bundled Faster-Whisper model directory if present and valid
+    (contains `model.bin`), otherwise None so Faster-Whisper falls back to HF.
+    """
+    name = (model_name or "").strip()
+    if not name:
+        return None
+    direct = Path(name)
+    if direct.is_dir() and (direct / "model.bin").is_file():
+        return _strip_win_verbatim(direct)
+
+    roots: list[Path] = []
+    if models_dir:
+        roots.append(Path(models_dir))
+    env_dir = (os.environ.get("RAG_STT_MODEL_DIR") or "").strip()
+    if env_dir:
+        roots.append(Path(env_dir))
+    if not models_dir:
+        roots.append(Path.cwd().parent / "models")
+        roots.append(Path(__file__).resolve().parents[4] / "src-tauri" / "resources" / "models")
+
+    folder_names = (f"faster-whisper-{name}", name) if not name.startswith("faster-whisper-") else (name,)
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for fname in folder_names:
+            cand = root / fname
+            if cand.is_dir() and (cand / "model.bin").is_file():
+                return _strip_win_verbatim(cand)
+    return None
+
+
 class SttEngine:
     """Lazy Faster-Whisper loader. CPU/int8 by default. Load once, reuse."""
 
@@ -132,6 +179,13 @@ class SttEngine:
     def state(self) -> SttLoadState:
         return self._state
 
+    def resolve_model_source(self, models_dir: Optional[Path | str] = None) -> tuple[str, bool]:
+        """Return (model_path_or_id, is_local_bundled)."""
+        bundled = resolve_bundled_model_dir(self.model_name, models_dir=models_dir)
+        if bundled is not None:
+            return str(bundled), True
+        return self.model_name, False
+
     def try_load(self) -> bool:
         if self._model is not None:
             self._state = "ready"
@@ -144,9 +198,11 @@ class SttEngine:
             try:
                 from faster_whisper import WhisperModel
 
+                model_src, is_local = self.resolve_model_source()
                 log.info(
-                    "Loading faster-whisper model=%s device=%s compute=%s",
-                    self.model_name,
+                    "Loading faster-whisper model=%s local=%s device=%s compute=%s",
+                    model_src,
+                    is_local,
                     self.device,
                     self.compute_type,
                 )
@@ -155,9 +211,11 @@ class SttEngine:
                     "device": self.device,
                     "compute_type": self.compute_type,
                 }
+                if is_local:
+                    kwargs["local_files_only"] = True
                 if self.cpu_threads > 0:
                     kwargs["cpu_threads"] = self.cpu_threads
-                self._model = WhisperModel(self.model_name, **kwargs)
+                self._model = WhisperModel(model_src, **kwargs)
                 self.last_load_ms = (time.perf_counter() - t0) * 1000.0
                 self.error = None
                 self._state = "ready"

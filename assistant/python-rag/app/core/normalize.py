@@ -144,6 +144,7 @@ def fingerprint_question(q: str) -> str:
     Strips common question prefixes and stopwords but keeps technical terms.
     """
     s = normalize_query(q)
+    is_why = bool(re.match(r"^why\b", s))
     for prefix in _PREFIXES:
         s = re.sub(prefix, "", s)
     s = s.strip()
@@ -154,4 +155,7 @@ def fingerprint_question(q: str) -> str:
     s = _TECH_KEEP.sub(_tech_sub, s)
     tokens = re.findall(r"[a-z0-9+#.\-]+", s)
     tokens = [t for t in tokens if t not in _STOP and len(t) > 0]
+    # Short "Why X?" must not collide with "What is X?" during dedupe / exact match
+    if is_why and len(tokens) <= 2:
+        tokens = ["why", *tokens]
     return " ".join(tokens)
