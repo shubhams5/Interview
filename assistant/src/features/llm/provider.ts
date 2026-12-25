@@ -113,11 +113,26 @@ export function formatActualProvider(input: {
   return nice;
 }
 
+export const GROQ_DEFAULT_MODEL = "openai/gpt-oss-20b";
+
+export const RETIRED_GROQ_MODELS = new Set([
+  "llama-3.1-8b-instant",
+  "llama-3.3-70b-versatile",
+]);
+
+export function isRetiredGroqModel(model: string): boolean {
+  return RETIRED_GROQ_MODELS.has((model || "").trim());
+}
+
+export function isGroqGptOssModel(model: string): boolean {
+  return (model || "").trim().toLowerCase().includes("gpt-oss");
+}
+
 export const FAST_MODEL_SUGGESTIONS: Record<
   "groq" | "gemini" | "openrouter" | "ollama",
   readonly string[]
 > = {
-  groq: ["llama-3.1-8b-instant", "llama-3.3-70b-versatile"],
+  groq: ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.6-27b"],
   gemini: ["gemini-4-neon", "gemini-2.5-flash"],
   openrouter: [
     "openai/gpt-4o-mini",

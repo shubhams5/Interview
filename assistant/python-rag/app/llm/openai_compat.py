@@ -150,7 +150,12 @@ def _default_reasoning_body(base_url: str, model: str) -> dict[str, Any]:
     url = (base_url or "").lower()
     if "openrouter.ai" in url:
         return {"reasoning": {"effort": "low"}}
-    if any(h in url for h in ("api.groq.com", "generativelanguage.googleapis.com", "api.openai.com")):
+    if "api.groq.com" in url:
+        # Groq GPT-OSS supports reasoning_effort + include_reasoning=false (mutually exclusive with reasoning_format).
+        if "gpt-oss" in (model or "").lower():
+            return {"reasoning_effort": "low", "include_reasoning": False}
+        return {"reasoning_effort": "low"}
+    if any(h in url for h in ("generativelanguage.googleapis.com", "api.openai.com")):
         return {"reasoning_effort": "low"}
     return {}
 

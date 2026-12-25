@@ -56,6 +56,12 @@ import {
   type ReconcileSnapshot,
 } from "./kbApi";
 import { fingerprintQuestion } from "./normalize";
+import {
+  computeOverviewCounts,
+  detectKbSyncMismatch,
+  type KbSyncMismatch,
+  type OverviewCounts,
+} from "./overviewStats";
 
 export type KbSection = "overview" | "browse" | "import" | "rag" | "personal";
 
@@ -67,6 +73,8 @@ export function KnowledgeBasePage() {
   const [section, setSection] = useState<KbSection>("overview");
   const [ready, setReady] = useState(false);
   const [tick, setTick] = useState(0);
+  const [pyStats, setPyStats] = useState<KnowledgeStatsDto | null>(null);
+  const [pyErr, setPyErr] = useState<string | null>(null);
   const refresh = useCallback(() => setTick((n) => n + 1), []);
 
   useEffect(() => {
@@ -78,15 +86,64 @@ export function KnowledgeBasePage() {
 
   const stats = useMemo(() => kbStats(), [tick, ready]);
 
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        if (!(await isPythonKbReady())) {
+          if (!cancelled) {
+            setPyStats(null);
+            setPyErr("Python KB not ready");
+          }
+          return;
+        }
+        const s = await fetchKnowledgeStats();
+        if (!cancelled) {
+          setPyStats(s);
+          setPyErr(null);
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setPyStats(null);
+          setPyErr(e instanceof Error ? e.message : String(e));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, tick, stats.total, stats.lastSaveAt]);
+
+  const browserSummary = useMemo(
+    () => ({
+      total: stats.total,
+      active: stats.active,
+      disabled: stats.disabled,
+      bundled: stats.bundled,
+      imported: stats.imported,
+      topicsCount: stats.topics.length,
+    }),
+    [stats]
+  );
+
+  const overview = useMemo(
+    () => computeOverviewCounts(browserSummary, pyStats),
+    [browserSummary, pyStats]
+  );
+
+  const mismatch = useMemo(
+    () => detectKbSyncMismatch(browserSummary, pyStats),
+    [browserSummary, pyStats]
+  );
+
   return (
     <div className="kb-page">
       <div className="kb-page-head">
         <div>
           <p className="label">Knowledge Base</p>
           <p className="hint">
-            {ready
-              ? `${stats.active} active · ${stats.total} total · ${stats.topics.length} topics`
-              : "Loading…"}
+            {ready ? overview.headerSummary : "Loading…"}
           </p>
         </div>
         <nav className="kb-tabs" aria-label="Knowledge Base sections">
@@ -116,6 +173,10 @@ export function KnowledgeBasePage() {
         {ready && section === "overview" && (
           <OverviewSection
             stats={stats}
+            pyStats={pyStats}
+            pyErr={pyErr}
+            overview={overview}
+            mismatch={mismatch}
             onGo={setSection}
             onRefresh={refresh}
           />
@@ -135,51 +196,72 @@ export function KnowledgeBasePage() {
   );
 }
 
+function CopyPathRow({ label, path }: { label: string; path: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="kb-meta-line kb-path-row">
+      <span>{label}:</span>
+      <code title={path}>{path}</code>
+      <button
+        type="button"
+        className="kb-copy-path-btn"
+        aria-label={`Copy ${label.toLowerCase()} path`}
+        onClick={() => {
+          void navigator.clipboard?.writeText(path).then(() => {
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+          }).catch(() => undefined);
+        }}
+      >
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </div>
+  );
+}
+
 function OverviewSection({
   stats,
+  pyStats,
+  pyErr,
+  overview,
+  mismatch,
   onGo,
   onRefresh,
 }: {
   stats: ReturnType<typeof kbStats>;
+  pyStats: KnowledgeStatsDto | null;
+  pyErr: string | null;
+  overview: OverviewCounts;
+  mismatch: KbSyncMismatch | null;
   onGo: (s: KbSection) => void;
   onRefresh: () => void;
 }) {
-  const [pyStats, setPyStats] = useState<KnowledgeStatsDto | null>(null);
-  const [pyErr, setPyErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        if (!(await isPythonKbReady())) {
-          if (!cancelled) {
-            setPyStats(null);
-            setPyErr("Python KB not ready");
-          }
-          return;
-        }
-        const s = await fetchKnowledgeStats();
-        if (!cancelled) {
-          setPyStats(s);
-          setPyErr(null);
-        }
-      } catch (e) {
-        if (!cancelled) {
-          setPyStats(null);
-          setPyErr(e instanceof Error ? e.message : String(e));
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [stats.total, stats.lastSaveAt]);
-
   const history = getImportHistory();
   const meta = getPersistMeta();
   const diag = getKbStorageDiagnostics();
   const [cleanupMsg, setCleanupMsg] = useState("");
+  const [syncMsg, setSyncMsg] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const onSync = () => {
+    setBusy(true);
+    setSyncMsg("Syncing…");
+    void (async () => {
+      try {
+        const pushRep = await migrateKbToSidecar(false);
+        const exported = await exportKnowledgeJsonl();
+        const pullRep = await importJsonlBackup(exported);
+        setSyncMsg(
+          `Synced: +${pushRep.added} to backend, +${pullRep.added} to browser copy.`
+        );
+        onRefresh();
+      } catch (e) {
+        setSyncMsg(`Sync failed: ${e instanceof Error ? e.message : String(e)}`);
+      } finally {
+        setBusy(false);
+      }
+    })();
+  };
 
   const onExport = () => {
     const blob = new Blob([exportJsonl()], { type: "application/x-ndjson" });
@@ -253,37 +335,56 @@ function OverviewSection({
           Persistence error: {diag.error || stats.initError}
         </p>
       )}
-      {pyStats ? (
-        <>
-          <div className="kb-stat-grid">
-            <StatCard label="Total (SQLite)" value={pyStats.total} />
-            <StatCard label="Active" value={pyStats.active} />
-            <StatCard label="Disabled" value={pyStats.disabled} />
-            <StatCard label="Bundled" value={pyStats.bundled} />
-            <StatCard label="Imported" value={pyStats.imported} />
-            <StatCard
-              label="Topics"
-              value={pyStats.topics}
-              sub={`FTS ${pyStats.fts_docs} · Emb ${pyStats.embedding_docs}`}
-            />
-          </div>
-          <div className="kb-meta-box">
-            <div className="kb-meta-line">
-              <span>Canonical DB:</span>
-              <code title={pyStats.db_path}>{pyStats.db_path}</code>
-            </div>
-            {diag.storePath && (
-              <div className="kb-meta-line">
-                <span>Local backup ({diag.backend}):</span>
-                <code title={diag.storePath}>{diag.storePath}</code>
-              </div>
-            )}
-          </div>
-        </>
-      ) : (
-        <p className="hint">
-          {pyErr ? `Python KB: ${pyErr}. Using local backup store.` : "Checking Python KB…"}
+      {mismatch && (
+        <div className="kb-sync-banner" role="status">
+          <p className="kb-sync-text">{mismatch.message}</p>
+          <button type="button" className="primary" disabled={busy} onClick={onSync}>
+            {busy ? "Syncing…" : "Sync"}
+          </button>
+        </div>
+      )}
+      {syncMsg && (
+        <p className="hint" role="status">
+          {syncMsg}
         </p>
+      )}
+      {!pyStats && pyErr && (
+        <p className="hint">
+          Backend offline ({pyErr}). Showing counts from the local browser backup.
+        </p>
+      )}
+      <div className="kb-stat-grid">
+        <StatCard
+          label="Total"
+          value={overview.total.toLocaleString()}
+          sub={overview.sourceLabel}
+        />
+        <StatCard label="Active" value={overview.active.toLocaleString()} />
+        <StatCard label="Disabled" value={overview.disabled.toLocaleString()} />
+        <StatCard label="Bundled" value={overview.bundled.toLocaleString()} />
+        <StatCard label="Imported" value={overview.imported.toLocaleString()} />
+        <div className="kb-stat-card">
+          <span className="kb-stat-value">{overview.topics.toLocaleString()}</span>
+          <span className="kb-stat-label">Topics</span>
+          {overview.ftsDocs != null && overview.embeddingDocs != null && (
+            <span className="kb-stat-sub">
+              <abbr title="FTS (Full-Text Search): keyword index used for fast lexical matching">
+                FTS
+              </abbr>{" "}
+              {overview.ftsDocs.toLocaleString()} ·{" "}
+              <abbr title="Emb (Embeddings): semantic vector index for meaning-based matching">
+                Emb
+              </abbr>{" "}
+              {overview.embeddingDocs.toLocaleString()}
+            </span>
+          )}
+        </div>
+      </div>
+      {overview.source === "backend" && overview.embeddingsOff && (
+        <div className="kb-embed-callout" role="note">
+          <strong>Semantic embeddings are off</strong> (Emb 0). Turning them on helps match paraphrased questions that do not share exact keywords with your saved Q&amp;A. Enable them under{" "}
+          <strong>Settings → AI &amp; Retrieval → Embeddings</strong> (BGE-small, ~130MB download).
+        </div>
       )}
 
       <div className="settings-section">
@@ -399,6 +500,23 @@ function OverviewSection({
             ))}
           </ul>
         )}
+      </details>
+
+      <details className="kb-details-box">
+        <summary>Advanced paths</summary>
+        <div className="kb-meta-box">
+          {pyStats?.db_path && (
+            <CopyPathRow label="Database" path={pyStats.db_path} />
+          )}
+          {diag.storePath && (
+            <CopyPathRow label={`Backup (${diag.backend})`} path={diag.storePath} />
+          )}
+          {!pyStats?.db_path && !diag.storePath && (
+            <p className="hint" style={{ margin: 0 }}>
+              No local file paths reported in this runtime.
+            </p>
+          )}
+        </div>
       </details>
     </div>
   );

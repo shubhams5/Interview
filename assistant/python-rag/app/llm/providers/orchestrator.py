@@ -208,6 +208,28 @@ class LlmOrchestrator:
             extra_headers=headers or None,
         )
 
+    async def test_provider(self, provider_id: str) -> dict[str, Any]:
+        import time
+
+        pid = (provider_id or "").strip().lower()
+        t0 = time.perf_counter()
+        if pid == "openrouter":
+            res = dict(await self.openrouter.health())
+        elif pid == "ollama":
+            res = dict(await self.ollama.health())
+        elif pid in self.registry.specs:
+            prov = self._provider_from_spec(self.registry.specs[pid])
+            res = dict(await prov.health())
+        else:
+            return {
+                "ok": False,
+                "provider": pid or "unknown",
+                "detail": f"Unknown provider: {provider_id}",
+                "latency_ms": 0,
+            }
+        res["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+        return res
+
     async def health(self) -> dict[str, Any]:
         or_h = await self.openrouter.health()
         ol_h = await self.ollama.health()

@@ -29,6 +29,7 @@ export type SidecarHealth = {
   ok: boolean;
   ready?: boolean;
   alive?: boolean;
+  backend_version?: string;
   records?: number;
   embed_ready?: boolean;
   rerank_ready?: boolean;
@@ -457,6 +458,42 @@ export async function fetchBackendSttSettings(): Promise<BackendSttSettings | nu
   const body = (await r.json()) as BackendSttSettings;
   applyBackendSttLimits(body);
   return body;
+}
+
+export interface ProviderTestResult {
+  ok: boolean;
+  provider: string;
+  detail: string;
+  model?: string;
+  latency_ms?: number;
+}
+
+export async function testBackendLlmProvider(
+  providerId: string
+): Promise<ProviderTestResult> {
+  const healthy = await fetchSidecarHealth();
+  if (!healthy.ok) {
+    return {
+      ok: false,
+      provider: providerId,
+      detail: "Local backend offline",
+    };
+  }
+  const { baseUrl, token } = await resolveEndpoint();
+  const r = await fetch(`${baseUrl}/api/v1/llm/test`, {
+    method: "POST",
+    headers: await authHeaders(token),
+    body: JSON.stringify({ provider_id: providerId }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) {
+    return {
+      ok: false,
+      provider: providerId,
+      detail: `HTTP ${r.status}: ${await r.text()}`,
+    };
+  }
+  return (await r.json()) as ProviderTestResult;
 }
 
 export async function fetchBackendLlmProviders(): Promise<BackendLlmProviderSpec[] | null> {

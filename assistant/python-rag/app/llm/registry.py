@@ -13,6 +13,7 @@ log = logging.getLogger("rag.llm.registry")
 
 # Documented OpenAI-compatible bases (do not invent)
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
 # https://ai.google.dev/gemini-api/docs/openai
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_GEMINI_MODEL = "gemini-4-neon"
@@ -64,7 +65,7 @@ def default_specs() -> dict[str, ProviderSpec]:
             id="groq",
             label="Groq",
             base_url=GROQ_BASE_URL,
-            model="llama-3.1-8b-instant",
+            model=DEFAULT_GROQ_MODEL,
             key_env="RAG_GROQ_API_KEY",
             total_timeout_s=30.0,
         ),

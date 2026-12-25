@@ -74,7 +74,9 @@ export function MarkdownAnswer({ text }: { text: string }) {
         if (block.type === "code") {
           return (
             <pre key={idx} className="md-pre">
-              <code>{block.code}</code>
+              <code className={block.lang ? `language-${block.lang}` : undefined}>
+                {block.code}
+              </code>
             </pre>
           );
         }

@@ -487,6 +487,20 @@ def test_nextjs_stt_slip_generate_static_perms_and_token_budgets(repo, settings)
     assert _effective_max_tokens("llama-3.1-8b-instant", 280) == 280
 
 
+def test_groq_gpt_oss_defaults_and_reasoning_params():
+    from app.llm.openai_compat import _default_reasoning_body
+    from app.llm.provider_config import LlmRuntimeConfig
+    from app.llm.registry import DEFAULT_GROQ_MODEL, default_specs
+
+    assert DEFAULT_GROQ_MODEL == "openai/gpt-oss-20b"
+    assert default_specs()["groq"].model == "openai/gpt-oss-20b"
+    assert LlmRuntimeConfig().groq_model == "openai/gpt-oss-20b"
+
+    body = _default_reasoning_body("https://api.groq.com/openai/v1", "openai/gpt-oss-20b")
+    assert body == {"reasoning_effort": "low", "include_reasoning": False}
+    assert "reasoning_format" not in body
+
+
 def test_prompt_includes_raw_transcript_topic_hint_and_no_secret_leak(repo, settings):
     from app.llm.prompts import build_messages
 

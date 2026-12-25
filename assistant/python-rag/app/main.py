@@ -398,6 +398,7 @@ async def ready():
         "ready": True,
         "ok": True,
         "app_id": state.settings.app_id,
+        "backend_version": app.version,
         "rag": True,
         "records": st.total,
         "db": st.db_path,
@@ -681,9 +682,18 @@ async def llm_ollama_models(_: None = Depends(verify_token)):
     return {"ok": True, "models": models}
 
 
+class LlmTestBody(BaseModel):
+    provider_id: Optional[str] = None
+
+
 @app.post("/api/v1/llm/test")
-async def llm_test(_: None = Depends(verify_token)):
-    """Connectivity probe for configured providers (no long generation)."""
+async def llm_test(
+    body: Optional[LlmTestBody] = None,
+    _: None = Depends(verify_token),
+):
+    """Connectivity probe for one provider or all configured providers (no long generation)."""
+    if body and body.provider_id:
+        return await state.llm.test_provider(body.provider_id)
     return await state.llm.health()
 
 

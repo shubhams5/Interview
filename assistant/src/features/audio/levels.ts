@@ -18,6 +18,28 @@ export interface LevelReading {
   available: boolean;
 }
 
+/** Percent threshold separating quiet room noise from active speech. */
+export const SPEECH_LEVEL_THRESHOLD_PERCENT = 12;
+
+export function classifyMicError(err: unknown): string {
+  const name = err instanceof Error ? err.name : "";
+  const msg = err instanceof Error ? err.message : String(err);
+  const lower = msg.toLowerCase();
+  if (name === "NotAllowedError" || name === "PermissionDeniedError" || lower.includes("permission")) {
+    return "Microphone permission denied — allow microphone access in Windows Privacy settings and retry.";
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError" || lower.includes("not found")) {
+    return "No microphone found — plug in or enable an input device in Windows Sound settings.";
+  }
+  if (name === "NotReadableError" || name === "TrackStartError" || lower.includes("in use")) {
+    return "Microphone is busy or unavailable — close other apps holding exclusive mic access and retry.";
+  }
+  if (lower.includes("getusermedia")) {
+    return "Microphone API unavailable in this runtime — use the desktop app or a secure browser context (localhost/https).";
+  }
+  return msg ? `Microphone test failed: ${msg}` : "Microphone test failed.";
+}
+
 export function calcRmsPeak(samples: ArrayLike<number>): { rms: number; peak: number } {
   const n = samples.length;
   if (!n) return { rms: 0, peak: 0 };

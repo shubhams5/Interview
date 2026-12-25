@@ -15,6 +15,7 @@ export const defaults: OverlaySettings = {
   horizontalAlign: "center",
   fontSizePx: 18,
   lineHeight: 1.45,
+  answerFont: "proportional",
   displayMode: "compact",
   pauseMs: 450,
   incompletePauseMs: 2500,
@@ -35,7 +36,7 @@ export const defaults: OverlaySettings = {
   ollamaBaseUrl: "http://127.0.0.1:11434/v1",
   ollamaModel: "qwen2.5:3b",
   ollamaKeepAlive: "30m",
-  groqModel: "llama-3.1-8b-instant",
+  groqModel: "openai/gpt-oss-20b",
   geminiModel: "gemini-4-neon",
   answerLengthMode: "auto",
   sendPersonalContextToLlm: false,
@@ -43,6 +44,9 @@ export const defaults: OverlaySettings = {
   playbackDeviceId: "",
   themePreference: "system",
   showLatencySummary: false,
+  showShortcutBar: true,
+  persistHistory: false,
+  onboardingCompleted: false,
 };
 
 export function loadSettings(): OverlaySettings {
@@ -60,6 +64,18 @@ export function loadSettings(): OverlaySettings {
     // Phase 2: STT moved into FastAPI :8787 — migrate legacy Flask default
     if (merged.localSttUrl === "http://127.0.0.1:8765") {
       merged.localSttUrl = "http://127.0.0.1:8787";
+    }
+    if (merged.answerFont !== "monospace" && merged.answerFont !== "proportional") {
+      merged.answerFont = defaults.answerFont;
+    }
+    if (typeof merged.showShortcutBar !== "boolean") {
+      merged.showShortcutBar = defaults.showShortcutBar;
+    }
+    if (typeof merged.persistHistory !== "boolean") {
+      merged.persistHistory = defaults.persistHistory;
+    }
+    if (typeof merged.onboardingCompleted !== "boolean") {
+      merged.onboardingCompleted = defaults.onboardingCompleted;
     }
     return merged;
   } catch {

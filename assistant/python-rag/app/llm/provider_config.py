@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Optional
 
-from app.llm.registry import DEFAULT_GEMINI_MODEL
+from app.llm.registry import DEFAULT_GEMINI_MODEL, DEFAULT_GROQ_MODEL
 
 log = logging.getLogger("rag.llm.config")
 
@@ -36,7 +36,7 @@ class LlmRuntimeConfig:
     ollama_base_url: str = "http://127.0.0.1:11434/v1"
     ollama_model: str = "qwen2.5:3b"
     ollama_keep_alive: str = "30m"
-    groq_model: str = "llama-3.1-8b-instant"
+    groq_model: str = DEFAULT_GROQ_MODEL
     gemini_model: str = DEFAULT_GEMINI_MODEL
     provider_order: list[str] = field(
         default_factory=lambda: ["groq", "gemini", "openrouter", "ollama"]

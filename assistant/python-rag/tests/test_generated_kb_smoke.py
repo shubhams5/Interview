@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -112,7 +113,11 @@ def test_bundled_seed_fresh_install_count_and_no_archived_questions(repo):
     from app.main import _seed_bundled
 
     bundled_records = _ROOT / "assistant" / "src-tauri" / "resources" / "data" / "records.jsonl"
-    assert bundled_records.is_file(), "run npm run package:prepare to stage bundled KB seed"
+    if not bundled_records.is_file():
+        msg = "bundled KB seed not staged — run npm run package:prepare"
+        if os.environ.get("CI"):
+            pytest.fail(msg)
+        pytest.skip(msg)
 
     bundled_lines = [l for l in bundled_records.read_text(encoding="utf-8").splitlines() if l.strip()]
     v2 = json.loads(_V2.read_text(encoding="utf-8"))

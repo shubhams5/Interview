@@ -166,3 +166,37 @@ export function parseMarkdownBlocks(raw: string): MarkdownBlock[] {
 
   return blocks;
 }
+
+function inlineToPlain(text: string): string {
+  return parseInlineMarkdown(text)
+    .map((span) => span.text)
+    .join("");
+}
+
+/** Convert markdown answer to readable plain text for clipboard copy. */
+export function markdownToPlainText(raw: string): string {
+  const blocks = parseMarkdownBlocks(raw);
+  if (!blocks.length) return (raw || "").trim();
+  const parts: string[] = [];
+  for (const block of blocks) {
+    if (block.type === "heading") {
+      parts.push(inlineToPlain(block.text));
+    } else if (block.type === "paragraph") {
+      parts.push(block.lines.map(inlineToPlain).join("\n"));
+    } else if (block.type === "ul") {
+      parts.push(block.items.map((item) => `- ${inlineToPlain(item)}`).join("\n"));
+    } else if (block.type === "ol") {
+      parts.push(
+        block.items.map((item, i) => `${i + 1}. ${inlineToPlain(item)}`).join("\n")
+      );
+    } else if (block.type === "code") {
+      parts.push(block.code);
+    } else if (block.type === "table") {
+      parts.push(block.headers.map(inlineToPlain).join(" | "));
+      for (const row of block.rows) {
+        parts.push(row.map(inlineToPlain).join(" | "));
+      }
+    }
+  }
+  return parts.join("\n\n").trim();
+}

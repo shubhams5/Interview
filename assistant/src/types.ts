@@ -22,6 +22,7 @@ export type AnswerStatus =
 export type HorizontalAlign = "left" | "center" | "right";
 export type DisplayMode = "compact" | "expanded";
 export type ThemePreference = "system" | "light" | "dark";
+export type AnswerFont = "proportional" | "monospace";
 
 export interface KbItem {
   id: string;
@@ -87,6 +88,7 @@ export interface OverlaySettings {
   horizontalAlign: HorizontalAlign;
   fontSizePx: number;
   lineHeight: number;
+  answerFont: AnswerFont;
   displayMode: DisplayMode;
   /** Pause after final transcript before auto-submit */
   pauseMs: number;
@@ -144,6 +146,12 @@ export interface OverlaySettings {
    * Off by default — timings never include transcript/answer text.
    */
   showLatencySummary: boolean;
+  /** Show the keyboard shortcut strip below the footer (default true). */
+  showShortcutBar: boolean;
+  /** Persist recent 20 Q&A pairs in localStorage (default false — session memory only). */
+  persistHistory: boolean;
+  /** True once the first-run onboarding wizard has been completed or skipped. */
+  onboardingCompleted: boolean;
 }
 
 export interface AnswerState {

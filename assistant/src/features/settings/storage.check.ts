@@ -27,6 +27,48 @@ assert.equal(defaults.incompletePauseMs, 2500);
 assert.equal(loadSettings().incompletePauseMs, 2500);
 assert.equal(defaults.answerLengthMode, "auto");
 assert.equal(loadSettings().answerLengthMode, "auto");
+assert.equal(defaults.answerFont, "proportional");
+values.set(
+  "interview-assistant:overlay",
+  JSON.stringify({ answerFont: "monospace" })
+);
+assert.equal(loadSettings().answerFont, "monospace");
+values.set(
+  "interview-assistant:overlay",
+  JSON.stringify({ answerFont: "comic-sans" })
+);
+assert.equal(loadSettings().answerFont, "proportional");
+assert.equal(defaults.showShortcutBar, true);
+assert.equal(loadSettings().showShortcutBar, true);
+values.set(
+  "interview-assistant:overlay",
+  JSON.stringify({ showShortcutBar: false })
+);
+assert.equal(loadSettings().showShortcutBar, false);
+values.set(
+  "interview-assistant:overlay",
+  JSON.stringify({ showShortcutBar: "yes" })
+);
+assert.equal(loadSettings().showShortcutBar, true);
+assert.equal(defaults.persistHistory, false);
+assert.equal(loadSettings().persistHistory, false);
+values.set(
+  "interview-assistant:overlay",
+  JSON.stringify({ persistHistory: true })
+);
+assert.equal(loadSettings().persistHistory, true);
+values.set(
+  "interview-assistant:overlay",
+  JSON.stringify({ persistHistory: "yes" })
+);
+assert.equal(loadSettings().persistHistory, false);
+assert.equal(defaults.groqModel, "openai/gpt-oss-20b");
+assert.equal(defaults.onboardingCompleted, false);
+values.set(
+  "interview-assistant:overlay",
+  JSON.stringify({ onboardingCompleted: true })
+);
+assert.equal(loadSettings().onboardingCompleted, true);
 values.set(
   "interview-assistant:overlay",
   JSON.stringify({

@@ -58,17 +58,25 @@ npm run e2e:smoke
 | `check:react` | React extract |
 | `check:persist` | Persist helpers |
 | `check:kb-api` | KB API client shapes |
+| `check:kb-overview` | KB single-source-of-truth counts & out-of-sync banner detection |
 | `check:latency` | Question latency tracker |
 | `check:stt-core` | STT HTTP core (no mic) |
 | `check:stream` | SSE streamAnswer parser |
 | `check:question` | Question detector / submit gate |
+| `check:settings` | Settings storage defaults, migrations, Groq default (`openai/gpt-oss-20b`), `answerFont`, `showShortcutBar`, `persistHistory`, `onboardingCompleted` |
+| `check:settings-ui` | Settings window presets, inline range/timeout validation, and dirty-tab tracking |
+| `check:diagnostics` | Redacted diagnostics report (excludes secrets, prompts, and transcript text) |
+| `check:markdown` | Markdown block/inline parsing, plain-text conversion, and `MarkdownAnswer` render structure |
+| `check:live-announce` | Sentence-boundary polite `aria-live` streaming announcement throttling |
+| `check:history` | Answer history 20-entry limit, clear behavior, persistence on/off, and secret-field stripping |
+| `check:answer-length` | Answer length mode token budgets |
 | `npm run e2e:smoke` | Process-level health / ready / identity / ask / stream / 401 |
 
 ## Backend tests (`assistant/python-rag/`)
 
 | Command | Covers |
 |---------|--------|
-| `pytest -q` | Full suite (~330+) |
+| `pytest -q` | Full suite (407 passed; skips bundled-seed test locally when unstaged, fails fast in `CI` if staging breaks) |
 | `pytest tests/test_spoken_variant_routing.py tests/test_speech_normalization_rag.py tests/test_prompt_regressions.py -q` | Spoken-term normalization, prompt regressions, and 40+ variant routing on frozen + generated KB |
 | `pytest tests/test_e2e_hermetic.py -q` | Step 10 hermetic e2e: ready/health, auth reject, STT happy path, KB bypass LLM, 429 fallback, stream + latency |
 | `pytest tests/test_step9_security.py -q` | Token required, identity, secrets migration |
@@ -83,7 +91,7 @@ Individual modules under `tests/` map to retrieval, KB routing, orchestrator, im
 On `assistant/**`, `data/**`, `scripts/**` changes:
 
 1. **Assistant frontend** — `npm ci` → `kb:sync` → `kb:check` → `lint` → `build` → `check:all`
-2. **Assistant python-rag** — install deps → KB sync check → spoken-variant & prompt gate → `pytest -q` → `npm run e2e:smoke` (hermetic)
+2. **Assistant python-rag** — install deps → KB sync check → stage bundled KB seed (`prepare-package-resources.mjs`) → spoken-variant & prompt gate → `pytest -q` → `npm run e2e:smoke` (hermetic)
 
 ## Diagnostic & gap scripts (local)
 
